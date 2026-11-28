@@ -177,7 +177,8 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**, **Sidebar**,
-**Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav** (Owsem, from
+**Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav**
+(Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
 part, such as Kbd; Owsem components are OwsemUI's own. No component has a `flavor` prop.
@@ -1944,6 +1945,31 @@ import { TreeRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/tree-rai
 - `Root`: arrow keys, Home, and End move between rows; do not add your own.
 - Reads `--ow-accent` (the trail), `--ow-line` (rails), `--ow-fg`, `--ow-muted`, `--ow-bg` (behind
   the dots; match the nav's background), `--ow-hover`, and `--ow-radius`.
+
+### Spotlight Card
+
+A soft card, calm at rest, that catches the pointer's light: a faint glow on its surface and its
+edge lit near the pointer. Registry item: `spotlight-card`.
+
+```tsx
+import { SpotlightCard } from "owsem-ui/owsem"; // or "@/components/owsem/spotlight-card"
+<SpotlightCard.Group className="grid">
+  <SpotlightCard.Root>
+    <h3>Theming</h3>
+    <p>Color, radius, and motion from one place.</p>
+  </SpotlightCard.Root>
+  <SpotlightCard.Root render={<a href="/tokens" />}>Tokens</SpotlightCard.Root>
+</SpotlightCard.Group>
+```
+
+- `Root` is a `div` (20px padding, the panel fill and surface shadow); `render` makes it a link or a
+  button. It works alone. Children are free; do not add your own hover light.
+- `Group` is optional: it tracks the pointer once and lights the edges of the cards near it, across
+  the gaps, so a grid is lit from one source. It sets no layout; its `className` lays out the grid.
+- No other props. On touch a tap shows the light at the finger, then it fades.
+- The light is `--ow-accent` scaled by `--ow-glow` (0 to 1; 0 is the plain card): set either on the
+  card, its Group, or an element around them. Also reads `--ow-panel`, `--ow-surface-shadow`,
+  `--ow-fg`, `--ow-focus`, `--ow-edge` (more contrast), and `--ow-radius`.
 
 ### Color Picker
 

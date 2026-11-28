@@ -109,6 +109,7 @@ import { skeletonSlots, skeletonVariants } from "../src/tailwind/skeleton/skelet
 import { sliderSlots, sliderVariants } from "../src/tailwind/slider/slider-variants";
 import { spinnerSlots, spinnerVariants } from "../src/tailwind/spinner/spinner-variants";
 import { statusDotVariants } from "../src/tailwind/status-dot/status-dot-variants";
+import { spotlightCardSlots } from "../src/tailwind/spotlight-card/spotlight-card-variants";
 import { switchSlots, switchVariants } from "../src/tailwind/switch/switch-variants";
 import { tableSlots, tableVariants } from "../src/tailwind/table/table-variants";
 import { tableOfContentsSlots } from "../src/tailwind/table-of-contents/table-of-contents-variants";
@@ -176,6 +177,7 @@ const all = classNames(
     sidebarSlots,
     switchSlots,
     tableOfContentsSlots,
+    spotlightCardSlots,
     tableSlots,
     tabsSlots,
     toastSlots,

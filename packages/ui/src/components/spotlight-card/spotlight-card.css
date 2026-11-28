@@ -1,0 +1,135 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Spotlight Card, an Owsem component (Lumen): a soft card that is calm at rest and catches the
+ * pointer's light: a faint glow on its surface and its edge lit near the pointer. In a Group the
+ * light is one: the edges of the cards near the pointer light up across the gaps. The light is
+ * --ow-accent scaled by --ow-glow. Each light is a fixed-size disc moved by `translate`, so a
+ * pointer move repaints nothing; script writes the pointer's place (--_x, --_y) once per frame.
+ */
+@layer owsem.components {
+  .ow-spotlight-card {
+    --_bg: var(--ow-panel);
+    --_shadow: var(--ow-surface-shadow);
+    --_fg: var(--ow-fg);
+    --_light: var(--ow-accent);
+    --_focus: var(--ow-focus);
+    /* The light's reach (px) and strength, before --ow-glow. */
+    --_glow-r: 180px;
+    --_edge-r: 140px;
+    --_glow-a: calc(13% * var(--ow-glow));
+    --_edge-a: calc(70% * var(--ow-glow));
+    /* The pointer, from the card's corner; off the card until it arrives. */
+    --_x: -999px;
+    --_y: -999px;
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    padding: 20px;
+    border-radius: var(--ow-radius);
+    /* Invisible until forced colors draw it as the edge (DP-8). */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_bg);
+    box-shadow: var(--_shadow);
+    color: var(--_fg);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-decoration: none;
+  }
+
+  .ow-spotlight-card:focus-visible {
+    outline: 2px solid var(--_focus);
+    outline-offset: 2px;
+  }
+
+  /* Both layers sit apart from the content, and pass the pointer through. */
+  .ow-spotlight-card__glow,
+  .ow-spotlight-card__edge {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    /* It leaves slower than it arrives. FR-20: it only fades, so reduced motion changes nothing. */
+    transition: opacity 480ms var(--ow-ease-out);
+  }
+
+  /* The surface glow, under the content and clipped to the card. */
+  .ow-spotlight-card__glow {
+    z-index: -1;
+    overflow: hidden;
+  }
+
+  /* The edge, over the glow and under the content: a 1px ring that the light shows through. */
+  .ow-spotlight-card__edge {
+    z-index: -1;
+    padding: 1px;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  /* The discs: fixed size, centered on the pointer by translate. Physical left, as the pointer is. */
+  .ow-spotlight-card__glow::before,
+  .ow-spotlight-card__edge::before {
+    content: "";
+    position: absolute;
+    /* biome-ignore lint/nursery/useLogicalProperties: the pointer's place is measured from the left and top */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: the pointer's place is measured from the left and top */
+    left: 0;
+    /* Its own layer, so a move composites without repainting (NF-8). */
+    will-change: translate;
+  }
+
+  .ow-spotlight-card__glow::before {
+    inline-size: calc(var(--_glow-r) * 2);
+    block-size: calc(var(--_glow-r) * 2);
+    translate: calc(var(--_x) - var(--_glow-r)) calc(var(--_y) - var(--_glow-r));
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--_light) var(--_glow-a), transparent),
+      color-mix(in oklab, var(--_light) calc(var(--_glow-a) * 0.4), transparent) 55%,
+      transparent
+    );
+  }
+
+  .ow-spotlight-card__edge::before {
+    inline-size: calc(var(--_edge-r) * 2);
+    block-size: calc(var(--_edge-r) * 2);
+    translate: calc(var(--_x) - var(--_edge-r)) calc(var(--_y) - var(--_edge-r));
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--_light) var(--_edge-a), transparent),
+      color-mix(in oklab, var(--_light) calc(var(--_edge-a) * 0.35), transparent) 55%,
+      transparent
+    );
+  }
+
+  /* Lit: by the pointer over the card, or over its group. */
+  :is(.ow-spotlight-card, .ow-spotlight-card__group)[data-lit] .ow-spotlight-card__glow,
+  :is(.ow-spotlight-card, .ow-spotlight-card__group)[data-lit] .ow-spotlight-card__edge {
+    opacity: 1;
+    transition-duration: 220ms;
+  }
+
+  /* More contrast asked for: a visible edge. */
+  @media (prefers-contrast: more) {
+    .ow-spotlight-card {
+      --_shadow: var(--ow-surface-shadow), 0 0 0 1px var(--ow-edge);
+    }
+  }
+
+  /* Forced colors: no light, the edge is a system color. */
+  @media (forced-colors: active) {
+    .ow-spotlight-card__glow,
+    .ow-spotlight-card__edge {
+      display: none;
+    }
+
+    .ow-spotlight-card:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

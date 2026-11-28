@@ -9,7 +9,7 @@
  * ease-ow-out. `inline` makes each utility read var(--ow-*) itself, so data-theme and a token set
  * on an element still apply. Tailwind writes its own theme variables where it meets the first
  * @theme, hence @layer theme. Not mapped, as no documented Tailwind namespace takes them:
- * --ow-motion-scale, --ow-spring-travel-duration, --ow-spring-settle-duration, and
+ * --ow-motion-scale, --ow-glow, --ow-spring-travel-duration, --ow-spring-settle-duration, and
  * --ow-spring-glide-duration (write duration-(--ow-spring-glide-duration)).
  */
 @layer theme {

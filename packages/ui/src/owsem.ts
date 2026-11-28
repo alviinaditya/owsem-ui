@@ -9,6 +9,7 @@ export * from "./components/progress-steps";
 export * from "./components/search-input";
 export * from "./components/number-ticker";
 export * from "./components/sidebar";
+export * from "./components/spotlight-card";
 export * from "./components/table";
 export * from "./components/table-of-contents";
 export * from "./components/tag-input";

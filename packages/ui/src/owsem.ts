@@ -7,6 +7,7 @@ export * from "./components/icon-morph";
 export * from "./components/password-input";
 export * from "./components/progress-steps";
 export * from "./components/search-input";
+export * from "./components/lumen-rail-nav";
 export * from "./components/number-ticker";
 export * from "./components/sidebar";
 export * from "./components/spotlight-card";

@@ -1,0 +1,351 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Lumen Rail Nav (lumen-rail.ts draws the rail), an Owsem component (Lumen, Kinetic): a hairline
+ * rail and a point of light on the current link. The light travels the rail to a new current link,
+ * stretching a tail, glinting the stops it passes, shedding a few sparks, and flaring the row it
+ * lands on. The light is --ow-accent times --ow-glow; at 0 only the point and the travel remain.
+ */
+@layer owsem.components {
+  .ow-lumen-rail-nav {
+    --_fg: var(--ow-fg);
+    --_muted: var(--ow-muted);
+    --_rail: var(--ow-line);
+    --_node: color-mix(in oklab, var(--_fg) 24%, transparent);
+    --_accent: var(--ow-accent);
+    /* Dots are cut out of the rail with the page color behind them. */
+    --_surface: var(--ow-bg);
+    --_focus: var(--ow-focus);
+    --_radius: var(--ow-radius);
+    /* The outer rail holds the group labels, the inner one the links (px, read by the script). */
+    --_r0: 9px;
+    --_r1: 22px;
+    /* A row's middle: rows are 32px. The CSS rail below draws from it. */
+    --_row-mid: 16px;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+
+  .ow-lumen-rail-nav__tree {
+    position: relative;
+    isolation: isolate;
+    padding-block: 4px 10px;
+  }
+
+  /* The rail, the sparks, and the flare, under the rows. Mirrored for right-to-left text. */
+  .ow-lumen-rail-nav__layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  [dir="rtl"] .ow-lumen-rail-nav__layer,
+  .ow-lumen-rail-nav__layer:dir(rtl) {
+    scale: -1 1;
+  }
+
+  .ow-lumen-rail-nav__rail {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  .ow-lumen-rail-nav__rail-base {
+    fill: none;
+    stroke: var(--_rail);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The lit stretch behind the light: three windows of the rail, each shorter, so it brightens. */
+  .ow-lumen-rail-nav__rail-lit {
+    fill: none;
+    stroke: var(--_accent);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    opacity: calc(0.3 * var(--ow-glow));
+  }
+
+  /* The light and its lit stretch fade in at the current link, and out when there is none. */
+  .ow-lumen-rail-nav__rail-active {
+    opacity: 0;
+    transition: opacity 0.18s var(--ow-ease-out);
+  }
+
+  .ow-lumen-rail-nav__rail-active[data-on] {
+    opacity: 1;
+  }
+
+  /* Soft light without a filter: two circles of the accent, fainter outward. */
+  .ow-lumen-rail-nav__rail-halo {
+    fill: var(--_accent);
+    opacity: calc(0.1 * var(--ow-glow));
+  }
+
+  .ow-lumen-rail-nav__rail-bloom {
+    fill: var(--_accent);
+    opacity: calc(0.2 * var(--ow-glow));
+  }
+
+  /* The point, cut out of the rail by its surface-coloured stroke. */
+  .ow-lumen-rail-nav__rail-core {
+    fill: var(--_accent);
+    stroke: var(--_surface);
+    stroke-width: 2;
+  }
+
+  .ow-lumen-rail-nav__rail-dot {
+    fill: var(--_node);
+    stroke: var(--_surface);
+    stroke-width: 1.5;
+    transition: fill 0.3s var(--ow-ease-out);
+  }
+
+  /* A group's stop is a ring: the page color inside, so the rail seems to pass behind it. */
+  .ow-lumen-rail-nav__rail-node[data-group] .ow-lumen-rail-nav__rail-dot {
+    fill: var(--_surface);
+    stroke: var(--_node);
+    stroke-width: 1.25;
+    transition: stroke 0.3s var(--ow-ease-out);
+  }
+
+  .ow-lumen-rail-nav__rail-node[data-disabled] .ow-lumen-rail-nav__rail-dot {
+    opacity: 0.5;
+  }
+
+  .ow-lumen-rail-nav__rail-node[data-hot] .ow-lumen-rail-nav__rail-dot {
+    fill: var(--_muted);
+  }
+
+  .ow-lumen-rail-nav__rail-node[data-lit] .ow-lumen-rail-nav__rail-dot {
+    fill: var(--_accent);
+  }
+
+  .ow-lumen-rail-nav__rail-node[data-group][data-lit] .ow-lumen-rail-nav__rail-dot {
+    fill: var(--_surface);
+    stroke: var(--_accent);
+  }
+
+  /* A stop passed by the light glints: a ring that grows and fades (WAAPI). */
+  .ow-lumen-rail-nav__rail-glint {
+    fill: none;
+    stroke: var(--_accent);
+    stroke-width: 1.25;
+    opacity: 0;
+  }
+
+  /* Sparks: a small canvas over the rail, shown only while some are alive. */
+  .ow-lumen-rail-nav__sparks {
+    position: absolute;
+    /* The layer is mirrored for right to left, so these are from the left. */
+    inset: -24px auto auto -24px;
+    display: none;
+    inline-size: calc(100% + 48px);
+    block-size: calc(100% + 48px);
+    color: var(--_accent);
+  }
+
+  .ow-lumen-rail-nav__sparks[data-on],
+  .ow-lumen-rail-nav__flare[data-on] {
+    display: block;
+  }
+
+  /* The flare across the row the light lands on: placed and played by the script (WAAPI), shown only while it plays. */
+  .ow-lumen-rail-nav__flare {
+    position: absolute;
+    display: none;
+    inset: 0 auto auto 0;
+    border-radius: var(--_radius);
+    background: linear-gradient(
+      to right,
+      color-mix(in oklab, var(--_accent) 24%, transparent),
+      color-mix(in oklab, var(--_accent) 7%, transparent) 55%,
+      transparent
+    );
+    opacity: 0;
+    transform-origin: 0 50%;
+    /* Its own layer, so it lands without a pixel jump (NF-8). */
+    will-change: transform, opacity;
+  }
+
+  .ow-lumen-rail-nav__group + .ow-lumen-rail-nav__group {
+    margin-block-start: 14px;
+  }
+
+  /* A group's label, a stop on the outer rail; its text lines up with a link's after an icon. */
+  .ow-lumen-rail-nav__group-label {
+    --_x: calc(var(--_r0) + 11px);
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-block-size: 28px;
+    margin-inline-start: var(--_x);
+    padding-inline: 10px;
+    color: var(--_muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .ow-lumen-rail-nav__list {
+    position: relative;
+    margin: 0;
+    margin-block-start: 2px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ow-lumen-rail-nav__node {
+    position: relative;
+  }
+
+  .ow-lumen-rail-nav__node + .ow-lumen-rail-nav__node {
+    margin-block-start: 2px;
+  }
+
+  .ow-lumen-rail-nav__link {
+    --_x: calc(var(--_r1) + 11px);
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    inline-size: calc(100% - var(--_x));
+    min-block-size: 32px;
+    margin-inline-start: var(--_x);
+    padding: 6px 10px;
+    border-radius: var(--_radius);
+    color: var(--_muted);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.18s var(--ow-ease-out);
+  }
+
+  .ow-lumen-rail-nav__link:is([data-glide-active], [data-current]) {
+    color: var(--_fg);
+  }
+
+  .ow-lumen-rail-nav__link:focus-visible {
+    outline: 2px solid var(--_focus);
+    /* Inside, so nothing around the nav cuts it (FR-13). */
+    outline-offset: -2px;
+  }
+
+  .ow-lumen-rail-nav__link[aria-disabled="true"] {
+    color: color-mix(in oklab, var(--_muted) 60%, transparent);
+    cursor: not-allowed;
+  }
+
+  /* An icon is the row's font size plus 2px, whatever icon is given. */
+  .ow-lumen-rail-nav__icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: calc(1em + 2px);
+    block-size: calc(1em + 2px);
+  }
+
+  .ow-lumen-rail-nav__icon > svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /*
+   * Until the script has drawn the rail (it marks the tree with data-rail), CSS draws its resting
+   * shape from the same variables: a stop per group and link, the rail between links, and the
+   * current link's point. So the rail is there on the first paint, before hydration; the bends
+   * between the groups and the light's glow follow when the script runs.
+   */
+  .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__node:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--_row-mid) calc(-1 * (2px + var(--_row-mid)));
+    inset-inline-start: calc(var(--_r1) - 0.625px);
+    inline-size: 1.25px;
+    background-color: var(--_rail);
+  }
+
+  .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__link::after,
+  .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__group-label::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(50% - 2.5px);
+    inset-inline-start: calc(var(--_r1) - var(--_x) - 2.5px);
+    inline-size: 5px;
+    block-size: 5px;
+    border-radius: 50%;
+    background-color: var(--_node);
+    box-shadow: 0 0 0 1.5px var(--_surface);
+  }
+
+  .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__group-label::after {
+    inset-inline-start: calc(var(--_r0) - var(--_x) - 2.5px);
+    background-color: var(--_surface);
+    box-shadow: inset 0 0 0 1.25px var(--_node);
+  }
+
+  .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__link[data-current]::after {
+    background-color: var(--_accent);
+  }
+
+  /* The first draw (lumen-rail.ts sets data-instant on the tree for it): nothing transitions in. */
+  .ow-lumen-rail-nav__tree[data-instant][data-instant] * {
+    transition: none;
+  }
+
+  /* DP-8: system colors, no light; the current link is underlined. */
+  @media (forced-colors: active) {
+    .ow-lumen-rail-nav {
+      --_muted: CanvasText;
+      --_rail: GrayText;
+      --_node: GrayText;
+      --_accent: Highlight;
+      --_surface: Canvas;
+    }
+
+    .ow-lumen-rail-nav__rail-lit,
+    .ow-lumen-rail-nav__rail-halo,
+    .ow-lumen-rail-nav__rail-bloom,
+    .ow-lumen-rail-nav__rail-glint,
+    .ow-lumen-rail-nav__sparks,
+    .ow-lumen-rail-nav__flare,
+    .ow-lumen-rail-nav__sparks[data-on],
+    .ow-lumen-rail-nav__flare[data-on] {
+      display: none;
+    }
+
+    .ow-lumen-rail-nav__link {
+      outline: 1px solid transparent;
+      outline-offset: -1px;
+    }
+
+    .ow-lumen-rail-nav__link[data-current] {
+      text-decoration: underline;
+    }
+
+    .ow-lumen-rail-nav__link:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__node:not(:last-child)::before,
+    .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__link::after,
+    .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__group-label::after {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* More contrast: the rail and the dots read as the text does. */
+  @media (prefers-contrast: more) {
+    .ow-lumen-rail-nav {
+      --_rail: var(--_muted);
+      --_node: var(--_muted);
+    }
+  }
+}

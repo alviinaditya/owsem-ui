@@ -176,9 +176,9 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
-**Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**, **Sidebar**,
-**Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav**
-(Owsem, from
+**Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
+**Sidebar**, **Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**,
+and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
 part, such as Kbd; Owsem components are OwsemUI's own. No component has a `flavor` prop.
@@ -1945,6 +1945,37 @@ import { TreeRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/tree-rai
 - `Root`: arrow keys, Home, and End move between rows; do not add your own.
 - Reads `--ow-accent` (the trail), `--ow-line` (rails), `--ow-fg`, `--ow-muted`, `--ow-bg` (behind
   the dots; match the nav's background), `--ow-hover`, and `--ow-radius`.
+
+### Lumen Rail Nav
+
+A sidebar navigation in two levels (groups with a label, and the links in them): a hairline rail
+through every stop, and a point of light on the current link that travels the rail to a new current
+link, with a lit tail, glints, a few sparks, and a soft flare as it lands. Registry item:
+`lumen-rail-nav` (it installs `tree-rail-nav` too, for the rail geometry).
+
+```tsx
+import { LumenRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/lumen-rail-nav"
+<LumenRailNav.Root aria-label="App">
+  <LumenRailNav.Group>
+    <LumenRailNav.GroupLabel>Overview</LumenRailNav.GroupLabel>
+    <LumenRailNav.List>
+      <LumenRailNav.Node>
+        <LumenRailNav.Link href="/" current={path === "/"}>Dashboard</LumenRailNav.Link>
+      </LumenRailNav.Node>
+    </LumenRailNav.List>
+  </LumenRailNav.Group>
+</LumenRailNav.Root>
+```
+
+- Each `Group` (`role="group"`, named by its `GroupLabel`) holds a `List` of `Node`s (`li`), each
+  with a `Link`. The groups are flat: nothing opens or closes. `LumenRailNav.Icon` wraps a link's
+  icon and sizes it to the font plus 2px.
+- `Link`: `current` (`true`, `"page"`, or `"step"`; the light rests here), `disabled`, and `render`
+  for a router link (`render={<Link href="/x" />}`). The light follows however `current` changes.
+- `Root`: arrow keys, Home, and End move between links; do not add your own.
+- The light is `--ow-accent` times `--ow-glow` (0 to 1): at `--ow-glow: 0` only the point and its
+  travel remain. Also reads `--ow-line` (the rail), `--ow-fg`, `--ow-muted`, `--ow-bg` (behind the
+  stops; match the nav's background), `--ow-hover`, and `--ow-radius`.
 
 ### Spotlight Card
 

@@ -370,6 +370,19 @@
     > &[data-current]
 );
 
+/* A Lumen Rail Nav link in the text color: lit by Glide, or current. */
+@custom-variant ow-lumen-rail-nav-bright (&:where([data-glide-active], [data-current]));
+
+/*
+ * Until the script has drawn the rail (it marks the tree with data-rail), CSS draws its resting
+ * shape: a part inside the tree, and a node that is not the last, with a rail line to the next.
+ */
+@custom-variant ow-lumen-rail-nav-resting ([data-slot="lumen-rail-nav-tree"]:not([data-rail]) &);
+
+@custom-variant ow-lumen-rail-nav-resting-node (
+  [data-slot="lumen-rail-nav-tree"]:not([data-rail]) &:not(:last-child)
+);
+
 /* A Sidebar row that shows as active: the active item the liquid has not left, or the one it is on. */
 @custom-variant ow-sidebar-lit (&:where([data-active]:not([data-away]), [data-landed]));
 

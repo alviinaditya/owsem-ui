@@ -28,6 +28,7 @@ import FormPage from "./form";
 import IconMorphPage from "./icon-morph";
 import InputPage from "./input";
 import KbdPage from "./kbd";
+import LumenRailNavPage from "./lumen-rail-nav";
 import MenuPage from "./menu";
 import MenubarPage from "./menubar";
 import MeterPage from "./meter";
@@ -99,6 +100,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "table-of-contents": TableOfContentsPage,
   sidebar: SidebarPage,
   "tree-rail-nav": TreeRailNavPage,
+  "lumen-rail-nav": LumenRailNavPage,
   tooltip: TooltipPage,
   tabs: TabsPage,
   "scroll-area": ScrollAreaPage,

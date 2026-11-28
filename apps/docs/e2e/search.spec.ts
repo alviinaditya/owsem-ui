@@ -62,8 +62,8 @@ test("results are the pages, every component, and the components' docs sections,
   await field(page).fill("trn");
   await expect(list.getByRole("option").first()).toContainText("Tree Rail Nav");
   await expect(list.getByRole("option").first()).toContainText("Owsem");
-  await field(page).fill("lumen");
-  await expect(list.getByRole("option", { name: /Lumen Rail Nav/ })).toContainText("Soon");
+  await field(page).fill("number ticker");
+  await expect(list.getByRole("option", { name: /Number Ticker/ })).toContainText("Soon");
   // A word in a page's headings.
   await field(page).fill("forced colors");
   await expect(list.getByRole("group", { name: "Pages" })).toBeVisible();
@@ -84,9 +84,9 @@ test("Enter opens a component, a Coming soon page, or a docs section", async ({ 
   await page.keyboard.press("Control+k");
   await expect(field(page)).toHaveValue("");
   // Planned until the owner's prototype is built.
-  await field(page).fill("lumen rail nav");
+  await field(page).fill("number ticker");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/en\/lumen-rail-nav$/);
+  await expect(page).toHaveURL(/\/en\/number-ticker$/);
   await expect(page.getByRole("main").getByText("Coming soon", { exact: true })).toBeVisible();
 
   await page.keyboard.press("Control+k");

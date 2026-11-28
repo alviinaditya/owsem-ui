@@ -80,6 +80,8 @@ export default [
   // Copy Button builds on Button and Icon Morph, which count here too.
   entry("copy-button", "dist/components/copy-button/index.js", "8 kB"),
   entry("icon-morph", "dist/components/icon-morph/index.js", "8 kB"),
+  // Lumen Rail Nav shares its rail geometry with Tree Rail Nav.
+  entry("lumen-rail-nav", "dist/components/lumen-rail-nav/index.js", "8 kB"),
   entry("number-ticker", "dist/components/number-ticker/index.js", "8 kB"),
   entry("sidebar", "dist/components/sidebar/index.js", "8 kB"),
   entry("spotlight-card", "dist/components/spotlight-card/index.js", "3 kB"),

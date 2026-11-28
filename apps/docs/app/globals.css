@@ -2060,6 +2060,30 @@ body {
   color: var(--ow-fg);
 }
 
+/* Lumen Rail Nav's demo: a sidebar panel in the preview, and its page-stepping buttons below. */
+.demo-lumen-rail {
+  box-sizing: border-box;
+  inline-size: 280px;
+  max-inline-size: 100%;
+  padding: 4px 12px 8px;
+  border-radius: var(--ow-radius);
+  background-color: var(--docs-surface);
+  color: var(--ow-fg);
+  /* The stops are cut out of the rail with the color behind them. */
+  --ow-bg: var(--docs-surface);
+}
+
+.demo-lumen-stack {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.demo-lumen-buttons {
+  display: flex;
+  gap: 8px;
+}
+
 /* Table of Contents' demo: a small article that scrolls in its frame, beside its list. */
 .demo-toc {
   display: grid;

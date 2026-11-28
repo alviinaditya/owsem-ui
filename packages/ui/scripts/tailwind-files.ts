@@ -41,6 +41,7 @@ export const components: string[] = [
   "color-picker",
   "table-of-contents",
   "tree-rail-nav",
+  "lumen-rail-nav",
   "spotlight-card",
   "sidebar",
   "avatar",

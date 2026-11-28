@@ -56,6 +56,7 @@ import {
   PasswordInput,
   ProgressSteps,
   SearchInput,
+  LumenRailNav,
   NumberTicker,
   Sidebar,
   SpotlightCard,
@@ -1056,6 +1057,31 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       </TreeRailNav.List>
     </TreeRailNav.Root>
   ),
+  "lumen-rail-nav": (t) => (
+    <LumenRailNav.Root aria-label={t.guides} className="component-preview-tree">
+      <LumenRailNav.Group>
+        <LumenRailNav.GroupLabel>{t.guides}</LumenRailNav.GroupLabel>
+        <LumenRailNav.List>
+          <LumenRailNav.Node>
+            <LumenRailNav.Link href="#">{t.start}</LumenRailNav.Link>
+          </LumenRailNav.Node>
+        </LumenRailNav.List>
+      </LumenRailNav.Group>
+      <LumenRailNav.Group>
+        <LumenRailNav.GroupLabel>{t.components}</LumenRailNav.GroupLabel>
+        <LumenRailNav.List>
+          <LumenRailNav.Node>
+            <LumenRailNav.Link href="#" current>
+              Button
+            </LumenRailNav.Link>
+          </LumenRailNav.Node>
+          <LumenRailNav.Node>
+            <LumenRailNav.Link href="#">Menu</LumenRailNav.Link>
+          </LumenRailNav.Node>
+        </LumenRailNav.List>
+      </LumenRailNav.Group>
+    </LumenRailNav.Root>
+  ),
   sidebar: (t) => (
     // No query matches, so it stays a column; the shortcut is off so a card does not take the key.
     <Sidebar.Provider shortcut={false} mobileQuery="(max-width: 0px)">
@@ -1340,19 +1366,6 @@ const SKETCHES: Partial<Record<ComponentName, ReactNode>> = {
       <rect x={34} y={44} width={92} height={12} rx={4} fill="currentColor" opacity={0.18} />
       {F(40, 47, 50)}
       {F(40, 62, 38, 5, 0.35)}
-    </>
-  ),
-  "lumen-rail-nav": (
-    <>
-      <path d="M52 14v68" opacity={0.4} />
-      <path d="M52 14v34" strokeWidth={3} />
-      {[22, 40, 58, 76].map((y, i) => (
-        <g key={y}>
-          <circle cx={52} cy={y} r={3} fill="currentColor" stroke="none" />
-          {F(64, y - 2.5, 44 - i * 6, 5, i === 1 ? 0.8 : 0.35)}
-        </g>
-      ))}
-      <circle cx={52} cy={40} r={8} opacity={0.3} />
     </>
   ),
   "spotlight-card": (

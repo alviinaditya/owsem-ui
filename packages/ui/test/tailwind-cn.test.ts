@@ -55,6 +55,7 @@ import {
 import { kbdSlots } from "../src/tailwind/kbd/kbd-variants";
 import { cn } from "../src/tailwind/lib/cn";
 import { glideSlots } from "../src/tailwind/lib/glide/glide-variants";
+import { lumenRailNavSlots } from "../src/tailwind/lumen-rail-nav/lumen-rail-nav-variants";
 import { menuPopupVariants, menuSlots } from "../src/tailwind/menu/menu-variants";
 import { menubarTriggerVariants, menubarVariants } from "../src/tailwind/menubar/menubar-variants";
 import {
@@ -197,6 +198,7 @@ const all = classNames(
     spinnerSlots,
     tagInputSlots,
     textareaSlots,
+    lumenRailNavSlots,
   ].flatMap((slots) => Object.values(slots)),
   ...Object.values(toggleSlots),
   ...(["accent", "good", "warning", "critical"] as const).flatMap((tone) => [

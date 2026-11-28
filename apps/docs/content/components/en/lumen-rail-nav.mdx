@@ -1,0 +1,167 @@
+---
+title: Lumen Rail Nav
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`: Lumen Rail Nav is an Owsem component, so it has its own entry. In the
+registry it is the `lumen-rail-nav` item; it borrows its rail geometry from `tree-rail-nav`, which
+installs with it.
+
+## Usage [#usage]
+
+```tsx
+import { LumenRailNav } from "owsem-ui/owsem";
+
+export function Sidebar({ path }: { path: string }) {
+  return (
+    <LumenRailNav.Root aria-label="App">
+      <LumenRailNav.Group>
+        <LumenRailNav.GroupLabel>Overview</LumenRailNav.GroupLabel>
+        <LumenRailNav.List>
+          <LumenRailNav.Node>
+            <LumenRailNav.Link href="/dashboard" current={path === "/dashboard"}>
+              Dashboard
+            </LumenRailNav.Link>
+          </LumenRailNav.Node>
+          <LumenRailNav.Node>
+            <LumenRailNav.Link href="/explore" current={path === "/explore"}>
+              Explore
+            </LumenRailNav.Link>
+          </LumenRailNav.Node>
+        </LumenRailNav.List>
+      </LumenRailNav.Group>
+    </LumenRailNav.Root>
+  );
+}
+```
+
+Lumen Rail Nav is sidebar navigation in two levels: groups with a label, and the links in them. A
+hairline rail runs through every stop, bending between the group labels and their links, and a point of
+light marks the current link. When another link becomes current, the light rides the rail to it like a
+small comet: a tail stretches behind it with its speed, the stops it passes glint, a few fine sparks drift
+off, and a soft flare crosses the new row as it lands. Then everything is still.
+
+`current` marks the link of the page shown: `true` or `"page"` sets `aria-current="page"`, and `"step"`
+sets `aria-current="step"`. The light follows however `current` changes: a click, a router, state, or a
+key. The groups are flat, with nothing to open or close. On hover, one highlight glides to the nearest
+link: it is Glide from `owsem-ui/core`. It shares its rail geometry with Tree Rail Nav, which is the
+sibling for three levels, without light.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Seven parts, two levels. A script draws the rail into an SVG inside Root, with a small canvas for the
+sparks; the rows are plain HTML.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `nav.ow-lumen-rail-nav` | Holds the rail layer and the hover highlight |
+| <Part name="Group" /> | `div.ow-lumen-rail-nav__group` | `role="group"`, named by its GroupLabel |
+| <Part name="GroupLabel" /> | `div.ow-lumen-rail-nav__group-label` | A stop on the outer rail |
+| <Part name="List" /> | `ul.ow-lumen-rail-nav__list` | The links of a group |
+| Node | `li.ow-lumen-rail-nav__node` | One entry: a Link |
+| <Part name="Link" /> | `a.ow-lumen-rail-nav__link` | A page's row, a stop on the inner rail; `render` swaps in a router link |
+| <Part name="Icon" /> | `span.ow-lumen-rail-nav__icon` | Decorative (`aria-hidden`); the row's font size plus 2px, any icon inside it filled to fit |
+
+The rail layer is a `div.ow-lumen-rail-nav__layer` inside `div.ow-lumen-rail-nav__tree`, holding the
+`svg.ow-lumen-rail-nav__rail`, a `canvas.ow-lumen-rail-nav__sparks`, and the `span.ow-lumen-rail-nav__flare`.
+
+## API reference [#api]
+
+Root is a `nav`, Group and GroupLabel a `div`, List a `ul`, Node an `li`, and Icon a `span`. Other props
+pass through to the element as they are, and so do refs.
+
+### LumenRailNav.Link
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `current` | `boolean \| "page" \| "step"` | | The page shown, or the step being read: the light rests here |
+| `disabled` | `boolean` | | Dims the row; it does not navigate |
+| `render` | `ReactElement \| (props, state) => ReactElement` | | Swaps in a router link |
+
+#### Data attributes
+
+| Data attribute | On | Present when |
+| --- | --- | --- |
+| `data-current` | Link | `current` is set |
+
+Disabled links get `aria-disabled` and do not navigate; arrow keys and the hover highlight skip them.
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-lumen-rail-nav` | Root |
+| `ow-lumen-rail-nav__group` | Group |
+| `ow-lumen-rail-nav__group-label` | GroupLabel |
+| `ow-lumen-rail-nav__list`, `ow-lumen-rail-nav__node` | List and Node |
+| `ow-lumen-rail-nav__link` | Link |
+| `ow-lumen-rail-nav__icon` | Icon |
+| `ow-lumen-rail-nav__tree`, `ow-lumen-rail-nav__layer` | The wrapper, and the layer of the rail, sparks, and flare |
+| `ow-lumen-rail-nav__rail`, `ow-lumen-rail-nav__sparks`, `ow-lumen-rail-nav__flare` | The rail it draws, the sparks' canvas, and the flare |
+
+## Accessibility [#accessibility]
+
+Tab moves through the links as usual. Arrow keys move along them:
+
+| Key | Action |
+| --- | --- |
+| Arrow Down, Arrow Up | Next or previous link, skipping disabled ones and crossing groups |
+| Home, End | First or last link |
+
+- The rail, the light, the sparks, and the flare are decorative and `aria-hidden`; screen readers get
+  the structure from the groups (named by their labels), the lists, and `aria-current`.
+- Keyboard focus shows a ring inside the row, and the light follows focus-driven navigation the same
+  way as a click.
+- In forced colors there is no light: the rail uses `GrayText`, the point `Highlight`, and the current link
+  is underlined. With `prefers-contrast: more` the rail and the stops read as the text does. Right to
+  left, the rail is mirrored.
+
+## Theming [#theming]
+
+Lumen Rail Nav reads these theme tokens. Set them on the nav, or on an element around it such as
+`.sidebar`.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-accent` | The light: the point, the lit stretch, the sparks, and the flare |
+| `--ow-glow` | How bright the light is, 0 to 1. At 0 the point and its travel remain, with no glow, tail, sparks, or flare |
+| `--ow-line` | The rail |
+| `--ow-fg` | Text, and at 24% the stops the light has not reached |
+| `--ow-muted` | Links, and group labels |
+| `--ow-bg` | Cuts the stops out of the rail; match the background behind the nav |
+| `--ow-hover` | The hover highlight (Glide) |
+| `--ow-radius` | The rows', the flare's, and the highlight's corners |
+| `--ow-motion-scale` | How far the sparks drift and how long the tail stretches |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each nav's root, so set yours on the nav itself, as in
+`.sidebar.ow-lumen-rail-nav`.
+
+</ForMode>
+
+The outer rail holds the group labels and the inner one the links, 13px apart; the rail bends between them.
+
+## Motion [#motion]
+
+The light rides the rail's own path on a spring, bends included. Its tail is the rail lit behind it, and
+it stretches with speed; stops it passes glint; a spark leaves about every 46px and a few more on landing;
+the new row flares softly. Frames run only while the light travels or sparks are alive; at rest nothing
+runs. With `prefers-reduced-motion`, there is no travel, tail, or sparks: the light fades out at the old
+link and in at the new one, and the row's flare only fades.

@@ -1,0 +1,169 @@
+---
+title: Lumen Rail Nav
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`: Lumen Rail Nav adalah komponen Owsem, jadi punya entri sendiri. Di
+registry, itemnya `lumen-rail-nav`; geometri rail-nya dipinjam dari `tree-rail-nav`, yang ikut
+terpasang.
+
+## Penggunaan [#usage]
+
+```tsx
+import { LumenRailNav } from "owsem-ui/owsem";
+
+export function Sidebar({ path }: { path: string }) {
+  return (
+    <LumenRailNav.Root aria-label="Aplikasi">
+      <LumenRailNav.Group>
+        <LumenRailNav.GroupLabel>Ikhtisar</LumenRailNav.GroupLabel>
+        <LumenRailNav.List>
+          <LumenRailNav.Node>
+            <LumenRailNav.Link href="/dashboard" current={path === "/dashboard"}>
+              Dasbor
+            </LumenRailNav.Link>
+          </LumenRailNav.Node>
+          <LumenRailNav.Node>
+            <LumenRailNav.Link href="/explore" current={path === "/explore"}>
+              Jelajahi
+            </LumenRailNav.Link>
+          </LumenRailNav.Node>
+        </LumenRailNav.List>
+      </LumenRailNav.Group>
+    </LumenRailNav.Root>
+  );
+}
+```
+
+Lumen Rail Nav adalah navigasi sidebar dua tingkat: grup dengan label, dan tautan di dalamnya. Rail
+setipis rambut melewati setiap perhentian, melengkung di antara label grup dan tautannya, dan satu titik
+cahaya menandai tautan yang aktif. Saat tautan lain menjadi aktif, cahaya menunggangi rail ke sana
+seperti komet kecil: ekor memanjang di belakangnya mengikuti kecepatan, perhentian yang dilewati
+berkilau, beberapa percikan halus melayang, dan kilau lembut menyeberangi baris baru saat cahaya tiba.
+Setelah itu semuanya diam.
+
+`current` menandai tautan halaman yang ditampilkan: `true` atau `"page"` memasang
+`aria-current="page"`, dan `"step"` memasang `aria-current="step"`. Cahaya mengikuti berapa pun cara
+`current` berubah: klik, router, state, atau tombol. Grupnya datar, tanpa yang perlu dibuka atau
+ditutup. Saat di-hover, satu highlight meluncur ke tautan terdekat: itu Glide dari `owsem-ui/core`.
+Geometri rail-nya sama dengan Tree Rail Nav, saudaranya untuk tiga tingkat, tanpa cahaya.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tujuh bagian, dua tingkat. Skrip menggambar rail ke dalam SVG di dalam Root, dengan canvas kecil untuk
+percikan; barisnya HTML biasa.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `nav.ow-lumen-rail-nav` | Memuat lapisan rail dan highlight hover |
+| <Part name="Group" /> | `div.ow-lumen-rail-nav__group` | `role="group"`, diberi nama oleh GroupLabel-nya |
+| <Part name="GroupLabel" /> | `div.ow-lumen-rail-nav__group-label` | Satu perhentian di rail luar |
+| <Part name="List" /> | `ul.ow-lumen-rail-nav__list` | Tautan sebuah grup |
+| Node | `li.ow-lumen-rail-nav__node` | Satu entri: sebuah Link |
+| <Part name="Link" /> | `a.ow-lumen-rail-nav__link` | Baris halaman, satu perhentian di rail dalam; `render` mengganti dengan link router |
+| <Part name="Icon" /> | `span.ow-lumen-rail-nav__icon` | Dekoratif (`aria-hidden`); seukuran font baris ditambah 2px, ikon di dalamnya diisi penuh |
+
+Lapisan rail adalah `div.ow-lumen-rail-nav__layer` di dalam `div.ow-lumen-rail-nav__tree`, berisi
+`svg.ow-lumen-rail-nav__rail`, `canvas.ow-lumen-rail-nav__sparks`, dan `span.ow-lumen-rail-nav__flare`.
+
+## Referensi API [#api]
+
+Root adalah `nav`, Group dan GroupLabel `div`, List `ul`, Node `li`, dan Icon `span`. Props lain
+diteruskan ke elemen apa adanya, begitu juga ref.
+
+### LumenRailNav.Link
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `current` | `boolean \| "page" \| "step"` | | Halaman yang ditampilkan, atau langkah yang sedang dibaca: cahaya berhenti di sini |
+| `disabled` | `boolean` | | Meredupkan baris; tidak berpindah halaman |
+| `render` | `ReactElement \| (props, state) => ReactElement` | | Mengganti dengan link router |
+
+#### Atribut data
+
+| Atribut data | Pada | Ada saat |
+| --- | --- | --- |
+| `data-current` | Link | `current` diatur |
+
+Link yang nonaktif mendapat `aria-disabled` dan tidak berpindah halaman; tombol panah dan highlight hover melewatinya.
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-lumen-rail-nav` | Root |
+| `ow-lumen-rail-nav__group` | Group |
+| `ow-lumen-rail-nav__group-label` | GroupLabel |
+| `ow-lumen-rail-nav__list`, `ow-lumen-rail-nav__node` | List dan Node |
+| `ow-lumen-rail-nav__link` | Link |
+| `ow-lumen-rail-nav__icon` | Icon |
+| `ow-lumen-rail-nav__tree`, `ow-lumen-rail-nav__layer` | Pembungkus, dan lapisan rail, percikan, dan kilau |
+| `ow-lumen-rail-nav__rail`, `ow-lumen-rail-nav__sparks`, `ow-lumen-rail-nav__flare` | Rail yang digambar, canvas percikan, dan kilau |
+
+## Aksesibilitas [#accessibility]
+
+Tab berpindah antar link seperti biasa. Tombol panah bergerak di sepanjangnya:
+
+| Tombol | Aksi |
+| --- | --- |
+| Panah Bawah, Panah Atas | Link berikutnya atau sebelumnya, melewati yang nonaktif dan menyeberangi grup |
+| Home, End | Link pertama atau terakhir |
+
+- Rail, cahaya, percikan, dan kilau bersifat dekoratif dan `aria-hidden`; screen reader mendapat
+  strukturnya dari grup (diberi nama oleh labelnya), daftar, dan `aria-current`.
+- Fokus keyboard menampilkan cincin di dalam baris, dan cahaya mengikuti navigasi lewat fokus sama
+  seperti lewat klik.
+- Di mode forced colors tidak ada cahaya: rail memakai `GrayText`, titik `Highlight`, dan link aktif
+  digarisbawahi. Dengan `prefers-contrast: more`, rail dan perhentian terbaca seperti teks. Dari kanan
+  ke kiri, rail dicerminkan.
+
+## Tema [#theming]
+
+Lumen Rail Nav membaca token tema berikut. Pasang di nav-nya, atau di elemen di sekelilingnya seperti
+`.sidebar`.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-accent` | Cahayanya: titik, rail yang menyala, percikan, dan kilau |
+| `--ow-glow` | Seberapa terang cahaya, 0 sampai 1. Pada 0 tersisa titik dan perjalanannya, tanpa pendar, ekor, percikan, atau kilau |
+| `--ow-line` | Rail |
+| `--ow-fg` | Teks, dan pada 24% perhentian yang belum dicapai cahaya |
+| `--ow-muted` | Link, dan label grup |
+| `--ow-bg` | Melubangi perhentian dari rail; samakan dengan latar di belakang nav |
+| `--ow-hover` | Highlight hover (Glide) |
+| `--ow-radius` | Sudut baris, kilau, dan highlight |
+| `--ow-motion-scale` | Seberapa jauh percikan melayang dan seberapa panjang ekor memanjang |
+
+<ForMode mode="isolated">
+
+Di mode isolated, nilainya ada di root setiap nav, jadi atur di nav-nya sendiri, seperti
+`.sidebar.ow-lumen-rail-nav`.
+
+</ForMode>
+
+Rail luar memuat label grup dan rail dalam memuat link, berjarak 13px; rail melengkung di antaranya.
+
+## Gerak [#motion]
+
+Cahaya menunggangi jalur rail sendiri dengan spring, termasuk tikungannya. Ekornya adalah rail yang
+menyala di belakangnya, memanjang mengikuti kecepatan; perhentian yang dilewati berkilau; satu percikan
+lepas kira-kira tiap 46px dan beberapa lagi saat tiba; baris baru berkilau lembut. Frame hanya berjalan
+selagi cahaya bergerak atau ada percikan hidup; saat diam, tidak ada yang berjalan. Dengan
+`prefers-reduced-motion`, tidak ada perjalanan, ekor, atau percikan: cahaya memudar di link lama dan
+muncul di link baru, dan kilau baris hanya memudar.

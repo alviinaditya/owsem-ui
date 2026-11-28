@@ -1,0 +1,179 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Number Ticker, an Owsem component (Kinetic): a number that rolls to its next value like an
+ * odometer. Each digit is a window onto a column of the digits it passes through, moved by a
+ * transform on the travel spring; the rest of the number (a currency sign, separators) crossfades,
+ * and a digit that enters or leaves grows or shrinks its slot, so the line settles. Digits are
+ * tabular and the window is as wide as a 0, so the text around the number never moves. Nothing
+ * runs at rest: the motion is transitions, plus one frame loop only while a count runs.
+ */
+@layer owsem.components {
+  .ow-number-ticker {
+    /* The theme tokens it reads (TK-9). */
+    --_motion: var(--ow-motion-scale);
+    --_travel: var(--ow-spring-travel);
+    --_travel-duration: var(--ow-spring-travel-duration);
+    --_settle: var(--ow-spring-settle);
+    --_settle-duration: var(--ow-spring-settle-duration);
+    /* Slots grow in and shrink out on the settle spring; motion scale 0 makes that, and a roll, instant. */
+    --_grow: calc(var(--_settle-duration) * var(--_motion)) var(--_settle);
+    --_fade: calc(0.4 * var(--_settle-duration) * var(--_motion));
+    /* The soft edge of a digit's window, above and below the line, where digits roll in and out. */
+    --_band: 0.3lh;
+    position: relative;
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+  }
+
+  /* What a screen reader reads: the final value, once. Not painted, not selected. */
+  .ow-number-ticker__text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    /* biome-ignore lint/nursery/useBaseline: where it is missing, a copy repeats the number. */
+    user-select: none;
+  }
+
+  /* Digits and their separators read left to right, in a right-to-left page too. */
+  .ow-number-ticker__run {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .ow-number-ticker__digit,
+  .ow-number-ticker__symbol {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    transition:
+      grid-template-columns var(--_grow),
+      opacity var(--_grow);
+  }
+
+  /* A slot that enters or leaves is shrunk and faded: a track of 0fr grows to 1fr. */
+  .ow-number-ticker__digit:is([data-starting-style], [data-ending-style]),
+  .ow-number-ticker__symbol:is([data-starting-style], [data-ending-style]) {
+    grid-template-columns: 0fr;
+    opacity: 0;
+    overflow-x: clip;
+  }
+
+  /* The sizer is a 0 in the digit's font, so the slot is as wide as a digit and as tall as the line. */
+  .ow-number-ticker__sizer {
+    min-inline-size: 0;
+    visibility: hidden;
+  }
+
+  /* The window is the line plus a soft band above and below, where a rolling digit fades. */
+  .ow-number-ticker__window {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(var(--_band) * -1);
+    overflow: hidden;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--_band),
+      black calc(100% - var(--_band)),
+      transparent
+    );
+  }
+
+  /* The column moves by position: an entry sits at its own, so adding one moves none. Higher
+   * digits turn a beat after lower ones, as in an odometer where a carry travels up; a digit
+   * that goes far takes longer. */
+  .ow-number-ticker__strip {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: var(--_band);
+    transform: translateY(calc(var(--_pos) * -1lh));
+    /* Its own layer, so a digit lands without a pixel jump (NF-8). */
+    will-change: transform;
+    transition: transform
+      calc(var(--_travel-duration) * var(--_motion) * (1 + 0.15 * var(--_laps, 0))) var(--_travel)
+      calc(min(var(--_rank, 0), 6) * 28ms * var(--_motion));
+  }
+
+  /* A count steps the digits, and a wrapped column lands in the same look: no transition. */
+  .ow-number-ticker__strip[data-snap] {
+    transition: none;
+  }
+
+  .ow-number-ticker__entry {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(var(--_i) * 1lh);
+    block-size: 1lh;
+    text-align: center;
+  }
+
+  /* Text that changes: the new one fades in over the old one, in one cell. */
+  .ow-number-ticker__symbol-text,
+  .ow-number-ticker__symbol-old {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  .ow-number-ticker__symbol-text[data-entering] {
+    animation: ow-number-ticker-in var(--_fade) var(--ow-ease-out) both;
+  }
+
+  .ow-number-ticker__symbol-old {
+    pointer-events: none;
+    animation: ow-number-ticker-out var(--_fade) var(--ow-ease-out) both;
+  }
+
+  @keyframes ow-number-ticker-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ow-number-ticker-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* FR-20: nothing rolls or grows. The old digit fades out as the new one fades in, in place. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-number-ticker {
+      --_fade: 150ms;
+    }
+
+    .ow-number-ticker__digit,
+    .ow-number-ticker__symbol {
+      transition: opacity 150ms var(--ow-ease-out);
+    }
+
+    .ow-number-ticker__digit:is([data-starting-style], [data-ending-style]),
+    .ow-number-ticker__symbol:is([data-starting-style], [data-ending-style]) {
+      grid-template-columns: 1fr;
+    }
+
+    .ow-number-ticker__strip {
+      transform: none;
+      transition: none;
+    }
+
+    .ow-number-ticker__entry {
+      inset-block-start: 0;
+    }
+
+    .ow-number-ticker__entry:not([data-from], [data-to]) {
+      display: none;
+    }
+
+    .ow-number-ticker__entry[data-moving][data-to] {
+      animation: ow-number-ticker-in var(--_fade) var(--ow-ease-out) both;
+    }
+
+    .ow-number-ticker__entry[data-moving][data-from]:not([data-to]) {
+      animation: ow-number-ticker-out var(--_fade) var(--ow-ease-out) both;
+    }
+  }
+}

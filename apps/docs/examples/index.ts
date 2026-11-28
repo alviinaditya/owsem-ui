@@ -33,6 +33,7 @@ import MenubarPage from "./menubar";
 import MeterPage from "./meter";
 import NavigationMenuPage from "./navigation-menu";
 import NumberFieldPage from "./number-field";
+import NumberTickerPage from "./number-ticker";
 import OTPFieldPage from "./otp-field";
 import PaginationPage from "./pagination";
 import PasswordInputPage from "./password-input";
@@ -116,6 +117,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   combobox: ComboboxPage,
   autocomplete: AutocompletePage,
   "icon-morph": IconMorphPage,
+  "number-ticker": NumberTickerPage,
   "code-block": CodeBlockPage,
   badge: BadgePage,
   "status-dot": StatusDotPage,

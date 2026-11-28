@@ -293,6 +293,19 @@
   }
 }
 
+/* Number Ticker's text that changes: the new text fades in over the old one, which fades out. */
+@keyframes ow-number-ticker-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ow-number-ticker-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Tree Rail Nav's label runs left in a loop (two copies, --_loop apart), or right in a mirrored page. */
 @keyframes ow-tree-rail-nav-marquee {
   to {

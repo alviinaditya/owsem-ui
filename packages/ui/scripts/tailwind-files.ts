@@ -23,6 +23,7 @@ export const components: string[] = [
   "switch",
   "checkbox",
   "icon-morph",
+  "number-ticker",
   "tooltip",
   "copy-button",
   "popover",

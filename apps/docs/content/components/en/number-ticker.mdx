@@ -1,0 +1,151 @@
+---
+title: Number Ticker
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. In the registry it is the `number-ticker` item.
+
+## Usage [#usage]
+
+```tsx
+import { NumberTicker } from "owsem-ui/owsem";
+
+export function Followers({ count }: { count: number }) {
+  return <NumberTicker value={count} locale="en-US" />;
+}
+```
+
+Number Ticker shows a number that rolls to its next value like an odometer: each digit is a column
+that turns to its new digit, so the eye sees the change and the text around it does not move. It is
+text, not a box: it takes the font, size, weight, and color of its context, with tabular figures, so
+it sits in a heading or a sentence as any number would.
+
+`format` takes `Intl.NumberFormat` options and `locale` the locale to format in. Digits roll; every
+other part (a currency sign, group and decimal separators, a minus, a percent sign, a compact suffix)
+is static text that crossfades in its place when it changes. A digit that appears (99 to 100) grows
+its slot in, and one that goes shrinks out, so the line settles instead of snapping.
+
+Nothing animates on the first render, so a page that loads with a number shows it at once, on the
+server too. Pass `from` to count up on mount, as a stat does. Set `locale` on a server-rendered page:
+without it the server and the browser each format in their own locale, and the two can differ.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+A Root span holds the number for a screen reader and, hidden from it, the slots you see: a Digit for
+each digit and a Symbol for each other part. Digits and their separators sit in one left-to-right run,
+in a right-to-left page too. Inspect shows a negative price: its minus, digits, separators, and
+currency sign.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-number-ticker` | Inline, with tabular figures and the context's font. Your `className`, `style`, and `render` are its |
+| <Part name="Reading" /> | `span.ow-number-ticker__text` | The final value as text, once. Not painted and not selectable |
+| <Part name="Digit" /> | `span.ow-number-ticker__digit` | One digit: a window as wide as a 0 and as tall as the line, with a soft edge above and below. `data-starting-style` while it grows in, `data-ending-style` while it shrinks out |
+| <Part name="Entry" /> | `span.ow-number-ticker__entry` | One number in the digit's column. Several while it rolls, one at rest |
+| <Part name="Symbol" /> | `span.ow-number-ticker__symbol` | Text other than digits. When it changes, the new text fades in over the old |
+
+## API reference [#api]
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `number` | | The number to show |
+| `format` | `Intl.NumberFormatOptions` | | How to format it: currency, percent, compact, fraction digits, and so on |
+| `locale` | `string` | The browser's | The locale to format in, such as `"id-ID"` |
+| `mode` | `"roll" \| "count"` | `"roll"` | `roll` turns each digit to its new value. `count` runs the number through the values in between |
+| `from` | `number` | | The number to start from when first shown, for a count-up on mount |
+| `render` | `ReactElement \| function` | `<span>` | Swap the root element |
+
+Other props and the `ref` go to the root `span`, so `aria-live`, `className`, and `style` work as on
+any element. A jump turns a digit at most two extra laps, the lowest digits most, so a big jump reads
+as one without spinning for long. A digit that does not change stays still. Digits turn from the
+last to the first, so a carry travels up as in an odometer.
+
+In `count` mode the digits step with the value instead of rolling; a frame loop runs only while it
+counts, and a new `value` mid-count counts on from where it is. Digits of other numbering systems
+(`ar-EG`, `hi-IN-u-nu-deva`) roll too. A number that is not finite (`NaN`) shows as text.
+
+### Data attributes
+
+| Data attribute | On | Present when |
+| --- | --- | --- |
+| `data-starting-style` | Digit, Symbol | It is growing in, for a moment |
+| `data-ending-style` | Digit, Symbol | It is shrinking out |
+| `data-moving` | Entry | Its digit is turning |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-number-ticker` | Root |
+| `ow-number-ticker__text` | Reading |
+| `ow-number-ticker__digit` | Digit |
+| `ow-number-ticker__entry` | Entry |
+| `ow-number-ticker__symbol` | Symbol |
+
+## Accessibility [#accessibility]
+
+Number Ticker adds no role and is not focusable.
+
+- A screen reader reads the final value once, from the Reading text. The columns are `aria-hidden`,
+  so it never hears the numbers in between.
+- It does not announce changes by default, since most numbers (a price, a stat) should not
+  interrupt. For one that should, such as a count of people who joined, add `aria-live="polite"`: the
+  Reading text changes once, to the final value. The Countdown example is a `role="timer"`, which a
+  screen reader does not announce each second.
+- Reduced motion turns nothing and grows nothing: the new digit fades in over the old in its place.
+- The digits are text in the context's color, so forced colors and high contrast paint them as text.
+- Digits and separators read left to right in a right-to-left page; a currency sign or a minus keeps
+  its place by the page's direction.
+
+## Theming [#theming]
+
+Number Ticker reads these theme tokens. Set them on the number itself to change only it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-motion-scale` | Scales every duration; at 0 nothing moves, digits change at once |
+| `--ow-spring-travel` | The easing of each digit's roll |
+| `--ow-spring-travel-duration` | How long a digit takes to turn, and a count to run |
+| `--ow-spring-settle` | The easing of a slot growing in or shrinking out |
+| `--ow-spring-settle-duration` | How long that takes, and the crossfade of other text, at two fifths of it |
+| `--ow-ease-out` | The fades under reduced motion |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each component's root, so set yours on the number itself.
+
+</ForMode>
+
+```css
+.stat .ow-number-ticker {
+  --ow-spring-travel-duration: 900ms;
+}
+```
+
+## Motion [#motion]
+
+Each digit is a transform on the travel spring, which is critically damped, so a digit lands without
+bouncing. Higher digits start a beat after lower ones (28 ms a place, up to six), as the carry of an
+odometer travels up; a jump takes a little longer for each extra lap. The window has a soft edge
+above and below the line, so digits roll in and out instead of being cut. A digit's slot grows in and
+shrinks out on the settle spring, and other text crossfades.
+
+Nothing runs at rest: a roll is CSS transitions, and `count` mode is the only thing that uses a frame
+loop, only while it counts. With `prefers-reduced-motion` nothing travels or grows: the old digit
+fades out as the new one fades in, in 150 ms, and `count` shows the final value at once.

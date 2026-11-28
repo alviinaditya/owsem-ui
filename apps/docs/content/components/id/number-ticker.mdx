@@ -1,0 +1,157 @@
+---
+title: Number Ticker
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Di registry, itemnya `number-ticker`.
+
+## Penggunaan [#usage]
+
+```tsx
+import { NumberTicker } from "owsem-ui/owsem";
+
+export function Followers({ count }: { count: number }) {
+  return <NumberTicker value={count} locale="id-ID" />;
+}
+```
+
+Number Ticker menampilkan angka yang bergulir ke nilai berikutnya seperti odometer: setiap digit
+adalah kolom yang berputar ke digit barunya, jadi mata melihat perubahannya dan teks di sekitarnya
+tidak bergeser. Ia teks, bukan kotak: ia memakai font, ukuran, ketebalan, dan warna konteksnya,
+dengan angka tabular, jadi cocok di judul atau kalimat seperti angka biasa.
+
+`format` menerima opsi `Intl.NumberFormat` dan `locale` adalah lokal pemformatan. Digit bergulir;
+bagian lain (tanda mata uang, pemisah ribuan dan desimal, minus, tanda persen, akhiran ringkas)
+adalah teks yang memudar bergantian di tempatnya saat berubah. Digit yang muncul (99 menjadi 100)
+menumbuhkan slotnya, dan yang hilang menyusut keluar, jadi baris menenang, bukan terlonjak.
+
+Render pertama tidak beranimasi, jadi halaman yang dimuat dengan sebuah angka langsung
+menampilkannya, di server juga. Berikan `from` untuk menghitung naik saat muncul, seperti statistik.
+Atur `locale` di halaman yang dirender di server: tanpanya server dan browser memformat dengan lokal
+masing-masing, dan keduanya bisa berbeda.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Sebuah span Root menyimpan angka untuk pembaca layar dan, tersembunyi darinya, slot yang terlihat:
+satu Digit untuk tiap digit dan satu Symbol untuk tiap bagian lain. Digit dan pemisahnya berada dalam
+satu deretan kiri-ke-kanan, di halaman kanan-ke-kiri juga. Inspect menampilkan harga negatif: minus,
+digit, pemisah, dan tanda mata uangnya.
+
+| Part | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-number-ticker` | Inline, dengan angka tabular dan font konteks. `className`, `style`, dan `render` Anda miliknya |
+| <Part name="Reading" /> | `span.ow-number-ticker__text` | Nilai akhir sebagai teks, sekali. Tidak tergambar dan tidak bisa dipilih |
+| <Part name="Digit" /> | `span.ow-number-ticker__digit` | Satu digit: jendela selebar angka 0 dan setinggi baris, dengan tepi lembut di atas dan bawah. `data-starting-style` saat tumbuh masuk, `data-ending-style` saat menyusut keluar |
+| <Part name="Entry" /> | `span.ow-number-ticker__entry` | Satu angka di kolom digit. Beberapa saat bergulir, satu saat diam |
+| <Part name="Symbol" /> | `span.ow-number-ticker__symbol` | Teks selain digit. Saat berubah, teks baru memudar masuk di atas yang lama |
+
+## Referensi API [#api]
+
+### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `value` | `number` | | Angka yang ditampilkan |
+| `format` | `Intl.NumberFormatOptions` | | Cara memformatnya: mata uang, persen, ringkas, digit pecahan, dan seterusnya |
+| `locale` | `string` | Milik browser | Lokal pemformatan, seperti `"id-ID"` |
+| `mode` | `"roll" \| "count"` | `"roll"` | `roll` memutar tiap digit ke nilai barunya. `count` menjalankan angka melewati nilai di antaranya |
+| `from` | `number` | | Angka awal saat pertama tampil, untuk hitung naik saat muncul |
+| `render` | `ReactElement \| function` | `<span>` | Mengganti elemen root |
+
+Props lain dan `ref` menuju `span` root, jadi `aria-live`, `className`, dan `style` bekerja seperti
+pada elemen apa pun. Lompatan memutar digit paling banyak dua putaran ekstra, paling banyak untuk
+digit terendah, jadi lompatan besar terbaca sebagai lompatan tanpa berputar lama. Digit yang tidak
+berubah tetap diam. Digit berputar dari yang terakhir ke yang pertama, jadi limpahan merambat ke atas
+seperti pada odometer.
+
+Pada mode `count`, digit melangkah bersama nilainya, tidak bergulir; loop frame hanya berjalan saat
+menghitung, dan `value` baru di tengah hitungan melanjutkan dari posisi sekarang. Digit sistem
+penomoran lain (`ar-EG`, `hi-IN-u-nu-deva`) juga bergulir. Angka yang tidak hingga (`NaN`) tampil
+sebagai teks.
+
+### Atribut data
+
+| Atribut data | Di | Ada saat |
+| --- | --- | --- |
+| `data-starting-style` | Digit, Symbol | Sedang tumbuh masuk, sebentar |
+| `data-ending-style` | Digit, Symbol | Sedang menyusut keluar |
+| `data-moving` | Entry | Digitnya sedang berputar |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-number-ticker` | Root |
+| `ow-number-ticker__text` | Reading |
+| `ow-number-ticker__digit` | Digit |
+| `ow-number-ticker__entry` | Entry |
+| `ow-number-ticker__symbol` | Symbol |
+
+## Aksesibilitas [#accessibility]
+
+Number Ticker tidak menambah role dan tidak bisa difokus.
+
+- Pembaca layar membaca nilai akhir sekali, dari teks Reading. Kolomnya `aria-hidden`, jadi ia tidak
+  pernah mendengar angka di antaranya.
+- Perubahan tidak diumumkan secara default, karena kebanyakan angka (harga, statistik) tidak boleh
+  menyela. Untuk angka yang perlu, seperti jumlah orang yang bergabung, tambahkan
+  `aria-live="polite"`: teks Reading berubah sekali, ke nilai akhir. Contoh Hitung mundur adalah
+  `role="timer"`, yang tidak diumumkan pembaca layar tiap detik.
+- Gerak yang dikurangi tidak memutar dan tidak menumbuhkan apa pun: digit baru memudar masuk di atas
+  yang lama di tempatnya.
+- Digit adalah teks berwarna konteks, jadi forced colors dan kontras tinggi mewarnainya sebagai teks.
+- Digit dan pemisah terbaca kiri-ke-kanan di halaman kanan-ke-kiri; tanda mata uang atau minus
+  mengikuti arah halaman.
+
+## Tema [#theming]
+
+Number Ticker membaca token tema ini. Atur di angkanya sendiri untuk mengubah hanya angka itu.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-motion-scale` | Mengalikan semua durasi; pada 0 tidak ada yang bergerak, digit berubah seketika |
+| `--ow-spring-travel` | Easing gulir tiap digit |
+| `--ow-spring-travel-duration` | Lama satu digit berputar, dan hitungan berjalan |
+| `--ow-spring-settle` | Easing slot yang tumbuh masuk atau menyusut keluar |
+| `--ow-spring-settle-duration` | Lamanya itu, dan crossfade teks lain, dua perlimanya |
+| `--ow-ease-out` | Pemudaran pada gerak yang dikurangi |
+
+<ForMode mode="isolated">
+
+Pada mode terisolasi, nilai berada di root setiap komponen, jadi atur nilai Anda di angkanya sendiri.
+
+</ForMode>
+
+```css
+.stat .ow-number-ticker {
+  --ow-spring-travel-duration: 900ms;
+}
+```
+
+## Gerak [#motion]
+
+Tiap digit adalah transform pada pegas travel, yang teredam kritis, jadi digit mendarat tanpa
+memantul. Digit yang lebih tinggi mulai sedikit setelah yang lebih rendah (28 ms per tempat, hingga
+enam), seperti limpahan odometer merambat ke atas; lompatan memakan sedikit lebih lama untuk tiap
+putaran ekstra. Jendela punya tepi lembut di atas dan bawah baris, jadi digit bergulir masuk dan
+keluar, tidak terpotong. Slot digit tumbuh masuk dan menyusut keluar pada pegas settle, dan teks lain
+crossfade.
+
+Tidak ada yang berjalan saat diam: gulir adalah transisi CSS, dan mode `count` satu-satunya yang
+memakai loop frame, hanya saat menghitung. Dengan `prefers-reduced-motion` tidak ada yang berpindah
+atau tumbuh: digit lama memudar keluar sementara yang baru memudar masuk, dalam 150 ms, dan `count`
+langsung menampilkan nilai akhir.

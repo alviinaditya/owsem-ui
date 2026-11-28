@@ -56,6 +56,7 @@ import {
   PasswordInput,
   ProgressSteps,
   SearchInput,
+  NumberTicker,
   Sidebar,
   Table,
   TableOfContents,
@@ -1143,6 +1144,10 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       ))}
     </div>
   ),
+  // At rest: the preview is inert, and nothing in a card should run.
+  "number-ticker": () => (
+    <NumberTicker className="component-preview-ticker" value={12480} locale="en-US" />
+  ),
   "color-picker": () => (
     <ColorPicker
       defaultValue="#7c6ab8"
@@ -1332,27 +1337,6 @@ const SKETCHES: Partial<Record<ComponentName, ReactNode>> = {
         </g>
       ))}
       <circle cx={52} cy={40} r={8} opacity={0.3} />
-    </>
-  ),
-  "number-ticker": (
-    <>
-      {["1", "2", "8"].map((digit, i) => (
-        <g key={digit}>
-          {B(48 + i * 22, 30, 20, 36, 5)}
-          <text
-            x={58 + i * 22}
-            y={55}
-            textAnchor="middle"
-            fill="currentColor"
-            stroke="none"
-            fontSize={20}
-            fontFamily="var(--font-mono), monospace"
-          >
-            {digit}
-          </text>
-        </g>
-      ))}
-      <path d="M118 42v-8m-3 3 3-3 3 3" />
     </>
   ),
   "spotlight-card": (

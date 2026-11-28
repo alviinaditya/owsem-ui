@@ -63,7 +63,7 @@ test("the Manual files are not in the page until the tab opens", async ({ page, 
 
 test("every component page's Manual offers the Tailwind choice", async ({ request }) => {
   const names = catalog.filter(isAvailable).map((entry) => entry.name);
-  expect(names.length).toBe(61);
+  expect(names.length).toBe(62);
   for (const name of names) {
     const data = await (await request.get(`/api/manual/${name}`)).json();
     expect(data.css.flavor, name).toBe("css");
@@ -506,6 +506,27 @@ test("Tailwind Copy Button: the components it draws, and its keyframes", async (
   expect(bridge).toContain("@keyframes ow-copy-button-draw");
   expect(bridge).toContain("@keyframes ow-spin");
   expect(bridge).toContain("@custom-variant held ");
+});
+
+test("Tailwind Number Ticker: its class map, the keyframes it names, no CSS file", async ({
+  page,
+}) => {
+  await openTailwindManual(page, "/en/number-ticker");
+  const titles = manual(page).locator(".ow-code-block__title:visible");
+  for (const path of [
+    "components/owsem/number-ticker/number-ticker.tsx",
+    "components/owsem/number-ticker/number-ticker-variants.ts",
+    "components/owsem/number-ticker/number-ticker-format.ts",
+    "lib/owsem/use-before-paint.ts",
+  ]) {
+    await expect(titles.filter({ hasText: path })).toHaveCount(1);
+  }
+  await expect(titles.filter({ hasText: "number-ticker.css" })).toHaveCount(0);
+  const bridge = await copyVisibleFile(page, "lib/owsem/tailwind.css");
+  expect(bridge).toContain("@keyframes ow-number-ticker-in");
+  expect(bridge).toContain("@keyframes ow-number-ticker-out");
+  const classes = await copyVisibleFile(page, "number-ticker/number-ticker-variants.ts");
+  expect(classes).toContain("ow-number-ticker-in");
 });
 
 test("Tailwind Popover: the Core modules it imports, no CSS file", async ({ page }) => {

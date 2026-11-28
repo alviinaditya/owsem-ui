@@ -175,8 +175,9 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
-and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**, **Password Input**, **Progress Steps**, **Search Input**,
-**Sidebar**, **Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav** (Owsem, from
+and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
+**Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**, **Sidebar**,
+**Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
 part, such as Kbd; Owsem components are OwsemUI's own. No component has a `flavor` prop.
@@ -2421,6 +2422,39 @@ import { SearchInput } from "owsem-ui/owsem"; // or "@/components/owsem/search-i
   `aria-keyshortcuts`. `startIcon` replaces the icon (`null` hides it). `labels.clear` ("Clear search").
   No clear button while disabled (prop or Field) or read-only. The browser's own clear button is hidden.
 - `ref`, `className`, `style`, and every other prop reach the input. Reads Input's, Button's, and Kbd's tokens.
+
+### Number Ticker
+
+A number that rolls to its next value like an odometer: each digit is a column that turns to its new
+digit, and the text around it does not move. Registry item: `number-ticker`.
+
+```tsx
+import { NumberTicker } from "owsem-ui/owsem"; // or "@/components/owsem/number-ticker"
+<h2>
+  Join <NumberTicker value={count} locale="en-US" /> makers
+</h2>
+<NumberTicker value={price} locale="id-ID" format={{ style: "currency", currency: "IDR" }} />
+<NumberTicker mode="count" from={0} value={48210} />
+```
+
+- `value` is a number; `format` is `Intl.NumberFormat` options and `locale` the locale (set `locale`
+  on a server-rendered page, so the server and browser agree). Digits roll; a currency sign,
+  separators, a minus, a percent sign, and a compact suffix are text that crossfades. A digit that
+  appears or goes grows or shrinks its slot.
+- `mode="count"` runs the number through the values in between (one frame loop, only while it
+  counts); `from` starts a count-up, or a roll, from a value on mount. Without `from`, the first
+  value shows with no motion, on the server too. Do not build a count with a timer and `setState`.
+- It is a `span` (`className`, `style`, ref, `render`, and other props pass through) with the
+  context's font and tabular figures: put it in a heading or sentence, and size it with the text
+  around it, not with `width`. Do not wrap it in `AnimatePresence` or key it to a value: it animates
+  itself, and nothing runs at rest.
+- A screen reader reads the final value once; the columns are `aria-hidden`. Changes are not
+  announced: add `aria-live="polite"` to the ticker for one that should be. For a timer, use two
+  tickers with `format={{ minimumIntegerDigits: 2 }}` inside a `role="timer"` element.
+- Reads `--ow-motion-scale` (scales every duration; 0 changes digits at once),
+  `--ow-spring-travel` and `--ow-spring-travel-duration` (the roll), `--ow-spring-settle` and
+  `--ow-spring-settle-duration` (slots growing and shrinking, text crossfading), and
+  `--ow-ease-out` (fades under reduced motion). Set them on `.ow-number-ticker` itself.
 
 ## Rules
 

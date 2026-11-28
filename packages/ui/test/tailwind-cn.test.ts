@@ -74,6 +74,7 @@ import {
   numberFieldSlots,
   numberFieldVariants,
 } from "../src/tailwind/number-field/number-field-variants";
+import { numberTickerSlots } from "../src/tailwind/number-ticker/number-ticker-variants";
 import { otpFieldSlots, otpFieldVariants } from "../src/tailwind/otp-field/otp-field-variants";
 import {
   paginationLinkVariants,
@@ -162,6 +163,7 @@ const all = classNames(
     meterSlots,
     navigationMenuSlots,
     numberFieldSlots,
+    numberTickerSlots,
     otpFieldSlots,
     popoverSlots,
     previewCardSlots,

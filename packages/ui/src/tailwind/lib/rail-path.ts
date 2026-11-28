@@ -10,8 +10,9 @@ export type Segment =
   | { t: "V"; x: number; y0: number; y1: number }
   | { t: "C"; x0: number; y0: number; x1: number; y1: number };
 
-export const round = (n: number) => Math.round(n * 100) / 100;
-export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+export const round = (n: number): number => Math.round(n * 100) / 100;
+export const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
+
 export function segLength(s: Segment, tEnd = 1): number {
   if (s.t === "V") return Math.max(0, s.y1 - s.y0);
   const k = (s.y1 - s.y0) / 2;

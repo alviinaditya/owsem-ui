@@ -100,9 +100,12 @@ function useShown(
     const t0 = performance.now();
     let frame = 0;
     const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / duration);
-      const next =
+      // A first frame stamped before t0 (a busy machine) would step backwards past the start.
+      const t = Math.min(1, Math.max(0, (now - t0) / duration));
+      const stepped =
         t >= 1 ? target : Math.round((begin + (target - begin) * ease(t)) * factor) / factor;
+      // Never "-0": a count through zero rounds to it.
+      const next = stepped === 0 ? 0 : stepped;
       current.current = next;
       setCounted(next);
       if (t < 1) frame = requestAnimationFrame(step);

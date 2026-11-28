@@ -18,6 +18,8 @@
   :root {
     --ow-radius: 16px;
     --ow-motion-scale: 1;
+    /* How bright the Lumen components' light is (Spotlight Card, Lumen Rail Nav): 0 turns it off. */
+    --ow-glow: 1;
     --ow-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ow-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ow-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);

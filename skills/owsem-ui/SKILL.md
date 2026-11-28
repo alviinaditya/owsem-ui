@@ -1951,7 +1951,7 @@ import { TreeRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/tree-rai
 A sidebar navigation in two levels (groups with a label, and the links in them): a hairline rail
 through every stop, and a point of light on the current link that travels the rail to a new current
 link, with a lit tail, glints, a few sparks, and a soft flare as it lands. Registry item:
-`lumen-rail-nav` (it installs `tree-rail-nav` too, for the rail geometry).
+`lumen-rail-nav`.
 
 ```tsx
 import { LumenRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/lumen-rail-nav"

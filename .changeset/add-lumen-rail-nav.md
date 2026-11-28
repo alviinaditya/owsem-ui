@@ -12,4 +12,4 @@ fine sparks drift off, and a soft flare crosses the new row as it lands. Then no
 The light is `--ow-accent` times `--ow-glow`; at `--ow-glow: 0` the point and its travel remain, with no
 glow, tail, sparks, or flare. With reduced motion the light fades out and in instead of travelling; in
 forced colors there is no light and the current link is underlined. Rows hover with Glide, and arrow
-keys move along the links. Its rail geometry comes from Tree Rail Nav, which now exports a few helpers.
+keys move along the links. Its rail geometry is shared with Tree Rail Nav through Core.

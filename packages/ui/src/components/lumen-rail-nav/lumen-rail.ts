@@ -10,8 +10,8 @@
  * sparks live. The layer is mirrored in CSS for right-to-left text, so x is always from the left.
  */
 
+import { clamp, round, type Segment, segLength, svgEl, toPath } from "../../core/rail-path";
 import { prefersReducedMotion } from "../../core/reduced-motion";
-import { clamp, round, type Segment, segLength, svgEl, toPath } from "../tree-rail-nav/tree-rail";
 import { lumenRailNavSlots } from "./lumen-rail-nav-variants";
 
 export interface LumenRail {

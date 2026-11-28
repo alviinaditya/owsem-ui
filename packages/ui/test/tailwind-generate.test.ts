@@ -64,6 +64,7 @@ describe("src/tailwind (generated)", () => {
       "lib/keep-focus.ts",
       "lib/merge-refs.ts",
       "lib/placed.tsx",
+      "lib/rail-path.ts",
       "lib/reduced-motion.ts",
       "lib/resting-anchor.ts",
       "lib/scroll-lock.ts",

@@ -828,6 +828,30 @@ body {
   font-size: var(--docs-text-small);
 }
 
+.component-preview-spot {
+  display: grid;
+  grid-template-columns: repeat(2, 84px);
+  gap: 10px;
+}
+
+.component-preview-spot-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  block-size: 66px;
+  padding: 12px;
+}
+
+.component-preview-spot-line {
+  block-size: 6px;
+  border-radius: 3px;
+  background-color: var(--ow-line);
+}
+
+.component-preview-spot-line:last-child {
+  inline-size: 60%;
+}
+
 .component-preview-tree {
   inline-size: 190px;
   font-size: var(--docs-text-small);
@@ -4663,6 +4687,33 @@ body {
 }
 
 /* Icon Morph page: an episode card with its controls. */
+/* Spotlight Card's demos: cards on the stage. */
+.demo-spot-card {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  inline-size: min(320px, calc(100cqw - 64px));
+}
+
+.demo-spot-card p,
+.demo-spot-item p {
+  margin: 0;
+}
+
+.demo-spot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
+  gap: 16px;
+  inline-size: min(560px, calc(100cqw - 64px));
+}
+
+.demo-spot-item {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+}
+
 .demo-morph {
   inline-size: min(320px, calc(100cqw - 64px));
 }

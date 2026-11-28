@@ -1,0 +1,148 @@
+---
+title: Spotlight Card
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`: Spotlight Card adalah komponen Owsem, jadi punya entri sendiri. Di
+registry, itemnya `spotlight-card`.
+
+## Penggunaan [#usage]
+
+```tsx
+import { SpotlightCard } from "owsem-ui/owsem";
+
+export function Features() {
+  return (
+    <SpotlightCard.Group className="grid">
+      <SpotlightCard.Root>
+        <h3>Tema</h3>
+        <p>Warna, radius, dan gerak dari satu tempat.</p>
+      </SpotlightCard.Root>
+      <SpotlightCard.Root>
+        <h3>Token</h3>
+        <p>Setiap nilai punya nama yang stabil.</p>
+      </SpotlightCard.Root>
+    </SpotlightCard.Group>
+  );
+}
+```
+
+Spotlight Card adalah kartu lembut yang tenang saat diam dan menangkap cahaya di bawah penunjuk:
+pendar halus di permukaannya tempat penunjuk berada, dan tepinya menyala di dekatnya, seolah oleh
+cahaya yang sama. Cahayanya berwarna aksen, diskalakan oleh `--ow-glow`.
+
+Group untuk grid kartu: ia melacak penunjuk sekali dan menyalakan setiap kartu di dalamnya menurut
+jaraknya, jadi tepi kartu tetangga yang dekat penunjuk ikut menyala melewati celah, dan grid terasa
+diterangi satu sumber. Ia tidak mengatur tata letak; kelasmu yang menata grid. Satu kartu juga
+berfungsi sendiri.
+
+Di layar sentuh, ketukan menampilkan cahaya di ujung jari lalu memudar, jadi tidak ada yang
+bergantung pada hover. `render` mengubah kartu menjadi tautan atau tombol; fokus papan ketik
+menampilkan cincin fokus.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Empat bagian. Dua lapisan cahaya adalah span dekoratif di dalam Root, sebelum kontenmu.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Group" /> | `div.ow-spotlight-card__group` | Opsional. Melacak penunjuk untuk setiap kartu di dalamnya. Tanpa tata letak sendiri |
+| <Part name="Root" /> | `div.ow-spotlight-card` | Kartunya: isian panel, `--ow-radius`, dan bayangan permukaan, dengan padding 20px. `render` mengganti `div` |
+| <Part name="Glow" /> | `span.ow-spotlight-card__glow` | Pendar lembut di permukaan, di bawah konten. `aria-hidden` |
+| <Part name="Edge" /> | `span.ow-spotlight-card__edge` | Cincin 1px di tepi, di atas pendar dan di bawah konten, jadi anak dengan latarnya sendiri menutupinya. `aria-hidden` |
+
+## Referensi API [#api]
+
+Root dan Group adalah `div`; props selain `className` dan `render` diteruskan ke elemennya, begitu
+juga `ref`. Owsem tidak menambahkan props.
+
+### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `render` | `ReactElement \| (props, state) => ReactElement` | | Mengganti elemen, untuk tautan atau tombol. Pada Root dan Group |
+| `className` | `string` | | Ditambahkan ke kelas bagiannya |
+
+### Atribut data
+
+| Atribut data | Pada | Ada saat |
+| --- | --- | --- |
+| `data-lit` | Root, atau Group di dalam grup | Penunjuk di atasnya, atau jari sedang menekan atau baru terangkat |
+
+Posisi penunjuk ditulis ke `--_x` dan `--_y` di tiap kartu, dalam px dari sudutnya. Keduanya privat:
+atur kartu dengan token tema di bawah.
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-spotlight-card` | Root |
+| `ow-spotlight-card__group` | Group |
+| `ow-spotlight-card__glow`, `ow-spotlight-card__edge` | Glow dan Edge |
+
+## Aksesibilitas [#accessibility]
+
+Kartu tidak punya role sendiri: kontennya dibaca apa adanya, dan kartu yang dijadikan tautan atau
+tombol oleh `render` berperilaku sebagai keduanya, jadi Tab menjangkaunya dan ia menampilkan cincin
+fokus.
+
+- Dua lapisan cahaya `aria-hidden` dan tidak menerima peristiwa penunjuk.
+- Cahaya hanya hiasan, tidak pernah satu-satunya tanda: tidak ada yang bergantung pada hover. Di
+  sentuh, ketukan menampilkannya.
+- Di forced colors tidak ada cahaya, dan tepi kartu digambar dengan warna sistem; cincin fokus
+  `Highlight`. Dengan `prefers-contrast: more`, tepinya berupa cincin yang terlihat.
+- Kontras teks adalah kontras panel: cahaya hanya beberapa persen aksen di atasnya.
+
+## Tema [#theming]
+
+Spotlight Card membaca token tema berikut. Pasang di kartu, Group-nya, atau elemen di sekelilingnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-accent` | Warna cahaya |
+| `--ow-glow` | Intensitas cahaya, 0 sampai 1: pada 0 tidak ada cahaya sama sekali |
+| `--ow-panel` | Isian kartu |
+| `--ow-surface-shadow` | Bayangan kartu |
+| `--ow-radius` | Sudut kartu |
+| `--ow-fg` | Teks kartu |
+| `--ow-focus` | Cincin fokus |
+| `--ow-ease-out` | Pudar cahaya |
+
+<ForMode mode="isolated">
+
+Di mode isolated, nilainya ada di root setiap komponen, jadi atur di kartunya sendiri, seperti
+`.card.ow-spotlight-card`.
+
+</ForMode>
+
+```css
+.features {
+  --ow-accent: var(--ow-good);
+  --ow-glow: 0.6;
+}
+```
+
+## Gerak [#motion]
+
+Cahayanya dua cakram berukuran tetap, satu di bawah konten dan satu di dalam cincin tepi, digeser
+dengan `translate`, jadi gerakan penunjuk tidak menggambar ulang apa pun. Skrip menulis posisi
+penunjuk paling banyak sekali per frame, dan hanya saat penunjuk bergerak; tidak ada yang berjalan
+saat diam. Cahaya memudar masuk dalam 220 ms saat penunjuk tiba dan keluar dalam 480 ms saat
+pergi, dan tetap di tempat penunjuk meninggalkannya.
+
+Dengan `prefers-reduced-motion` cahaya tetap mengikuti penunjuk, karena itu bukan perjalanan; ia
+muncul dan pergi hanya dengan pudar, seperti biasa.

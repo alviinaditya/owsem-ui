@@ -784,3 +784,31 @@ test("Tailwind Tree Rail Nav: its class map and the rail, with the marquee and i
   expect(classes).toContain("group/ow-tree-rail-nav-item");
   expect(classes).not.toMatch(/import .*\.css/);
 });
+
+test("Spotlight Card: the CSS flavor brings its stylesheet, the Tailwind flavor its class map only", async ({
+  page,
+}) => {
+  await openManual(page, "/en/spotlight-card");
+  const titles = manual(page).locator(".ow-code-block__title:visible");
+  for (const path of [
+    "components/owsem/spotlight-card/spotlight-card.tsx",
+    "components/owsem/spotlight-card/spotlight-card.css",
+    "components/owsem/spotlight-card/spotlight-card-variants.ts",
+  ]) {
+    await expect(titles.filter({ hasText: path })).toHaveCount(1);
+  }
+  await manual(page)
+    .getByRole("group", { name: "Styling" })
+    .getByRole("button", { name: "Tailwind v4" })
+    .click();
+  for (const path of [
+    "components/owsem/spotlight-card/spotlight-card.tsx",
+    "components/owsem/spotlight-card/spotlight-card-variants.ts",
+  ]) {
+    await expect(titles.filter({ hasText: path })).toHaveCount(1);
+  }
+  await expect(titles.filter({ hasText: "spotlight-card.css" })).toHaveCount(0);
+  const classes = await copyVisibleFile(page, "spotlight-card/spotlight-card-variants.ts");
+  expect(classes).toContain("group/ow-spotlight-card");
+  expect(classes).not.toMatch(/import .*\.css/);
+});

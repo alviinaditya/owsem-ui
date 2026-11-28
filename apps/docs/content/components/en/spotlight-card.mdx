@@ -1,0 +1,144 @@
+---
+title: Spotlight Card
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`: Spotlight Card is an Owsem component, so it has its own entry. In the
+registry it is the `spotlight-card` item.
+
+## Usage [#usage]
+
+```tsx
+import { SpotlightCard } from "owsem-ui/owsem";
+
+export function Features() {
+  return (
+    <SpotlightCard.Group className="grid">
+      <SpotlightCard.Root>
+        <h3>Theming</h3>
+        <p>Color, radius, and motion from one place.</p>
+      </SpotlightCard.Root>
+      <SpotlightCard.Root>
+        <h3>Tokens</h3>
+        <p>Every value has a stable name.</p>
+      </SpotlightCard.Root>
+    </SpotlightCard.Group>
+  );
+}
+```
+
+Spotlight Card is a soft card that is perfectly calm at rest and catches a light under the pointer:
+a faint glow on its surface where the pointer is, and its edge lit near it, as if by the same light.
+The light is the accent color, scaled by `--ow-glow`.
+
+A Group is for a grid of cards: it tracks the pointer once and lights every card in it by distance,
+so the edges of the neighbours near the pointer light up across the gaps, and the grid feels lit
+from one source. It sets no layout; your class lays out the grid. A card works on its own too.
+
+On a touch screen a tap shows the light at your finger, then it fades, so nothing depends on hover.
+`render` turns the card into a link or a button; keyboard focus shows the focus ring.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Four parts. The two layers of light are decorative spans inside the Root, before your content.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Group" /> | `div.ow-spotlight-card__group` | Optional. Tracks the pointer for every card inside it. No layout of its own |
+| <Part name="Root" /> | `div.ow-spotlight-card` | The card: the panel fill, `--ow-radius`, and the surface shadow, with 20px of padding. `render` swaps the `div` |
+| <Part name="Glow" /> | `span.ow-spotlight-card__glow` | The soft surface glow, under the content. `aria-hidden` |
+| <Part name="Edge" /> | `span.ow-spotlight-card__edge` | A 1px ring along the edge, over the glow and under the content, so a child with its own background covers it. `aria-hidden` |
+
+## API reference [#api]
+
+Root and Group are `div`s; props other than `className` and `render` go to the element, and so does
+the `ref`. Owsem adds no props.
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `render` | `ReactElement \| (props, state) => ReactElement` | | Swaps the element, for a link or a button. On Root and Group |
+| `className` | `string` | | Added to the part's classes |
+
+### Data attributes
+
+| Data attribute | On | Present when |
+| --- | --- | --- |
+| `data-lit` | Root, or Group in a group | The pointer is over it, or a finger is down or just lifted |
+
+The pointer's place is written to `--_x` and `--_y` on each card, in px from its corner. They are
+private: style the card with the theme tokens below.
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-spotlight-card` | Root |
+| `ow-spotlight-card__group` | Group |
+| `ow-spotlight-card__glow`, `ow-spotlight-card__edge` | Glow and Edge |
+
+## Accessibility [#accessibility]
+
+The card has no role of its own: the content is read as it is, and a card made a link or a button by
+`render` behaves as one, so Tab reaches it and it shows the focus ring.
+
+- The two layers of light are `aria-hidden` and take no pointer events.
+- The light is a decoration, never the only sign of anything: nothing depends on hover. A tap shows
+  it on touch.
+- In forced colors there is no light, and the card's edge is drawn in a system color; the focus ring
+  is `Highlight`. With `prefers-contrast: more`, the edge is a visible ring.
+- The text contrast is the panel's: the light is a few percent of the accent over it.
+
+## Theming [#theming]
+
+Spotlight Card reads these theme tokens. Set them on the card, its Group, or an element around them.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-accent` | The light's color |
+| `--ow-glow` | The light's intensity, 0 to 1: at 0 there is no light at all |
+| `--ow-panel` | The card's fill |
+| `--ow-surface-shadow` | The card's shadow |
+| `--ow-radius` | The card's corners |
+| `--ow-fg` | The card's text |
+| `--ow-focus` | The focus ring |
+| `--ow-ease-out` | The light's fade |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each component's root, so set yours on the card itself, such as
+`.card.ow-spotlight-card`.
+
+</ForMode>
+
+```css
+.features {
+  --ow-accent: var(--ow-good);
+  --ow-glow: 0.6;
+}
+```
+
+## Motion [#motion]
+
+The light is two fixed-size discs, one under the content and one inside the edge's ring, moved by
+`translate`, so a pointer move repaints nothing. Script writes the pointer's place at most once per
+frame, and only while the pointer moves; nothing runs at rest. The light fades in over 220 ms when
+the pointer enters and out over 480 ms when it leaves, and stays where the pointer left.
+
+With `prefers-reduced-motion` the light still follows the pointer, which is not travel; it appears
+and leaves by fade alone, as it always does.

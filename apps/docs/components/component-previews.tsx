@@ -58,12 +58,13 @@ import {
   SearchInput,
   NumberTicker,
   Sidebar,
+  SpotlightCard,
   Table,
   TableOfContents,
   TagInput,
   TreeRailNav,
 } from "owsem-ui/owsem";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { ComponentName } from "@/lib/catalog";
 import type { Lang } from "@/lib/i18n";
 import { FrozenMorph } from "./frozen-morph";
@@ -1135,6 +1136,21 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
     </div>
   ),
   // One swap, Copy to Check, held at its start, mid-way, and at rest.
+  // One light across two cards, held lit at fixed places: the preview is inert, so no pointer lights it.
+  "spotlight-card": () => (
+    <SpotlightCard.Group className="component-preview-spot" data-lit="">
+      {[70, -18].map((x) => (
+        <SpotlightCard.Root
+          key={x}
+          className="component-preview-spot-card"
+          style={{ "--_x": `${x}px`, "--_y": "22px" } as CSSProperties}
+        >
+          <span className="component-preview-spot-line" />
+          <span className="component-preview-spot-line" />
+        </SpotlightCard.Root>
+      ))}
+    </SpotlightCard.Group>
+  ),
   "icon-morph": () => (
     <div className="component-preview-row">
       {[0, 120, null].map((at) => (

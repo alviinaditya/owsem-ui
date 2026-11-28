@@ -76,6 +76,7 @@ for (const path of [
   "/id/table-of-contents",
   "/en/icon-morph",
   "/id/number-ticker",
+  "/id/spotlight-card",
   "/id/copy-button",
   "/en/code-block",
   "/id/tabs",

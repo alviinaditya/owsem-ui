@@ -112,9 +112,9 @@ test("only the planned components are sketches on the index; the built ones are 
 }) => {
   await page.goto("/en");
   const main = page.getByRole("main");
-  await expect(main.locator(".component-preview-soon")).toHaveText(["Coming soon", "Coming soon"]);
-  await expect(main.locator(".component-preview-sketch")).toHaveCount(2);
-  for (const name of ["sidebar", "table", "number-ticker"]) {
+  await expect(main.locator(".component-preview-soon")).toHaveText(["Coming soon"]);
+  await expect(main.locator(".component-preview-sketch")).toHaveCount(1);
+  for (const name of ["sidebar", "table", "number-ticker", "spotlight-card"]) {
     await expect(main.locator(`.component-preview-live[data-preview="${name}"]`)).toHaveCount(1);
   }
 });

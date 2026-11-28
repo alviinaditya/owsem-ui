@@ -51,6 +51,7 @@ import SkeletonPage from "./skeleton";
 import SliderPage from "./slider";
 import SpinnerPage from "./spinner";
 import StatusDotPage from "./status-dot";
+import SpotlightCardPage from "./spotlight-card";
 import SwitchPage from "./switch";
 import TablePage from "./table";
 import TableOfContentsPage from "./table-of-contents";
@@ -118,6 +119,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   autocomplete: AutocompletePage,
   "icon-morph": IconMorphPage,
   "number-ticker": NumberTickerPage,
+  "spotlight-card": SpotlightCardPage,
   "code-block": CodeBlockPage,
   badge: BadgePage,
   "status-dot": StatusDotPage,

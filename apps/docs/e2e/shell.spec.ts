@@ -44,16 +44,11 @@ test("the sidebar's content scrolls on its own, and the page does not", async ({
   expect(await scroller.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
-test("planned components show Coming soon and stay out of search", async ({ page }) => {
-  // Every Base UI component is built; the planned ones are Owsem's, with no Base UI page.
+test("every component in the catalog is built, and its page is indexed", async ({ page }) => {
+  // Nothing is planned any more; a planned entry would show Coming soon and stay out of search.
+  expect(catalog.filter((entry) => !isAvailable(entry)).map((entry) => entry.name)).toEqual([]);
   await page.goto("/en/number-ticker");
-  const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { level: 1, name: "Number Ticker" })).toBeVisible();
-  await expect(main.getByText("Coming soon", { exact: true })).toBeVisible();
-  await expect(main.getByText("with no Base UI counterpart", { exact: false })).toBeVisible();
-  await expect(robots(page)).toHaveAttribute("content", /noindex/);
-
-  await page.goto("/en/separator");
+  await expect(page.getByRole("main").getByText("Coming soon", { exact: true })).toHaveCount(0);
   await expect(robots(page)).toHaveCount(0);
 });
 
@@ -107,9 +102,7 @@ test("the index shows Base, then Owsem, and filters by family", async ({ page })
   await expect(main.getByRole("link", { name: "Button", exact: true })).toBeVisible();
 });
 
-test("only the planned components are sketches on the index; the built ones are live", async ({
-  page,
-}) => {
+test("every component on the index is a live preview, with no sketch left", async ({ page }) => {
   await page.goto("/en");
   const main = page.getByRole("main");
   await expect(main.locator(".component-preview-soon")).toHaveCount(0);

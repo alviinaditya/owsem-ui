@@ -73,7 +73,7 @@ test("results are the pages, every component, and the components' docs sections,
   await expect(list).toBeHidden();
 });
 
-test("Enter opens a component, a Coming soon page, or a docs section", async ({ page }) => {
+test("Enter opens a component or a docs section", async ({ page }) => {
   await visit(page, "/en/docs");
   await page.keyboard.press("Control+k");
   await field(page).fill("separator");
@@ -83,11 +83,10 @@ test("Enter opens a component, a Coming soon page, or a docs section", async ({ 
 
   await page.keyboard.press("Control+k");
   await expect(field(page)).toHaveValue("");
-  // Planned until the owner's prototype is built.
   await field(page).fill("number ticker");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/en\/number-ticker$/);
-  await expect(page.getByRole("main").getByText("Coming soon", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Number Ticker" })).toBeVisible();
 
   await page.keyboard.press("Control+k");
   await field(page).fill("tabs theming");

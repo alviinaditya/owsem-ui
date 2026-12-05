@@ -4891,3 +4891,55 @@ body {
   color: var(--ow-muted);
   font-size: 0.8125rem;
 }
+
+/* Spinner's demos: sizes beside loading Buttons, a status text, and an area that loads. */
+.demo-spinner-sizes {
+  display: grid;
+  gap: 12px;
+}
+
+.demo-spinner-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.demo-spinner-stack {
+  display: grid;
+  gap: 12px;
+  inline-size: min(320px, calc(100cqw - 64px));
+}
+
+.demo-spinner-area {
+  position: relative;
+  padding: 16px;
+  border-radius: var(--ow-radius);
+  background: var(--ow-panel);
+  box-shadow: var(--ow-surface-shadow);
+}
+
+.demo-spinner-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 1.25em;
+  transition: opacity 150ms var(--ow-ease-out);
+}
+
+.demo-spinner-list[data-busy] {
+  opacity: 0.4;
+}
+
+.demo-spinner-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-spinner-list {
+    transition: none;
+  }
+}

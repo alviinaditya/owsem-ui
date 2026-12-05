@@ -85,6 +85,7 @@ import { separatorSlots } from "../src/tailwind/separator/separator-variants";
 import { sidebarSlots } from "../src/tailwind/sidebar/sidebar-variants";
 import { skeletonSlots, skeletonVariants } from "../src/tailwind/skeleton/skeleton-variants";
 import { sliderSlots, sliderVariants } from "../src/tailwind/slider/slider-variants";
+import { spinnerSlots, spinnerVariants } from "../src/tailwind/spinner/spinner-variants";
 import { statusDotVariants } from "../src/tailwind/status-dot/status-dot-variants";
 import { switchSlots, switchVariants } from "../src/tailwind/switch/switch-variants";
 import { tableSlots, tableVariants } from "../src/tailwind/table/table-variants";
@@ -158,6 +159,7 @@ const all = classNames(
     tooltipSlots,
     treeRailNavSlots,
     skeletonSlots,
+    spinnerSlots,
   ].flatMap((slots) => Object.values(slots)),
   ...Object.values(toggleSlots),
   ...(["accent", "good", "warning", "critical"] as const).flatMap((tone) => [
@@ -173,9 +175,11 @@ const all = classNames(
     statusDotVariants({ tone, ping: true }),
   ]),
   ...(["rect", "circle", "text"] as const).map((variant) => skeletonVariants({ variant })),
+  spinnerVariants(),
   ...SIZES.flatMap((size) => [
     badgeVariants({ size }),
     statusDotVariants({ size }),
+    spinnerVariants({ size }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),
     avatarVariants({ size }),

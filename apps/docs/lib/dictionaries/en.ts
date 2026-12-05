@@ -234,5 +234,6 @@ export const en = {
     badge: "A small pill label for a status or a category, in a tone.",
     "status-dot": "A small round dot for a status, with a wave for a live state.",
     skeleton: "A placeholder in the shape of content that is still loading, a gently pulsing tint.",
+    spinner: "A turning ring for work of unknown length, the same as a loading Button's.",
   },
 } satisfies Dictionary;

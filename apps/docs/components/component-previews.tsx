@@ -32,6 +32,7 @@ import {
   Separator,
   Skeleton,
   Slider,
+  Spinner,
   StatusDot,
   Switch,
   Tabs,
@@ -1137,6 +1138,7 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       <Skeleton variant="text" lines={2} width={96} />
     </div>
   ),
+  spinner: () => <Spinner aria-hidden style={{ fontSize: 28 }} />,
 };
 
 /*

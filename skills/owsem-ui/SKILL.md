@@ -174,7 +174,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
-**Select**, **Separator**, **Skeleton**, **Slider**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
+**Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
@@ -1486,6 +1486,27 @@ import { Skeleton } from "owsem-ui/base"; // or "@/components/owsem/skeleton"
   `role="status"` text (or a Spinner) that says what loads.
 - Compose cards, tab bars, and table rows from the shapes.
 - Reads `--ow-fg` (the tint) and `--ow-radius`.
+
+### Spinner
+
+Work of unknown length: the ring of a loading Button. Registry item: `spinner`.
+
+```tsx
+import { Spinner } from "owsem-ui/base"; // or "@/components/owsem/spinner"
+<Spinner label="Loading the report" />
+<p role="status"><Spinner aria-hidden /> Saving the draft…</p>
+```
+
+- Renders `<span class="ow-spinner" role="status">` with `svg.ow-spinner__indicator` and a visually
+  hidden `span.ow-spinner__label`. It is the same svg, size (`1em + 2px`), and timing (a turn every
+  0.8s) as Button's `loading` spinner; under reduced motion it pulses opacity instead of turning.
+- `label` (default `"Loading"`) is what screen readers read: translate it. With `aria-hidden` there
+  is no role and no label; use that when a status text beside it says the same.
+- `size`: `"sm"`, `"md"`, or `"lg"`, Button's text sizes (15, 16, or 18px rings), with
+  `data-size`. Without it, the surrounding text sets the size; use `font-size` for any other.
+- The ring is `currentColor` and reads no theme token. There is no overlay component: center it in
+  an absolute layer over the area that loads, and put `aria-busy` on the area.
+- Use Progress for measurable work and Skeleton for content of known shape.
 
 ### Collapsible
 

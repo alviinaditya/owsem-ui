@@ -46,6 +46,7 @@
 @import "./components/badge/badge.css";
 @import "./components/status-dot/status-dot.css";
 @import "./components/skeleton/skeleton.css";
+@import "./components/spinner/spinner.css";
 @import "./components/code-block/code-block.css";
 @import "./components/command-menu/command-menu.css";
 @import "./components/copy-button/copy-button.css";

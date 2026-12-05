@@ -32,6 +32,7 @@ export * from "./components/select";
 export { Separator } from "./components/separator";
 export * from "./components/skeleton";
 export * from "./components/slider";
+export * from "./components/spinner";
 export * from "./components/status-dot";
 export * from "./components/switch";
 export * from "./components/tabs";

@@ -40,6 +40,7 @@ import SeparatorPage from "./separator";
 import SidebarPage from "./sidebar";
 import SkeletonPage from "./skeleton";
 import SliderPage from "./slider";
+import SpinnerPage from "./spinner";
 import StatusDotPage from "./status-dot";
 import SwitchPage from "./switch";
 import TablePage from "./table";
@@ -109,4 +110,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   badge: BadgePage,
   "status-dot": StatusDotPage,
   skeleton: SkeletonPage,
+  spinner: SpinnerPage,
 };

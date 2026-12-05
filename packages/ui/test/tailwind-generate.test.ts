@@ -126,7 +126,7 @@ describe("src/tailwind (generated)", () => {
         .filter((name): name is string => !!name),
     );
     expect([...folders].sort()).toEqual([...components].sort());
-    expect(folders.size).toBe(50);
+    expect(folders.size).toBe(51);
   });
 
   test("a listed component without a Tailwind variants file fails, naming it", () => {

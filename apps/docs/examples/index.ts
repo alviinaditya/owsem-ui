@@ -7,6 +7,7 @@ import AlertDialogPage from "./alert-dialog";
 import AutocompletePage from "./autocomplete";
 import AvatarPage from "./avatar";
 import BadgePage from "./badge";
+import BreadcrumbPage from "./breadcrumb";
 import ButtonPage from "./button";
 import CardPage from "./card";
 import CheckboxPage from "./checkbox";
@@ -117,4 +118,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   card: CardPage,
   "empty-state": EmptyStatePage,
   alert: AlertPage,
+  breadcrumb: BreadcrumbPage,
 };

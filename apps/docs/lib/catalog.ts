@@ -79,6 +79,7 @@ export const catalog = [
   { name: "card", title: "Card", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "empty-state", title: "Empty State", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "alert", title: "Alert", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "breadcrumb", title: "Breadcrumb", family: "base", category: "navigation", phase: 3, status: "prototype" },
   { name: "sidebar", title: "Sidebar", family: "owsem", category: "navigation", status: "prototype" },
   { name: "tree-rail-nav", title: "Tree Rail Nav", family: "owsem", category: "navigation", expressions: ["kinetic"], status: "prototype" },
   { name: "lumen-rail-nav", title: "Lumen Rail Nav", family: "owsem", category: "navigation", expressions: ["lumen", "kinetic"], status: "planned" },

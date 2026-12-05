@@ -238,5 +238,6 @@ export const en = {
     card: "A wrapper panel for related content, with a header, body, and footer.",
     "empty-state": "A centered block for a place with nothing yet, no results, or a failed load.",
     alert: "An inline message in the tint of its tone, with an icon, a title, and actions.",
+    breadcrumb: "Where this page sits in the site, as a trail of links.",
   },
 } satisfies Dictionary;

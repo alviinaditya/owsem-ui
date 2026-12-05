@@ -6,6 +6,7 @@ import {
   Autocomplete,
   Avatar,
   Badge,
+  Breadcrumb,
   Button,
   Card,
   Checkbox,
@@ -1171,6 +1172,23 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         <Alert.Title>{t.alertTitle}</Alert.Title>
       </Alert.Root>
     </div>
+  ),
+  breadcrumb: (t) => (
+    <Breadcrumb.Root>
+      <Breadcrumb.List>
+        <Breadcrumb.Item>
+          <Breadcrumb.Link href="#">{t.docs}</Breadcrumb.Link>
+        </Breadcrumb.Item>
+        <Breadcrumb.Separator />
+        <Breadcrumb.Item>
+          <Breadcrumb.Ellipsis />
+        </Breadcrumb.Item>
+        <Breadcrumb.Separator />
+        <Breadcrumb.Item>
+          <Breadcrumb.Page>{t.components}</Breadcrumb.Page>
+        </Breadcrumb.Item>
+      </Breadcrumb.List>
+    </Breadcrumb.Root>
   ),
 };
 

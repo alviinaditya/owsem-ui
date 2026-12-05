@@ -70,6 +70,7 @@ export default [
   entry("card", "dist/components/card/index.js", "3 kB"),
   entry("empty-state", "dist/components/empty-state/index.js", "3 kB"),
   entry("alert", "dist/components/alert/index.js", "3 kB"),
+  entry("breadcrumb", "dist/components/breadcrumb/index.js", "3 kB"),
   // Code Block builds on Copy Button, Button, and Icon Morph, which count here too.
   entry("code-block", "dist/components/code-block/index.js", "8 kB"),
   entry("combobox", "dist/components/combobox/index.js", "3 kB"),

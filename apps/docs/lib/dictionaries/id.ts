@@ -245,6 +245,7 @@ export const id = {
     card: "Panel pembungkus untuk konten yang saling terkait, dengan header, isi, dan footer.",
     "empty-state": "Blok di tengah untuk tempat yang belum berisi, tanpa hasil, atau gagal dimuat.",
     alert: "Pesan di dalam halaman dengan tint nadanya, ikon, judul, dan aksi.",
+    breadcrumb: "Letak halaman ini di situs, sebagai jejak tautan.",
   } satisfies Record<ComponentName, string>,
 };
 

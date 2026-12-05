@@ -172,7 +172,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
@@ -1599,6 +1599,52 @@ import { Alert } from "owsem-ui/base"; // or "@/components/owsem/alert"
   Toast for messages that come and go by themselves.
 - Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-good`, `--ow-warning`, `--ow-critical`,
   `--ow-radius`, and `--ow-edge`. It does not move.
+
+### Breadcrumb
+
+Where this page sits in the site: muted links from the top down, chevrons between them, and this
+page in the text color. Registry item: `breadcrumb`.
+
+```tsx
+import { Breadcrumb, Menu } from "owsem-ui/base"; // or "@/components/owsem/breadcrumb" and ".../menu"
+<Breadcrumb.Root aria-label="Breadcrumb">
+  <Breadcrumb.List>
+    <Breadcrumb.Item>
+      <Breadcrumb.Link render={<Link href="/" />}>Home</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Menu.Root>
+        <Breadcrumb.Ellipsis render={<Menu.Trigger />} aria-label="Show path" />
+        <Menu.Portal>
+          <Menu.Positioner align="start">
+            <Menu.Popup>
+              <Menu.LinkItem href="/docs">Docs</Menu.LinkItem>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+    </Breadcrumb.Item>
+  </Breadcrumb.List>
+</Breadcrumb.Root>
+```
+
+- Every part is a plain element with `render`, `ref`, and `className`: Root `nav` (named
+  "Breadcrumb"; pass `aria-label` in the page's language), List `ol`, Item `li`, Link `a` (a router
+  link goes in `render`), Page `span` with `aria-current="page"` (not a link), Separator `li`
+  (`role="presentation"`, `aria-hidden`; a chevron that flips in right-to-left writing, or your
+  children such as `/`), Ellipsis `span` of three dots.
+- Put a Separator between Items, not inside them. Do not add `aria-current` or a link to the Page.
+- Folded crumbs: `<Breadcrumb.Ellipsis render={<Menu.Trigger />} aria-label="…" />` makes a 24px
+  quiet button, tinted on hover and while the menu is open. It needs the `aria-label`.
+- Labels are one line, cut with an ellipsis at 12rem; change it with `max-inline-size` on a Link or
+  Page. The list wraps when it runs out of room. Text is 0.875rem.
+- Reads `--ow-muted` (links, dots; the chevron at 70%), `--ow-fg` (the page, hover), `--ow-hover`
+  (the dots button), `--ow-focus`, `--ow-radius`, and `--ow-ease-out`.
 
 ### Collapsible
 

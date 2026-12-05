@@ -9,6 +9,7 @@ import { alertDialogSlots } from "../src/tailwind/alert-dialog/alert-dialog-vari
 import { autocompleteSlots } from "../src/tailwind/autocomplete/autocomplete-variants";
 import { avatarSlots, avatarVariants } from "../src/tailwind/avatar/avatar-variants";
 import { badgeVariants } from "../src/tailwind/badge/badge-variants";
+import { breadcrumbSlots } from "../src/tailwind/breadcrumb/breadcrumb-variants";
 import { buttonSlots, buttonVariants } from "../src/tailwind/button/button-variants";
 import { cardSlots, cardVariants } from "../src/tailwind/card/card-variants";
 import { checkboxSlots, checkboxVariants } from "../src/tailwind/checkbox/checkbox-variants";
@@ -165,6 +166,7 @@ const all = classNames(
     tooltipSlots,
     treeRailNavSlots,
     alertSlots,
+    breadcrumbSlots,
     cardSlots,
     emptyStateSlots,
     skeletonSlots,

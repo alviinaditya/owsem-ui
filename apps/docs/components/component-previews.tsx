@@ -2,6 +2,7 @@
 
 import {
   Accordion,
+  Alert,
   Autocomplete,
   Avatar,
   Badge,
@@ -122,6 +123,7 @@ const TEXT = {
     live: "Langsung",
     storageUsed: "12 GB dari 40 GB",
     noResults: "Tidak ada hasil",
+    alertTitle: "Sertifikat terpasang",
     workWeek: "Minggu kerja",
     focus: "Fokus",
     meetings: "Rapat",
@@ -210,6 +212,7 @@ const TEXT = {
     live: "Live",
     storageUsed: "12 GB of 40 GB",
     noResults: "No results",
+    alertTitle: "Certificate installed",
     workWeek: "Working week",
     focus: "Focus",
     meetings: "Meetings",
@@ -1160,6 +1163,14 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       </EmptyState.Icon>
       <EmptyState.Title>{t.noResults}</EmptyState.Title>
     </EmptyState.Root>
+  ),
+  alert: (t) => (
+    <div className="component-preview-inline-alert">
+      <Alert.Root tone="good" size="sm">
+        <Alert.Icon />
+        <Alert.Title>{t.alertTitle}</Alert.Title>
+      </Alert.Root>
+    </div>
   ),
 };
 

@@ -4,6 +4,7 @@ import {
   accordionSlots,
   accordionTriggerVariants,
 } from "../src/tailwind/accordion/accordion-variants";
+import { alertSlots, alertVariants } from "../src/tailwind/alert/alert-variants";
 import { alertDialogSlots } from "../src/tailwind/alert-dialog/alert-dialog-variants";
 import { autocompleteSlots } from "../src/tailwind/autocomplete/autocomplete-variants";
 import { avatarSlots, avatarVariants } from "../src/tailwind/avatar/avatar-variants";
@@ -163,6 +164,7 @@ const all = classNames(
     toolbarSlots,
     tooltipSlots,
     treeRailNavSlots,
+    alertSlots,
     cardSlots,
     emptyStateSlots,
     skeletonSlots,
@@ -181,6 +183,11 @@ const all = classNames(
     badgeVariants({ tone }),
     statusDotVariants({ tone, ping: true }),
   ]),
+  ...(["sm", "md"] as const).flatMap((size) =>
+    (["neutral", "accent", "good", "warning", "critical"] as const).map((tone) =>
+      alertVariants({ size, tone }),
+    ),
+  ),
   ...(["rect", "circle", "text"] as const).map((variant) => skeletonVariants({ variant })),
   spinnerVariants(),
   ...SIZES.flatMap((size) => [

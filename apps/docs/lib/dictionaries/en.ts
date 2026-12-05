@@ -237,5 +237,6 @@ export const en = {
     spinner: "A turning ring for work of unknown length, the same as a loading Button's.",
     card: "A wrapper panel for related content, with a header, body, and footer.",
     "empty-state": "A centered block for a place with nothing yet, no results, or a failed load.",
+    alert: "An inline message in the tint of its tone, with an icon, a title, and actions.",
   },
 } satisfies Dictionary;

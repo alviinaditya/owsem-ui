@@ -172,7 +172,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
@@ -1568,6 +1568,37 @@ import { EmptyState } from "owsem-ui/base"; // or "@/components/owsem/empty-stat
 - Compose it inside a Card's Content for a section that has nothing yet; set
   `background-color: transparent` on the Root to drop the tint.
 - Reads `--ow-fg`, `--ow-muted`, `--ow-critical`, and `--ow-radius`. No motion.
+
+### Alert
+
+An inline message beside the content it is about. Registry item: `alert`.
+
+```tsx
+import { Alert } from "owsem-ui/base"; // or "@/components/owsem/alert"
+<Alert.Root tone="critical">
+  <Alert.Icon />
+  <Alert.Title>Deploy failed</Alert.Title>
+  <Alert.Description>The build stopped at step 3 of 5.</Alert.Description>
+  <Alert.Actions>
+    <Button size="sm">Retry</Button>
+  </Alert.Actions>
+</Alert.Root>
+```
+
+- `tone`: `"neutral"` (default), `"accent"` (a suggestion, a first step), `"good"`, `"warning"`, or
+  `"critical"` (needs action now); `size`: `"md"` (default, a page) or `"sm"` (a dialog, a compact
+  card). A flat tint of the tone with no edge or shadow, `--ow-radius` corners.
+- `role` is `"alert"` when critical and `"status"` otherwise; a `role` of yours wins (`"note"` for a
+  message that never changes). Keep `critical` for what needs attention now.
+- `Alert.Icon` draws the tone's Lucide icon (info, circle-check, triangle-alert, octagon-alert), each
+  of its own shape, always `aria-hidden`; children replace it. With a Title and more under it, the
+  icon's top is level with the title's capitals; a Title or Description alone is centered on the
+  icon's line. Without a Title the Description is the whole message, on the icon's line. Every part takes `className`, `render`, and `ref`; render
+  the Title as a heading where the page needs one.
+- No close part: to dismiss, put a button in `Alert.Actions` and remove the alert in your state. Use
+  Toast for messages that come and go by themselves.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-good`, `--ow-warning`, `--ow-critical`,
+  `--ow-radius`, and `--ow-edge`. It does not move.
 
 ### Collapsible
 

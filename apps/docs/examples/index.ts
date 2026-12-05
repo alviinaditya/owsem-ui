@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { ExamplePageProps } from "@/components/component-page/component-page";
 import type { ComponentName } from "@/lib/catalog";
 import AccordionPage from "./accordion";
+import AlertPage from "./alert";
 import AlertDialogPage from "./alert-dialog";
 import AutocompletePage from "./autocomplete";
 import AvatarPage from "./avatar";
@@ -115,4 +116,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   spinner: SpinnerPage,
   card: CardPage,
   "empty-state": EmptyStatePage,
+  alert: AlertPage,
 };

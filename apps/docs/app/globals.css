@@ -4990,3 +4990,21 @@ body {
 .component-preview-card {
   inline-size: 180px;
 }
+
+/* Alert's demos: a column of alerts, as wide as a page's content column. */
+.demo-alert {
+  display: grid;
+  gap: 12px;
+  inline-size: min(100%, 440px);
+}
+
+.demo-alert-note {
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: var(--docs-text-small);
+}
+
+/* Alert's index preview: one line, centered. */
+.component-preview-inline-alert {
+  inline-size: 220px;
+}

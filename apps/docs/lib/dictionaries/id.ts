@@ -246,6 +246,7 @@ export const id = {
     "empty-state": "Blok di tengah untuk tempat yang belum berisi, tanpa hasil, atau gagal dimuat.",
     alert: "Pesan di dalam halaman dengan tint nadanya, ikon, judul, dan aksi.",
     breadcrumb: "Letak halaman ini di situs, sebagai jejak tautan.",
+    pagination: "Halaman-halaman dari daftar panjang, dengan Sebelumnya dan Berikutnya.",
   } satisfies Record<ComponentName, string>,
 };
 

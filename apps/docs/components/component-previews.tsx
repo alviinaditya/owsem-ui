@@ -26,6 +26,7 @@ import {
   NavigationMenu,
   NumberField,
   OTPField,
+  Pagination,
   Popover,
   PreviewCard,
   Progress,
@@ -1189,6 +1190,32 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         </Breadcrumb.Item>
       </Breadcrumb.List>
     </Breadcrumb.Root>
+  ),
+  pagination: () => (
+    <Pagination.Root size="sm">
+      <Pagination.List>
+        <Pagination.Item>
+          <Pagination.Previous href="#" iconOnly />
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link href="#">1</Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link href="#" current>
+            2
+          </Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link href="#">3</Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Ellipsis />
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Next href="#" iconOnly />
+        </Pagination.Item>
+      </Pagination.List>
+    </Pagination.Root>
   ),
 };
 

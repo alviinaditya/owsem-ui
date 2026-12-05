@@ -34,6 +34,7 @@ import MeterPage from "./meter";
 import NavigationMenuPage from "./navigation-menu";
 import NumberFieldPage from "./number-field";
 import OTPFieldPage from "./otp-field";
+import PaginationPage from "./pagination";
 import PopoverPage from "./popover";
 import PreviewCardPage from "./preview-card";
 import ProgressPage from "./progress";
@@ -119,4 +120,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "empty-state": EmptyStatePage,
   alert: AlertPage,
   breadcrumb: BreadcrumbPage,
+  pagination: PaginationPage,
 };

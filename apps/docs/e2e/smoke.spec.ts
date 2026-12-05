@@ -109,6 +109,8 @@ for (const path of [
   "/id/alert",
   "/en/breadcrumb",
   "/id/breadcrumb",
+  "/en/pagination",
+  "/id/pagination",
   "/en/accordion",
   "/id/checkbox-group",
   "/en/number-field",

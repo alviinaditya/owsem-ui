@@ -5008,3 +5008,33 @@ body {
 .component-preview-inline-alert {
   inline-size: 220px;
 }
+
+/* Pagination's demos: the range, the rows per page, and the pages in one row, as a table's footer. */
+.demo-pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  /* Room for the range, the rows per page, and nine pages on one line; narrower, it wraps. */
+  inline-size: min(100%, 44rem);
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}
+
+.demo-pagination-bar > .ow-pagination {
+  margin-inline-start: auto;
+}
+
+.demo-pagination-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-pagination-rows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-pagination-size {
+  inline-size: 4.5rem;
+}

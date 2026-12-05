@@ -173,7 +173,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
-**Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
+**Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
@@ -1645,6 +1645,50 @@ import { Breadcrumb, Menu } from "owsem-ui/base"; // or "@/components/owsem/brea
   Page. The list wraps when it runs out of room. Text is 0.875rem.
 - Reads `--ow-muted` (links, dots; the chevron at 70%), `--ow-fg` (the page, hover), `--ow-hover`
   (the dots button), `--ow-focus`, `--ow-radius`, and `--ow-ease-out`.
+
+### Pagination
+
+A long list one page at a time: pages, Previous, and Next as Button's ghost, the page under the
+pointer lit by Glide, the current page Toggle Group's accent-tint key. Registry item: `pagination`.
+
+```tsx
+import { Pagination, paginationRange } from "owsem-ui/base"; // or "@/components/owsem/pagination"
+<Pagination.Root aria-label="Pagination" size="md">
+  <Pagination.List>
+    <Pagination.Item>
+      <Pagination.Previous href={`?page=${page - 1}`} label="Previous" disabled={page <= 1} />
+    </Pagination.Item>
+    {paginationRange({ page, pageCount }).map((item, i) =>
+      item === "ellipsis" ? (
+        <Pagination.Item key={`ellipsis-${i}`}><Pagination.Ellipsis /></Pagination.Item>
+      ) : (
+        <Pagination.Item key={item}>
+          <Pagination.Link href={`?page=${item}`} current={item === page}>{item}</Pagination.Link>
+        </Pagination.Item>
+      ),
+    )}
+    <Pagination.Item>
+      <Pagination.Next href={`?page=${page + 1}`} label="Next" disabled={page >= pageCount} />
+    </Pagination.Item>
+  </Pagination.List>
+</Pagination.Root>
+```
+
+- `paginationRange({ page, pageCount, siblings = 1, boundaries = 1 })` returns numbers and
+  `"ellipsis"`: always `2 × boundaries + 2 × siblings + 3` items, so nothing shifts, and an ellipsis
+  stands for two pages or more. Do not write your own page-window logic.
+- Root renders `nav` (named "Pagination"; pass `aria-label`), with `size` `"sm"`, `"md"` (default),
+  or `"lg"`: 32, 40, 48px tall, for every part. List is `ul`, Item `li`.
+- Link, Previous, and Next render `a` by default (pages per URL; a router link goes in `render`). For a
+  page kept in state, `render={<button type="button" />}` with `onClick`. `current` on a Link sets
+  `aria-current="page"` and the accent key. Previous/Next take `label` (localize it; default
+  "Previous"/"Next") and `iconOnly` (chevron alone, `label` becomes the name).
+- `disabled` (first or last page): dimmed, `aria-disabled`, not a Tab stop, goes nowhere. A link loses
+  its `href`; a router link in `render` is set aside; a `<button>` in `render` gets `disabled`.
+- Ellipsis is a page-sized `span` of three dots with `aria-hidden`.
+- Range text ("1–20 of 143") and a rows-per-page Select go outside the `nav`, beside it.
+- Reads `--ow-fg`, `--ow-accent` and `--ow-raised-bg` (the current page), `--ow-muted` (ellipsis),
+  `--ow-hover` (Glide), `--ow-pressed-bg`, `--ow-focus`, and `--ow-radius`.
 
 ### Collapsible
 

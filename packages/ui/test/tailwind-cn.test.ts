@@ -75,6 +75,11 @@ import {
   numberFieldVariants,
 } from "../src/tailwind/number-field/number-field-variants";
 import { otpFieldSlots, otpFieldVariants } from "../src/tailwind/otp-field/otp-field-variants";
+import {
+  paginationLinkVariants,
+  paginationSlots,
+  paginationVariants,
+} from "../src/tailwind/pagination/pagination-variants";
 import { popoverSlots } from "../src/tailwind/popover/popover-variants";
 import { previewCardSlots } from "../src/tailwind/preview-card/preview-card-variants";
 import { progressSlots, progressVariants } from "../src/tailwind/progress/progress-variants";
@@ -169,6 +174,7 @@ const all = classNames(
     breadcrumbSlots,
     cardSlots,
     emptyStateSlots,
+    paginationSlots,
     skeletonSlots,
     spinnerSlots,
   ].flatMap((slots) => Object.values(slots)),
@@ -200,6 +206,10 @@ const all = classNames(
     cardVariants({ size, variant: "well" }),
     emptyStateVariants({ size }),
     emptyStateVariants({ size, tone: "critical" }),
+    paginationVariants({ size }),
+    ...(["link", "previous", "next"] as const).map((part) =>
+      paginationLinkVariants({ size, part }),
+    ),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),
     avatarVariants({ size }),

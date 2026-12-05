@@ -239,5 +239,6 @@ export const en = {
     "empty-state": "A centered block for a place with nothing yet, no results, or a failed load.",
     alert: "An inline message in the tint of its tone, with an icon, a title, and actions.",
     breadcrumb: "Where this page sits in the site, as a trail of links.",
+    pagination: "The pages of a long list, with Previous and Next.",
   },
 } satisfies Dictionary;

@@ -74,6 +74,7 @@ export const catalog = [
   { name: "meter", title: "Meter", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "badge", title: "Badge", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "status-dot", title: "Status Dot", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "skeleton", title: "Skeleton", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "sidebar", title: "Sidebar", family: "owsem", category: "navigation", status: "prototype" },
   { name: "tree-rail-nav", title: "Tree Rail Nav", family: "owsem", category: "navigation", expressions: ["kinetic"], status: "prototype" },
   { name: "lumen-rail-nav", title: "Lumen Rail Nav", family: "owsem", category: "navigation", expressions: ["lumen", "kinetic"], status: "planned" },

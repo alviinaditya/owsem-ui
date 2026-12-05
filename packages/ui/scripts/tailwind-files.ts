@@ -61,6 +61,7 @@ export const components: string[] = [
   "autocomplete",
   "status-dot",
   "badge",
+  "skeleton",
 ];
 
 const HEADER = "// Generated from";

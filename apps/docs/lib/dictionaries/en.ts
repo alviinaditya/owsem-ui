@@ -233,5 +233,6 @@ export const en = {
       "A clean card for tabular data: a quiet heading row, hairlines between rows, and rows that stack when it is narrow.",
     badge: "A small pill label for a status or a category, in a tone.",
     "status-dot": "A small round dot for a status, with a wave for a live state.",
+    skeleton: "A placeholder in the shape of content that is still loading, a gently pulsing tint.",
   },
 } satisfies Dictionary;

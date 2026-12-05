@@ -423,3 +423,10 @@
     opacity: 0;
   }
 }
+
+/* Skeleton's pulse; off when motion is reduced. */
+@keyframes ow-skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

@@ -97,6 +97,8 @@ for (const path of [
   "/id/badge",
   "/en/status-dot",
   "/id/status-dot",
+  "/en/skeleton",
+  "/id/skeleton",
   "/en/accordion",
   "/id/checkbox-group",
   "/en/number-field",

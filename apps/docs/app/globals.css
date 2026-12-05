@@ -4826,3 +4826,68 @@ body {
   gap: 12px;
   min-block-size: 32px;
 }
+
+/* Skeleton's demos: shapes in a row, stacks of text, a card, and a profile that loads. */
+.demo-skeleton-shapes {
+  /* Three across; a narrow stage wraps them, still centered. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  inline-size: min(440px, calc(100cqw - 32px));
+  gap: 16px;
+}
+
+.demo-skeleton-shape {
+  display: grid;
+  inline-size: 136px;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+/* The same box for every shape, so each sits centered at the same height over its name. */
+.demo-skeleton-specimen {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 72px;
+}
+
+.demo-skeleton-shape > figcaption {
+  font-family: var(--ow-font-mono);
+  font-size: 12px;
+  color: var(--ow-muted);
+}
+
+.demo-skeleton-text {
+  display: grid;
+  gap: 12px;
+  inline-size: min(340px, calc(100cqw - 64px));
+}
+
+.demo-skeleton-card {
+  display: grid;
+  gap: 12px;
+  inline-size: min(320px, calc(100cqw - 64px));
+  padding: 16px;
+  border-radius: var(--ow-radius);
+  background: var(--ow-panel);
+  box-shadow: var(--ow-surface-shadow);
+}
+
+.demo-skeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.demo-skeleton-grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.demo-skeleton-muted {
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}

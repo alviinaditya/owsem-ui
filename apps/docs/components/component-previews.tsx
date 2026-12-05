@@ -30,6 +30,7 @@ import {
   ScrollArea,
   Select,
   Separator,
+  Skeleton,
   Slider,
   StatusDot,
   Switch,
@@ -1128,6 +1129,12 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
     <div className="component-preview-row">
       <StatusDot tone="good" ping />
       {t.live}
+    </div>
+  ),
+  skeleton: () => (
+    <div className="component-preview-row">
+      <Skeleton variant="circle" width={32} />
+      <Skeleton variant="text" lines={2} width={96} />
     </div>
   ),
 };

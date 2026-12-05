@@ -38,6 +38,7 @@ import ScrollAreaPage from "./scroll-area";
 import SelectPage from "./select";
 import SeparatorPage from "./separator";
 import SidebarPage from "./sidebar";
+import SkeletonPage from "./skeleton";
 import SliderPage from "./slider";
 import StatusDotPage from "./status-dot";
 import SwitchPage from "./switch";
@@ -107,4 +108,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "code-block": CodeBlockPage,
   badge: BadgePage,
   "status-dot": StatusDotPage,
+  skeleton: SkeletonPage,
 };

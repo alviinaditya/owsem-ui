@@ -83,6 +83,7 @@ import {
 } from "../src/tailwind/select/select-variants";
 import { separatorSlots } from "../src/tailwind/separator/separator-variants";
 import { sidebarSlots } from "../src/tailwind/sidebar/sidebar-variants";
+import { skeletonSlots, skeletonVariants } from "../src/tailwind/skeleton/skeleton-variants";
 import { sliderSlots, sliderVariants } from "../src/tailwind/slider/slider-variants";
 import { statusDotVariants } from "../src/tailwind/status-dot/status-dot-variants";
 import { switchSlots, switchVariants } from "../src/tailwind/switch/switch-variants";
@@ -156,6 +157,7 @@ const all = classNames(
     toolbarSlots,
     tooltipSlots,
     treeRailNavSlots,
+    skeletonSlots,
   ].flatMap((slots) => Object.values(slots)),
   ...Object.values(toggleSlots),
   ...(["accent", "good", "warning", "critical"] as const).flatMap((tone) => [
@@ -170,6 +172,7 @@ const all = classNames(
     badgeVariants({ tone }),
     statusDotVariants({ tone, ping: true }),
   ]),
+  ...(["rect", "circle", "text"] as const).map((variant) => skeletonVariants({ variant })),
   ...SIZES.flatMap((size) => [
     badgeVariants({ size }),
     statusDotVariants({ size }),

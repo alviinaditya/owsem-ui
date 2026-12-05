@@ -174,7 +174,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
-**Select**, **Separator**, **Slider**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
+**Select**, **Separator**, **Skeleton**, **Slider**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
@@ -1460,6 +1460,32 @@ import { StatusDot } from "owsem-ui/base"; // or "@/components/owsem/status-dot"
   (1.4s, `--ow-ease-out`, spread scaled by `--ow-motion-scale`); under `prefers-reduced-motion` the
   wave is gone. In forced colors the dot is the system text color.
 - Inside a Badge, use `<Badge dot>` rather than a StatusDot child.
+
+### Skeleton
+
+A placeholder in the shape of content that is still loading. Registry item: `skeleton`.
+
+```tsx
+import { Skeleton } from "owsem-ui/base"; // or "@/components/owsem/skeleton"
+<section aria-busy="true" aria-label="Profile">
+  <Skeleton variant="circle" />
+  <Skeleton variant="text" lines={2} />
+  <p role="status">Loading the profile…</p>
+</section>
+```
+
+- Renders `<span class="ow-skeleton" aria-hidden="true">`, an 8% tint of the text color with no edge.
+  It pulses its opacity every 2s and holds still under `prefers-reduced-motion`. Use it for loading
+  states instead of hand-styled gray boxes.
+- `variant`: `"rect"` (default: 40px tall, `--ow-radius` corners), `"circle"` (40px, an avatar), or
+  `"text"`, a stack of `.ow-skeleton__line`s, each one line of the surrounding text tall with a 0.8em
+  bar. `lines` (default 1) sets how many; the last of several is 60% wide.
+- `width` and `height` take a number of pixels or a CSS length. A `circle` given one takes it for
+  both. `className`, `style`, `render`, and `ref` pass through; `data-variant` names the shape.
+- It is hidden from assistive technology: put `aria-busy` on the region that loads, and a
+  `role="status"` text (or a Spinner) that says what loads.
+- Compose cards, tab bars, and table rows from the shapes.
+- Reads `--ow-fg` (the tint) and `--ow-radius`.
 
 ### Collapsible
 

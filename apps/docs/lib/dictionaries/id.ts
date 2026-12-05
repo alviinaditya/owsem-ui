@@ -239,6 +239,7 @@ export const id = {
     badge: "Label pil kecil untuk status atau kategori, dalam sebuah nada.",
     "status-dot":
       "Titik bulat kecil untuk status, dengan gelombang untuk keadaan yang sedang berlangsung.",
+    skeleton: "Placeholder seukuran konten yang sedang dimuat, tint yang berdenyut pelan.",
   } satisfies Record<ComponentName, string>,
 };
 

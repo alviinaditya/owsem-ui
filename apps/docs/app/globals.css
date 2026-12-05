@@ -4943,3 +4943,39 @@ body {
     transition: none;
   }
 }
+
+/* Card's demos: one card at a comfortable width, a grid of them, and a plain list inside one. */
+.demo-card-panel {
+  inline-size: min(100%, 380px);
+}
+
+.demo-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  inline-size: min(100%, 560px);
+}
+
+.demo-card-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-card-list > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.demo-card-time {
+  flex: none;
+  color: var(--ow-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.component-preview-card {
+  inline-size: 180px;
+}

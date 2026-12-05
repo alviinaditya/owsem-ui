@@ -67,6 +67,7 @@ export default [
   entry("status-dot", "dist/components/status-dot/index.js", "3 kB"),
   entry("skeleton", "dist/components/skeleton/index.js", "3 kB"),
   entry("spinner", "dist/components/spinner/index.js", "3 kB"),
+  entry("card", "dist/components/card/index.js", "3 kB"),
   // Code Block builds on Copy Button, Button, and Icon Morph, which count here too.
   entry("code-block", "dist/components/code-block/index.js", "8 kB"),
   entry("combobox", "dist/components/combobox/index.js", "3 kB"),

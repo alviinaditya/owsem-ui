@@ -9,6 +9,7 @@ import { autocompleteSlots } from "../src/tailwind/autocomplete/autocomplete-var
 import { avatarSlots, avatarVariants } from "../src/tailwind/avatar/avatar-variants";
 import { badgeVariants } from "../src/tailwind/badge/badge-variants";
 import { buttonSlots, buttonVariants } from "../src/tailwind/button/button-variants";
+import { cardSlots, cardVariants } from "../src/tailwind/card/card-variants";
 import { checkboxSlots, checkboxVariants } from "../src/tailwind/checkbox/checkbox-variants";
 import { checkboxGroupVariants } from "../src/tailwind/checkbox-group/checkbox-group-variants";
 import { codeBlockSlots } from "../src/tailwind/code-block/code-block-variants";
@@ -158,6 +159,7 @@ const all = classNames(
     toolbarSlots,
     tooltipSlots,
     treeRailNavSlots,
+    cardSlots,
     skeletonSlots,
     spinnerSlots,
   ].flatMap((slots) => Object.values(slots)),
@@ -180,6 +182,8 @@ const all = classNames(
     badgeVariants({ size }),
     statusDotVariants({ size }),
     spinnerVariants({ size }),
+    cardVariants({ size }),
+    cardVariants({ size, variant: "well" }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),
     avatarVariants({ size }),

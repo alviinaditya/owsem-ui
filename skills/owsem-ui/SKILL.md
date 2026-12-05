@@ -172,7 +172,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
@@ -1507,6 +1507,39 @@ import { Spinner } from "owsem-ui/base"; // or "@/components/owsem/spinner"
 - The ring is `currentColor` and reads no theme token. There is no overlay component: center it in
   an absolute layer over the area that loads, and put `aria-busy` on the area.
 - Use Progress for measurable work and Skeleton for content of known shape.
+
+### Card
+
+A wrapper for related content: a panel on the surface shadow with the theme's radius and no edge,
+or a recessed well. Registry item: `card`.
+
+```tsx
+import { Card } from "owsem-ui/base"; // or "@/components/owsem/card"
+<Card.Root>
+  <Card.Header>
+    <Card.Title>Storage</Card.Title>
+    <Card.Description>The disk space the app uses.</Card.Description>
+    <Card.Action><Button size="sm" variant="ghost">View all</Button></Card.Action>
+  </Card.Header>
+  <Card.Content>12 GB of 40 GB used.</Card.Content>
+  <Card.Footer>Checked a minute ago</Card.Footer>
+</Card.Root>
+<Card.Root render={<a href="/apps/wordpress" />}>…</Card.Root> // the whole card is one link
+```
+
+- Parts (ours, no Base UI part): `Root` (`div`), `Header` (`div`, a grid), `Title` (`h3`; `render={<h2 />}`
+  for another level), `Description` (`p`), `Action` (`div`, at the end of the Header, centered on the
+  Title's line), `Content` (`div`), `Footer` (`div`, a wrapping row, muted text). Each takes `className`,
+  `style`, `render`, and a ref.
+- `variant` is `"default"` (panel, `--ow-surface-shadow`) or `"well"` (`--ow-well-bg`, no shadow; put
+  it inside a panel). `size` is `"sm"`, `"md"` (default), or `"lg"`: 16, 20, or 24 px padding. The Root
+  pads top and bottom; Header, Content, and Footer pad their sides, so anything else put directly in
+  the Root (a divided list, an image) runs to the card's sides. `data-variant` and `data-size` are always set.
+- Rendered as an `a` or `button` it looks the same, takes a 2px `--ow-focus` ring, and tints with
+  `--ow-hover` on hover; never an edge. No Action or other controls inside an interactive card;
+  inside a `button`, render every part as `span`.
+- Reads `--ow-panel`, `--ow-surface-shadow`, `--ow-well-bg`, `--ow-radius`, `--ow-fg`, `--ow-muted`,
+  `--ow-hover`, and `--ow-focus`. No motion.
 
 ### Collapsible
 

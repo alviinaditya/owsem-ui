@@ -6,6 +6,7 @@ import {
   Avatar,
   Badge,
   Button,
+  Card,
   Checkbox,
   CheckboxGroup,
   Collapsible,
@@ -118,6 +119,7 @@ const TEXT = {
     active: "Aktif",
     failed: "Gagal",
     live: "Langsung",
+    storageUsed: "12 GB dari 40 GB",
     workWeek: "Minggu kerja",
     focus: "Fokus",
     meetings: "Rapat",
@@ -204,6 +206,7 @@ const TEXT = {
     active: "Active",
     failed: "Failed",
     live: "Live",
+    storageUsed: "12 GB of 40 GB",
     workWeek: "Working week",
     focus: "Focus",
     meetings: "Meetings",
@@ -1139,6 +1142,14 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
     </div>
   ),
   spinner: () => <Spinner aria-hidden style={{ fontSize: 28 }} />,
+  card: (t) => (
+    <Card.Root size="sm" className="component-preview-card">
+      <Card.Header>
+        <Card.Title>{t.storage}</Card.Title>
+        <Card.Description>{t.storageUsed}</Card.Description>
+      </Card.Header>
+    </Card.Root>
+  ),
 };
 
 /*

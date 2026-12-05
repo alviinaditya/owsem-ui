@@ -7,6 +7,7 @@ import AutocompletePage from "./autocomplete";
 import AvatarPage from "./avatar";
 import BadgePage from "./badge";
 import ButtonPage from "./button";
+import CardPage from "./card";
 import CheckboxPage from "./checkbox";
 import CheckboxGroupPage from "./checkbox-group";
 import CodeBlockPage from "./code-block";
@@ -111,4 +112,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "status-dot": StatusDotPage,
   skeleton: SkeletonPage,
   spinner: SpinnerPage,
+  card: CardPage,
 };

@@ -63,6 +63,7 @@ export const components: string[] = [
   "badge",
   "skeleton",
   "spinner",
+  "card",
 ];
 
 const HEADER = "// Generated from";

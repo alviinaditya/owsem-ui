@@ -242,6 +242,7 @@ export const id = {
     skeleton: "Placeholder seukuran konten yang sedang dimuat, tint yang berdenyut pelan.",
     spinner:
       "Cincin berputar untuk pekerjaan yang lamanya tak diketahui, sama dengan Button yang memuat.",
+    card: "Panel pembungkus untuk konten yang saling terkait, dengan header, isi, dan footer.",
   } satisfies Record<ComponentName, string>,
 };
 

@@ -71,6 +71,7 @@ export const components: string[] = [
   "pagination",
   "tag-input",
   "textarea",
+  "password-input",
 ];
 
 const HEADER = "// Generated from";

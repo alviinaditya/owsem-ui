@@ -117,6 +117,8 @@ for (const path of [
   "/id/tag-input",
   "/en/textarea",
   "/id/textarea",
+  "/en/password-input",
+  "/id/password-input",
   "/en/accordion",
   "/id/checkbox-group",
   "/en/number-field",

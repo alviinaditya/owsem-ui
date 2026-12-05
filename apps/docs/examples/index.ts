@@ -35,6 +35,7 @@ import NavigationMenuPage from "./navigation-menu";
 import NumberFieldPage from "./number-field";
 import OTPFieldPage from "./otp-field";
 import PaginationPage from "./pagination";
+import PasswordInputPage from "./password-input";
 import PopoverPage from "./popover";
 import PreviewCardPage from "./preview-card";
 import ProgressPage from "./progress";
@@ -127,4 +128,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "progress-steps": ProgressStepsPage,
   "tag-input": TagInputPage,
   textarea: TextareaPage,
+  "password-input": PasswordInputPage,
 };

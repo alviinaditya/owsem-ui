@@ -80,6 +80,10 @@ import {
   paginationSlots,
   paginationVariants,
 } from "../src/tailwind/pagination/pagination-variants";
+import {
+  passwordInputSlots,
+  passwordInputVariants,
+} from "../src/tailwind/password-input/password-input-variants";
 import { popoverSlots } from "../src/tailwind/popover/popover-variants";
 import { previewCardSlots } from "../src/tailwind/preview-card/preview-card-variants";
 import { progressSlots, progressVariants } from "../src/tailwind/progress/progress-variants";
@@ -178,6 +182,7 @@ const all = classNames(
     cardSlots,
     emptyStateSlots,
     paginationSlots,
+    passwordInputSlots,
     progressStepsSlots,
     skeletonSlots,
     spinnerSlots,
@@ -217,6 +222,7 @@ const all = classNames(
       paginationLinkVariants({ size, part }),
     ),
     tagInputVariants({ size }),
+    passwordInputVariants({ size }),
     textareaVariants({ size }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),

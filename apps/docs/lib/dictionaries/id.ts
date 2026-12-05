@@ -251,6 +251,8 @@ export const id = {
     "tag-input":
       "Kolom berisi tag teks bebas: Enter, koma, atau tempelan menjadikannya chip yang bisa dihapus dengan keyboard.",
     textarea: "Kolom teks beberapa baris yang tampil seperti Input dan memanjang mengikuti isinya.",
+    "password-input":
+      "Kolom kata sandi dengan tombol tampilkan/sembunyikan dan meter kekuatan sandi.",
   } satisfies Record<ComponentName, string>,
 };
 

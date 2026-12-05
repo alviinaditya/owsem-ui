@@ -53,6 +53,7 @@ import {
   ColorPicker,
   CommandMenu,
   CopyButton,
+  PasswordInput,
   ProgressSteps,
   Sidebar,
   Table,
@@ -124,6 +125,8 @@ const TEXT = {
     upload: "Mengunggah",
     storage: "Penyimpanan",
     note: "Catatan",
+    password: "Kata sandi",
+    showPassword: "Tampilkan kata sandi",
     active: "Aktif",
     failed: "Gagal",
     live: "Langsung",
@@ -219,6 +222,8 @@ const TEXT = {
     upload: "Uploading",
     storage: "Storage",
     note: "Note",
+    password: "Password",
+    showPassword: "Show password",
     active: "Active",
     failed: "Failed",
     live: "Live",
@@ -1259,6 +1264,14 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
     </div>
   ),
   textarea: (t) => <Textarea size="sm" minRows={2} aria-label={t.note} placeholder={t.note} />,
+  "password-input": (t) => (
+    <PasswordInput
+      size="sm"
+      aria-label={t.password}
+      defaultValue="hunter2"
+      labels={{ show: t.showPassword }}
+    />
+  ),
 };
 
 /*

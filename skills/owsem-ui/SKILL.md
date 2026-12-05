@@ -175,7 +175,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
-and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**, **Progress Steps**,
+and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**, **Password Input**, **Progress Steps**,
 **Sidebar**, **Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
@@ -2346,6 +2346,45 @@ import { TagInput } from "owsem-ui/owsem"; // or "@/components/owsem/tag-input"
 - Reads `--ow-fg`, `--ow-muted`, `--ow-critical`, `--ow-focus`, `--ow-radius`, `--ow-raised-bg`,
   `--ow-surface-shadow`, `--ow-accent`, `--ow-hover`, `--ow-pressed-bg`, `--ow-edge`, `--ow-ease-out`,
   `--ow-motion-scale`.
+
+### Password Input
+
+An Input with a ghost IconButton over its end that shows and hides the password, a separate
+strength meter, and a requirements checklist. Registry item: `password-input` (installs Input,
+Button, Icon Morph, and Meter).
+
+```tsx
+import { meetsPasswordRules, PasswordInput, PasswordRequirements, PasswordStrength, passwordRules } from "owsem-ui/owsem"; // or "@/components/owsem/password-input"
+<PasswordInput aria-label="Password" autoComplete="current-password" />
+<PasswordInput value={pw} onValueChange={setPw} labels={{ show: "Tampilkan sandi" }} />
+<PasswordStrength strength={score(pw)} />  {/* 0–4, "very-weak"…"strong", or null */}
+const rules = passwordRules({ minLength: 8, labels: { minLength: (n) => `Minimal ${n} karakter` } });
+<PasswordRequirements value={pw} requirements={rules} invalid={left} labels={{ name: "Syarat kata sandi", met: "terpenuhi", unmet: "belum terpenuhi" }} />
+<Field.Root validate={(v) => (meetsPasswordRules(String(v ?? ""), rules) ? null : "…")}>…</Field.Root>
+```
+
+- Always set `autoComplete` (`current-password` or `new-password`). Props: `size`, `revealed` /
+  `defaultRevealed` / `onRevealedChange`, `revealPending` (spinner, presses ignored), `labels.show`
+  ("Show password"), `startIcon`; everything else, with `ref`, `className`, and `style`, reaches the
+  input. A disabled input (prop or Field) disables the toggle; read-only keeps it.
+- The toggle keeps one name and says its state with `aria-pressed`; a press keeps focus and caret in
+  the input. Spellcheck and autocapitalize are off.
+- `PasswordStrength` does not score: pass your scorer's level (ideally the server's). It fills a fifth
+  per level, critical (0–1), warning (2), good (3–4), shows the level's word, sets `aria-valuetext`,
+  and a polite status region says each new level. `labels` translates `name` and each level; `size`
+  is the Meter's (`sm` default).
+- `PasswordRequirements` takes `value` and `requirements` (`{ id, label: ReactNode, test(value) }[]`):
+  a list named `labels.name` ("Password requirements"), each rule a circle that cross-fades into a
+  check when met (`data-met`), with hidden ", met" / ", not met" (`labels.met` / `labels.unmet`). An
+  empty value keeps every rule neutral. `invalid` (set after blur or a failed submit, not while
+  typing) turns unmet rules critical (`data-invalid`), never while empty. A polite status says only
+  rules that change.
+- `passwordRules({ minLength = 8, labels })` gives `min-length`, `uppercase`, `lowercase`, `number`,
+  `symbol` (Unicode letters and numbers; a symbol is anything but a letter, number, or space; length
+  in code points) with English labels; `labels.minLength` may be `(min) => ReactNode`. It has no
+  "use client", so `meetsPasswordRules(value, rules)` works in a Field's `validate` and on the server.
+- Reads Input's and Button's tokens, plus `--ow-critical`, `--ow-warning`, and `--ow-good` (met rule
+  icon; its text is 70% `--ow-good` mixed with `--ow-fg`) and `--ow-motion-scale`.
 
 ## Rules
 

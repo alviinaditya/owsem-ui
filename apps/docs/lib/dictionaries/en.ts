@@ -244,5 +244,6 @@ export const en = {
     "tag-input":
       "A field of free-text tags: Enter, a comma, or a paste turns text into chips you can remove from the keyboard.",
     textarea: "Multi-line text that looks like Input and grows with its content.",
+    "password-input": "A password field with a show/hide toggle and a strength meter.",
   },
 } satisfies Dictionary;

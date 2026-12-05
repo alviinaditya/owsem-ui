@@ -4,6 +4,7 @@ export * from "./components/color-picker";
 export * from "./components/command-menu";
 export * from "./components/copy-button";
 export * from "./components/icon-morph";
+export * from "./components/password-input";
 export * from "./components/progress-steps";
 export * from "./components/sidebar";
 export * from "./components/table";

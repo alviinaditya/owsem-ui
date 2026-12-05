@@ -55,6 +55,7 @@ import {
   CopyButton,
   PasswordInput,
   ProgressSteps,
+  SearchInput,
   Sidebar,
   Table,
   TableOfContents,
@@ -127,6 +128,7 @@ const TEXT = {
     note: "Catatan",
     password: "Kata sandi",
     showPassword: "Tampilkan kata sandi",
+    clearSearch: "Hapus pencarian",
     active: "Aktif",
     failed: "Gagal",
     live: "Langsung",
@@ -224,6 +226,7 @@ const TEXT = {
     note: "Note",
     password: "Password",
     showPassword: "Show password",
+    clearSearch: "Clear search",
     active: "Active",
     failed: "Failed",
     live: "Live",
@@ -1270,6 +1273,15 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       aria-label={t.password}
       defaultValue="hunter2"
       labels={{ show: t.showPassword }}
+    />
+  ),
+  "search-input": (t) => (
+    <SearchInput
+      size="sm"
+      aria-label={t.search}
+      placeholder={t.search}
+      shortcut="⌘K"
+      labels={{ clear: t.clearSearch }}
     />
   ),
 };

@@ -94,6 +94,10 @@ import {
 } from "../src/tailwind/radio-group/radio-group-variants";
 import { scrollAreaSlots } from "../src/tailwind/scroll-area/scroll-area-variants";
 import {
+  searchInputSlots,
+  searchInputVariants,
+} from "../src/tailwind/search-input/search-input-variants";
+import {
   selectPopupVariants,
   selectSlots,
   selectTriggerVariants,
@@ -184,6 +188,7 @@ const all = classNames(
     paginationSlots,
     passwordInputSlots,
     progressStepsSlots,
+    searchInputSlots,
     skeletonSlots,
     spinnerSlots,
     tagInputSlots,
@@ -223,6 +228,7 @@ const all = classNames(
     ),
     tagInputVariants({ size }),
     passwordInputVariants({ size }),
+    searchInputVariants({ size }),
     textareaVariants({ size }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),

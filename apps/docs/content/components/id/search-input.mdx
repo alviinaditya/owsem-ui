@@ -1,0 +1,140 @@
+---
+title: Search Input
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin kode sumbernya ke project Anda, pakai item
+`search-input` dari registry, yang ikut memasang Input, Button, dan Kbd.
+
+## Penggunaan [#usage]
+
+```tsx
+import { SearchInput } from "owsem-ui/owsem";
+import { useState } from "react";
+
+export function ComponentSearch() {
+  const [query, setQuery] = useState("");
+  return (
+    <SearchInput
+      aria-label="Cari"
+      placeholder="Cari komponen…"
+      value={query}
+      onValueChange={setQuery}
+      labels={{ clear: "Hapus pencarian" }}
+    />
+  );
+}
+```
+
+Search Input adalah [Input](/id/input) bertipe `search` (jadi keyboard ponsel menampilkan tombol
+Cari) dengan ikon cari di awalnya. Selama berisi, IconButton ghost di ujungnya mengosongkan kolom,
+begitu pula tombol Escape; keduanya membiarkan fokus tetap di kolom, dan `onValueChange` menerima `""`
+seperti saat mengetik. Selama kosong, ujungnya bisa menampilkan `shortcut` dalam [Kbd](/id/kbd).
+Tombol hapus bawaan browser disembunyikan supaya hanya ada satu. Pakai secara dikendalikan, dengan
+`value` dan `onValueChange`, atau tidak, dengan `defaultValue`.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Sebuah span yang memuat Input beserta ikon awalnya, dan di atas ujung Input: tombol hapus selama
+berisi, atau petunjuk pintasan selama kosong.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-search-input` | Tanpa tampilan sendiri; `data-size`, dan `data-filled` selama berisi |
+| <Part name="Input" /> | `input.ow-input.ow-search-input__input` | Input bertipe `search`, di dalam wrapper Input; `ref` dan prop lainnya sampai ke sini |
+| <Part name="Icon" /> | `span.ow-input__icon` | Ikon cari, sebagai `startIcon` Input |
+| <Part name="Clear" /> | `button.ow-button.ow-search-input__clear` | IconButton ghost, hanya selama berisi dan tidak disabled atau read-only |
+| Hint | `span.ow-search-input__hint` | `aria-hidden`, berisi `shortcut` dalam `kbd.ow-kbd`; hanya selama kosong |
+
+## Referensi API [#api]
+
+### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Ukuran Input: tinggi 32, 40, atau 48 px |
+| `value`, `defaultValue`, `onValueChange` | | | Sama seperti Input; mengosongkan memanggil `onValueChange("")` |
+| `shortcut` | `ReactNode` | | Tombol yang tampil dalam Kbd di ujung selama kosong, misalnya `"⌘K"` atau `"/"` |
+| `labels` | `{ clear?: string }` | `{ clear: "Clear search" }` | Nama tombol hapus, untuk terjemahan |
+| `startIcon` | `ReactNode` | Ikon cari Lucide | Mengganti ikonnya; `null` menghilangkannya |
+| `onKeyDown` | | | Berjalan sebelum Escape mengosongkan; `preventDefault()` di dalamnya mempertahankan teks |
+
+`ref`, `className`, `style`, dan prop lainnya sampai ke input, seperti pada Input; custom property dan
+`fontSize` di `style` juga sampai ke root, sehingga bagian ujungnya ikut menyesuaikan.
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | Selalu, pada root |
+| `data-filled` | Pada root, selama berisi |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-search-input` | Root |
+| `ow-search-input--sm`, `ow-search-input--md`, `ow-search-input--lg` | Root, menurut `size` |
+| `ow-search-input__input` | Input, berdampingan dengan kelas Input |
+| `ow-search-input__clear` | Clear, berdampingan dengan kelas Button |
+| `ow-search-input__hint` | Hint |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab | Memindahkan fokus ke kolom, lalu ke tombol hapus bila ada |
+| Escape | Bila berisi: mengosongkan dan berhenti di situ. Bila kosong: tidak melakukan apa pun, jadi dialog di sekitarnya bisa tertutup |
+| Enter atau Spasi | Pada tombol hapus: mengosongkan dan mengembalikan fokus ke kolom |
+
+- Perannya `searchbox`. Beri nama dengan `aria-label` atau label; placeholder bukan nama.
+- Tombol hapus adalah `type="button"` bernama yang tidak pernah mengirim form, dan tetap target 24px
+  pada ukuran terkecil.
+- Petunjuk pintasan hanya untuk mata dan disembunyikan dari teknologi bantu. Pasang pintasannya
+  sendiri dan sebutkan dengan `aria-keyshortcuts` pada Search Input.
+- Pada forced colors kolom menjaga tepinya, dan tombol hapus memakai warna sistem.
+
+## Tema [#theming]
+
+Search Input membaca token tema ini lewat Input, Button, dan Kbd. Setel salah satunya pada root, atau
+pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-fg` | Teks, tint kolom (6%, 9% saat hover), tombol hapus saat di-hover, dan tint tuts |
+| `--ow-muted` | Placeholder, ikon cari, tombol hapus saat diam, dan teks tuts |
+| `--ow-critical` | Tint saat invalid (14%) |
+| `--ow-hover` | Tint hover tombol hapus |
+| `--ow-radius` | Sudut kolom; tombol hapus memakainya dikurangi 4px, tuts setengahnya |
+| `--ow-focus` | Cincin fokus |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap bagian, jadi setel pada input atau tombolnya sendiri.
+
+</ForMode>
+
+`className` jatuh ke input dan mengalahkan nilai bawaannya tanpa `!important`; utilitas Tailwind menang
+dengan cara yang sama. Teks selalu berhenti sebelum bagian ujung lewat padding inline-end input,
+jadi tidak bergeser saat tombol hapus muncul; `pe-*` buatan Anda menggantinya. Dengan petunjuk
+pintasan, ruangnya diukur dari tutsnya, selebar apa pun pintasannya.
+
+## Gerak [#motion]
+
+Tombol hapus dan petunjuk pintasan muncul dan hilang seketika, karena keduanya mengikuti setiap
+ketikan. Tint kolom dan getaran invalid milik Input; dengan `prefers-reduced-motion` getarannya
+berganti kedipan.

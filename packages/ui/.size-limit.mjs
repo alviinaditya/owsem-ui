@@ -86,6 +86,7 @@ export default [
   entry("progress-steps", "dist/components/progress-steps/index.js", "8 kB"),
   entry("tag-input", "dist/components/tag-input/index.js", "8 kB"),
   entry("password-input", "dist/components/password-input/index.js", "8 kB"),
+  entry("search-input", "dist/components/search-input/index.js", "8 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.
   entry("tree-rail-nav", "dist/components/tree-rail-nav/index.js", "8 kB"),
 ];

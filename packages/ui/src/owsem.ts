@@ -6,6 +6,7 @@ export * from "./components/copy-button";
 export * from "./components/icon-morph";
 export * from "./components/password-input";
 export * from "./components/progress-steps";
+export * from "./components/search-input";
 export * from "./components/sidebar";
 export * from "./components/table";
 export * from "./components/table-of-contents";

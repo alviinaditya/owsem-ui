@@ -175,7 +175,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
-and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**, **Password Input**, **Progress Steps**,
+and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**, **Password Input**, **Progress Steps**, **Search Input**,
 **Sidebar**, **Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
@@ -2385,6 +2385,26 @@ const rules = passwordRules({ minLength: 8, labels: { minLength: (n) => `Minimal
   "use client", so `meetsPasswordRules(value, rules)` works in a Field's `validate` and on the server.
 - Reads Input's and Button's tokens, plus `--ow-critical`, `--ow-warning`, and `--ow-good` (met rule
   icon; its text is 70% `--ow-good` mixed with `--ow-fg`) and `--ow-motion-scale`.
+
+### Search Input
+
+An Input of type `search` with a search icon, a clear button while it has text, Escape to clear,
+and an optional shortcut hint. Registry item: `search-input` (installs Input, Button, and Kbd).
+
+```tsx
+import { SearchInput } from "owsem-ui/owsem"; // or "@/components/owsem/search-input"
+<SearchInput aria-label="Search" value={q} onValueChange={setQ} />
+<SearchInput aria-label="Search" shortcut="⌘K" aria-keyshortcuts="Meta+K" labels={{ clear: "Hapus" }} />
+```
+
+- Controlled (`value` + `onValueChange`) or uncontrolled (`defaultValue`). The clear button and
+  Escape call `onValueChange("")` with Base UI's details and keep the focus in the field; with text,
+  Escape stops there, and once empty it reaches a Dialog around it. `onKeyDown` runs first, and
+  `preventDefault()` keeps the text.
+- `shortcut` shows a Kbd while it is empty, `aria-hidden`: bind the key yourself and name it with
+  `aria-keyshortcuts`. `startIcon` replaces the icon (`null` hides it). `labels.clear` ("Clear search").
+  No clear button while disabled (prop or Field) or read-only. The browser's own clear button is hidden.
+- `ref`, `className`, `style`, and every other prop reach the input. Reads Input's, Button's, and Kbd's tokens.
 
 ## Rules
 

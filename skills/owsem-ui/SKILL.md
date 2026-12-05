@@ -174,7 +174,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
-**Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
+**Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
@@ -1689,6 +1689,27 @@ import { Pagination, paginationRange } from "owsem-ui/base"; // or "@/components
 - Range text ("1–20 of 143") and a rows-per-page Select go outside the `nav`, beside it.
 - Reads `--ow-fg`, `--ow-accent` and `--ow-raised-bg` (the current page), `--ow-muted` (ellipsis),
   `--ow-hover` (Glide), `--ow-pressed-bg`, `--ow-focus`, and `--ow-radius`.
+
+### Textarea
+
+Text over several lines: an Input that renders a `<textarea>`, with Input's tint, hover, ring,
+invalid shake, and sizes, that grows with its text. Registry item: `textarea` (installs Input too).
+
+```tsx
+import { Textarea } from "owsem-ui/base"; // or "@/components/owsem/textarea"
+<Textarea aria-label="Note" />
+<Textarea aria-label="Message" minRows={2} maxRows={6} value={text} onValueChange={setText} />
+<Field.Root><Field.Label>Bio</Field.Label><Textarea /><Field.Error /></Field.Root>
+```
+
+- Renders `textarea.ow-input.ow-textarea` with `data-size` and Base UI's field states. It is a Field
+  control itself: put it straight in `Field.Root`; never `Field.Control render={<Textarea />}`.
+- Props: `size` (`sm`, `md` default, `lg`: Input's type and padding), `minRows` (3: the floor and the
+  empty height), `maxRows` (a ceiling, then it scrolls), `rows` (defaults to `minRows`, for browsers
+  without `field-sizing`), `cols`, `wrap`, and Input's `value`/`defaultValue`/`onValueChange`.
+  `ref`, `className`, and `style` reach the textarea. It resizes vertically; `resize-none` stops it.
+- `textareaVariants({ size })` styles a plain `<textarea>` from a Server Component.
+- Reads Input's tokens: `--ow-fg`, `--ow-critical`, `--ow-muted`, `--ow-radius`, `--ow-focus`, `--ow-edge`.
 
 ### Collapsible
 

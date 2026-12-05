@@ -68,6 +68,7 @@ export const components: string[] = [
   "alert",
   "breadcrumb",
   "pagination",
+  "textarea",
 ];
 
 const HEADER = "// Generated from";

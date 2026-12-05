@@ -41,6 +41,7 @@ import {
   StatusDot,
   Switch,
   Tabs,
+  Textarea,
   Toast,
   Toggle,
   ToggleGroup,
@@ -120,6 +121,7 @@ const TEXT = {
     sounds: "Suara",
     upload: "Mengunggah",
     storage: "Penyimpanan",
+    note: "Catatan",
     active: "Aktif",
     failed: "Gagal",
     live: "Langsung",
@@ -209,6 +211,7 @@ const TEXT = {
     sounds: "Sounds",
     upload: "Uploading",
     storage: "Storage",
+    note: "Note",
     active: "Active",
     failed: "Failed",
     live: "Live",
@@ -1217,6 +1220,7 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       </Pagination.List>
     </Pagination.Root>
   ),
+  textarea: (t) => <Textarea size="sm" minRows={2} aria-label={t.note} placeholder={t.note} />,
 };
 
 /*

@@ -51,6 +51,7 @@ import SwitchPage from "./switch";
 import TablePage from "./table";
 import TableOfContentsPage from "./table-of-contents";
 import TabsPage from "./tabs";
+import TextareaPage from "./textarea";
 import ToastPage from "./toast";
 import TogglePage from "./toggle";
 import ToggleGroupPage from "./toggle-group";
@@ -121,4 +122,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   alert: AlertPage,
   breadcrumb: BreadcrumbPage,
   pagination: PaginationPage,
+  textarea: TextareaPage,
 };

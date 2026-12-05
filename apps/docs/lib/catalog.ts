@@ -81,6 +81,7 @@ export const catalog = [
   { name: "alert", title: "Alert", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "breadcrumb", title: "Breadcrumb", family: "base", category: "navigation", phase: 3, status: "prototype" },
   { name: "pagination", title: "Pagination", family: "base", category: "navigation", phase: 3, expressions: ["tactile"], status: "prototype" },
+  { name: "textarea", title: "Textarea", family: "base", category: "form", phase: 3, status: "prototype" },
   { name: "sidebar", title: "Sidebar", family: "owsem", category: "navigation", status: "prototype" },
   { name: "tree-rail-nav", title: "Tree Rail Nav", family: "owsem", category: "navigation", expressions: ["kinetic"], status: "prototype" },
   { name: "lumen-rail-nav", title: "Lumen Rail Nav", family: "owsem", category: "navigation", expressions: ["lumen", "kinetic"], status: "planned" },

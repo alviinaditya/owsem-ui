@@ -57,6 +57,7 @@ import {
   Sidebar,
   Table,
   TableOfContents,
+  TagInput,
   TreeRailNav,
 } from "owsem-ui/owsem";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -126,6 +127,8 @@ const TEXT = {
     active: "Aktif",
     failed: "Gagal",
     live: "Langsung",
+    tags: "Tag",
+    remove: "Hapus",
     storageUsed: "12 GB dari 40 GB",
     noResults: "Tidak ada hasil",
     alertTitle: "Sertifikat terpasang",
@@ -219,6 +222,8 @@ const TEXT = {
     active: "Active",
     failed: "Failed",
     live: "Live",
+    tags: "Tags",
+    remove: "Remove",
     storageUsed: "12 GB of 40 GB",
     noResults: "No results",
     alertTitle: "Certificate installed",
@@ -1242,6 +1247,16 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         <ProgressSteps.Label>{t.stepCheck}</ProgressSteps.Label>
       </ProgressSteps.Item>
     </ProgressSteps.Root>
+  ),
+  "tag-input": (t) => (
+    <div className="component-preview-tags">
+      <TagInput
+        size="sm"
+        aria-label={t.tags}
+        defaultValue={["design", "research"]}
+        labels={{ list: t.tags, remove: (tag) => `${t.remove} ${tag}` }}
+      />
+    </div>
   ),
   textarea: (t) => <Textarea size="sm" minRows={2} aria-label={t.note} placeholder={t.note} />,
 };

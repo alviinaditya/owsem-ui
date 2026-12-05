@@ -241,6 +241,8 @@ export const en = {
     breadcrumb: "Where this page sits in the site, as a trail of links.",
     pagination: "The pages of a long list, with Previous and Next.",
     "progress-steps": "The steps of a long-running job, each with its status.",
+    "tag-input":
+      "A field of free-text tags: Enter, a comma, or a paste turns text into chips you can remove from the keyboard.",
     textarea: "Multi-line text that looks like Input and grows with its content.",
   },
 } satisfies Dictionary;

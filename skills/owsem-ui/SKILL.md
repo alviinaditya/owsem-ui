@@ -176,7 +176,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**, **Progress Steps**,
-**Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
+**Sidebar**, **Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
 part, such as Kbd; Owsem components are OwsemUI's own. No component has a `flavor` prop.
@@ -2305,6 +2305,47 @@ import { ProgressSteps } from "owsem-ui/owsem"; // or "@/components/owsem/progre
 - Not a live region: announce a finished or failed job with a Toast or a status Alert.
 - Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-good`, `--ow-critical`, `--ow-line`, and
   `--ow-ease-out`.
+
+### Tag Input
+
+A field of free-text tags: chips and a text input in Input's look and sizes. Registry item: `tag-input`.
+
+```tsx
+import { TagInput } from "owsem-ui/owsem"; // or "@/components/owsem/tag-input"
+<Field.Root>
+  <Field.Label>Topics</Field.Label>
+  <TagInput name="topics" defaultValue={["design"]} placeholder="Add a topic" />
+</Field.Root>
+<TagInput aria-label="Labels" maxTags={5} normalize={(t) => t.trim().toLowerCase()}
+  validate={(tag) => (/^[a-z0-9-]+$/.test(tag) ? null : "Letters, digits, hyphens")} />
+```
+
+- One component, not parts. `value`/`defaultValue`/`onValueChange(value, { reason: "add" | "remove", tags })`,
+  `delimiters` (single characters, default `[","]`; Enter always commits), `validate(tag, tags)` (a
+  string rejects with that message, `false` with `labels.invalid`, anything else accepts), `maxTags`,
+  `allowDuplicates` (default false; a twin, compared without case, is not added and its chip shakes),
+  `normalize` (replaces the default trim and space collapse), `addOnBlur` (default true), `onReject`,
+  `name`, `size` (`sm`/`md`/`lg`), `disabled`, `readOnly` (no remove buttons), `invalid`, `labels`
+  (`list`, the grid's name, "Tags"; and `remove`, `added`, `removed`, `duplicate`, `limit`, `invalid`,
+  each a function; translate them).
+- A paste is split at the delimiters and at line breaks and tabs. A refused tag stays in the input;
+  the field gets `data-invalid`, shakes (blinks under reduced motion), and shows
+  `p.ow-tag-input__error` after it, linked by `aria-describedby`. Both clear when the text changes.
+- `name` submits one hidden input per tag (`formData.getAll(name)`). Put `name` on TagInput, not on
+  `Field.Root`. Inside a Field, Base UI's invalid and disabled reach the field.
+- `ref` and input props go to the text input; `className`/`style` go to the field (`div.ow-tag-input`).
+- The field is a `role="grid"` of one column named by `labels.list`: a `row` per chip (named by its
+  tag, the element that takes focus) whose one `gridcell` holds the tag and the remove button, then
+  a last row whose cell holds the input. A touch screen reader reaches the remove buttons by swiping.
+- Keys: Backspace in an empty input selects the last chip and again removes it; Delete removes the
+  selected chip; the arrows move between chips and follow `dir`; Home/End; Escape or typing returns
+  to the input. Adds, removals, twins and refusals are announced by a hidden `role="status"`. A new
+  chip's text shows at once, where it was typed, while its fill, shadow, and remove button fade in
+  (`data-starting-style`, then `data-entering` while it fades; no transition on a chip otherwise);
+  a removed one goes at once, with no exit fade, so the input closes up in the same frame.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-critical`, `--ow-focus`, `--ow-radius`, `--ow-raised-bg`,
+  `--ow-surface-shadow`, `--ow-accent`, `--ow-hover`, `--ow-pressed-bg`, `--ow-edge`, `--ow-ease-out`,
+  `--ow-motion-scale`.
 
 ## Rules
 

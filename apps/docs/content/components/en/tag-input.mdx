@@ -1,0 +1,173 @@
+---
+title: Tag Input
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the `tag-input`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Field } from "owsem-ui/base";
+import { TagInput } from "owsem-ui/owsem";
+
+export function Topics() {
+  return (
+    <Field.Root>
+      <Field.Label>Topics</Field.Label>
+      <TagInput name="topics" defaultValue={["design"]} placeholder="Add a topic" />
+      <Field.Description>Press Enter or comma to add.</Field.Description>
+    </Field.Root>
+  );
+}
+```
+
+Tag Input is a field of free-text tags: chips and a text input in one field that looks like Input.
+Enter or a delimiter (a comma by default) turns the text into a tag, and a paste of `a, b c` adds
+`a` and `b c` at once. When focus leaves the field, text still in the input becomes a tag too, so a
+click on Save does not lose it (`addOnBlur={false}` keeps it as text).
+
+Each tag goes through `normalize` (by default it trims and collapses spaces), then the checks: a tag
+already there (compared without case) is not added and its chip shakes, unless `allowDuplicates`;
+past `maxTags` it is refused; and `validate` refuses a tag by returning a message (or `false` for
+`labels.invalid`). A refused tag stays in the input, the field turns invalid with the message under
+it, and both clear as soon as the text changes.
+
+With `name`, each tag is submitted as a hidden input of that name, so `formData.getAll("topics")`
+reads the list. Put `name` on Tag Input, not on `Field.Root`, which would give it to the text input.
+
+To pick from known options instead of typing free text, use a `multiple` Combobox.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+One component. The field holds the chips and the text input; a rejection message follows it.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-tag-input` | The field, a `role="grid"` of one column named by `labels.list`: `data-size`, and `data-invalid`, `data-disabled`, `data-readonly` for its state. `className` and `style` land here |
+| <Part name="Chip" /> | `span.ow-tag-input__chip` | One tag, a `row` named by it. Its one `gridcell`, `span.ow-tag-input__chip-cell`, holds the text in `span.ow-tag-input__chip-label` and the remove button. `data-starting-style` on its first frame and `data-entering` while its pill fades in, `data-duplicate` while it shakes as a twin |
+| <Part name="Remove" /> | `button.ow-tag-input__chip-remove` | The ×, named by `labels.remove`. None when `readOnly` |
+| <Part name="Input" /> | `input.ow-tag-input__input` | In the grid's last row, `span.ow-tag-input__entry`, and its cell, `span.ow-tag-input__entry-cell`. Base UI's input: `ref`, `id`, `placeholder`, `aria-*`, and the other input props land here |
+| Status | `span.ow-tag-input__status` | `role="status"`, visually hidden: announces each add, removal, and rejection |
+| Error | `p.ow-tag-input__error` | After the field while a tag is refused; the input's `aria-describedby` points at it |
+
+## API reference [#api]
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string[]` | | The tags, controlled |
+| `defaultValue` | `string[]` | `[]` | The tags at first, uncontrolled |
+| `onValueChange` | `(value: string[], details: { reason: "add" \| "remove"; tags: string[] }) => void` | | After tags are added or removed |
+| `delimiters` | `string[]` | `[","]` | Single characters that commit the text, besides Enter. A paste is split at them and at line breaks and tabs |
+| `validate` | `(tag: string, tags: string[]) => string \| boolean \| null \| undefined` | | A string refuses the tag with that message, `false` with `labels.invalid`; anything else accepts it |
+| `maxTags` | `number` | | The most tags; one more is refused with `labels.limit` |
+| `allowDuplicates` | `boolean` | `false` | Lets the same tag in twice |
+| `normalize` | `(text: string) => string` | Trims and collapses spaces | Turns text into a tag; an empty result adds nothing |
+| `addOnBlur` | `boolean` | `true` | Commits the text when focus leaves the field |
+| `onReject` | `(rejection: { reason: "invalid" \| "limit"; tag: string; message: string }) => void` | | When a tag is refused |
+| `name` | `string` | | Submits each tag as a hidden input of this name |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | 32, 40, or 48px tall on one line, as Input |
+| `disabled` | `boolean` | `false` | Dims it; nothing can be typed or removed, and nothing is submitted |
+| `readOnly` | `boolean` | `false` | Chips without remove buttons, and no typing |
+| `invalid` | `boolean` | `false` | Shows it invalid; inside a Field, Base UI sets it from the Field |
+| `labels` | `TagInputLabels` | English | The words it shows and announces: `list` (the grid's name, "Tags"), and `remove`, `added`, `removed`, `duplicate`, `limit`, `invalid`, each a function |
+
+`ref`, `id`, `placeholder`, `autoFocus`, the `aria-*` props, `onKeyDown`, `onPaste`, `onBlur`, and
+the other input props reach the text input; `className` and `style` go on the field.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always, on the root |
+| `data-invalid` | On the root, while it is invalid: from `invalid`, `aria-invalid`, a Field, or a refused tag |
+| `data-disabled`, `data-readonly` | On the root, with `disabled` (or a disabled Field) or `readOnly` |
+| `data-starting-style` | On a new chip, on its first frame |
+| `data-entering` | On a new chip while its pill fades in; nothing on a chip transitions without it |
+| `data-duplicate` | On a chip while it shakes for a twin |
+| `data-slot` | Always: `tag-input`, `tag-input-chip`, `tag-input-chip-cell`, `tag-input-chip-label`, `tag-input-chip-remove`, `tag-input-entry`, `tag-input-entry-cell`, `tag-input-input`, `tag-input-status`, `tag-input-error` |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-tag-input`, `ow-tag-input--sm`, `--md`, `--lg` | Root, and its size |
+| `ow-tag-input__chip`, `ow-tag-input__chip-cell`, `ow-tag-input__chip-label` | Chip, its cell, and its text |
+| `ow-tag-input__chip-remove` | Remove |
+| `ow-tag-input__entry`, `ow-tag-input__entry-cell`, `ow-tag-input__input` | Input's row, its cell, and Input |
+| `ow-tag-input__status`, `ow-tag-input__error` | Status, and Error |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Enter, a delimiter | In the input, adds the text as a tag. Enter in an empty input submits the form |
+| Backspace | In an empty input, selects the last chip; on a chip, removes it and selects the one before |
+| Delete | On a chip, removes it and selects the next |
+| Left Arrow, Right Arrow | From the start of the input, into the chips; between chips; past the last back to the input. They follow the reading direction |
+| Home, End | On a chip: the first chip, or back to the input |
+| Escape, or typing | On a chip, back to the input |
+
+- Name the input with a `Field.Label`, `aria-label`, or `aria-labelledby`; a placeholder is not a
+  name. Inside a Field, the label and description reach the input through Base UI.
+- Each add, removal, twin, and refusal is announced politely by the status region, in the words of
+  `labels`. A refusal's message is also linked to the input with `aria-describedby`.
+- The field is a grid of one column named by `labels.list`: a row per chip, named by its tag, then
+  the input's row. A chip's remove button sits in the row's cell, so a screen reader on a touch
+  screen, which has no Delete key, reaches it by swiping.
+- Chips take focus with the keyboard (Tab skips them, as it skips their remove buttons), so a
+  screen reader reads the tag that is selected and where it is in the grid. Each remove button is
+  named `Remove <tag>`.
+- Invalid is a tint, a message, and a shake, not color alone. With `prefers-reduced-motion` the
+  shake is a blink; a new chip still fades in, as nothing in it moves. In forced colors the field draws its edge, invalid
+  thickens it, and the selected chip keeps a Highlight ring.
+
+## Theming [#theming]
+
+Tag Input reads these theme tokens. Set one on the field, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The field's tint (6%, 9% on hover) and the text |
+| `--ow-muted` | The placeholder and the remove ×'s |
+| `--ow-critical` | The invalid tint and the message |
+| `--ow-focus` | The ring while the field has keyboard focus |
+| `--ow-radius` | The field's corners; chips take it less the 4px inset |
+| `--ow-raised-bg`, `--ow-surface-shadow` | The chips |
+| `--ow-accent` | The selected chip's tint and a twin's |
+| `--ow-hover`, `--ow-pressed-bg` | A remove button under the pointer and held down |
+| `--ow-edge` | The edges under `prefers-contrast: more` |
+| `--ow-ease-out`, `--ow-motion-scale` | The chips' fade and the shakes |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each component's root, so set yours on the field itself.
+
+</ForMode>
+
+## Motion [#motion]
+
+A new chip's text is there at once, where it was typed, so it never blinks on its way from the
+input to the chip; its fill, shadow, and remove button fade in around it in 150ms, on
+`--ow-ease-out`. The chips after it and the input make room for it at once. A removed chip goes at once, with no fade: removing is done many
+times in a row from the keyboard, so the input and its caret close up in the same frame. A twin
+shakes the chip already there with Input's shake, in the accent tint. A refused tag shakes the
+whole field once, and again on each refusal after. With `prefers-reduced-motion`, the shakes are a
+blink; the new chip's fade stays, as nothing in it moves. Nothing runs while the field is idle.

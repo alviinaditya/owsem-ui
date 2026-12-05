@@ -104,6 +104,7 @@ import { switchSlots, switchVariants } from "../src/tailwind/switch/switch-varia
 import { tableSlots, tableVariants } from "../src/tailwind/table/table-variants";
 import { tableOfContentsSlots } from "../src/tailwind/table-of-contents/table-of-contents-variants";
 import { tabsListVariants, tabsSlots } from "../src/tailwind/tabs/tabs-variants";
+import { tagInputSlots, tagInputVariants } from "../src/tailwind/tag-input/tag-input-variants";
 import { textareaSlots, textareaVariants } from "../src/tailwind/textarea/textarea-variants";
 import { toastSlots } from "../src/tailwind/toast/toast-variants";
 import { toggleSlots, toggleVariants } from "../src/tailwind/toggle/toggle-variants";
@@ -180,6 +181,7 @@ const all = classNames(
     progressStepsSlots,
     skeletonSlots,
     spinnerSlots,
+    tagInputSlots,
     textareaSlots,
   ].flatMap((slots) => Object.values(slots)),
   ...Object.values(toggleSlots),
@@ -214,6 +216,7 @@ const all = classNames(
     ...(["link", "previous", "next"] as const).map((part) =>
       paginationLinkVariants({ size, part }),
     ),
+    tagInputVariants({ size }),
     textareaVariants({ size }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),

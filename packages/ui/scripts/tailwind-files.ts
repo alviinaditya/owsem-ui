@@ -69,6 +69,7 @@ export const components: string[] = [
   "progress-steps",
   "breadcrumb",
   "pagination",
+  "tag-input",
   "textarea",
 ];
 

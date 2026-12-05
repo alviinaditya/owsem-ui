@@ -8,4 +8,5 @@ export * from "./components/progress-steps";
 export * from "./components/sidebar";
 export * from "./components/table";
 export * from "./components/table-of-contents";
+export * from "./components/tag-input";
 export * from "./components/tree-rail-nav";

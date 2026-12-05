@@ -5021,6 +5021,15 @@ body {
   gap: 8px;
 }
 
+/* Tag Input's demos. */
+.demo-tag-input {
+  inline-size: min(360px, calc(100cqw - 64px));
+}
+
+.component-preview-tags {
+  inline-size: min(240px, 100%);
+}
+
 /* Pagination's demos: the range, the rows per page, and the pages in one row, as a table's footer. */
 .demo-pagination-bar {
   display: flex;

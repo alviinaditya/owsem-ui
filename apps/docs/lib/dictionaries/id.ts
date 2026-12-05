@@ -248,6 +248,8 @@ export const id = {
     breadcrumb: "Letak halaman ini di situs, sebagai jejak tautan.",
     pagination: "Halaman-halaman dari daftar panjang, dengan Sebelumnya dan Berikutnya.",
     "progress-steps": "Langkah-langkah pekerjaan panjang, masing-masing dengan statusnya.",
+    "tag-input":
+      "Kolom berisi tag teks bebas: Enter, koma, atau tempelan menjadikannya chip yang bisa dihapus dengan keyboard.",
     textarea: "Kolom teks beberapa baris yang tampil seperti Input dan memanjang mengikuti isinya.",
   } satisfies Record<ComponentName, string>,
 };

@@ -113,6 +113,8 @@ for (const path of [
   "/id/pagination",
   "/en/progress-steps",
   "/id/progress-steps",
+  "/en/tag-input",
+  "/id/tag-input",
   "/en/textarea",
   "/id/textarea",
   "/en/accordion",

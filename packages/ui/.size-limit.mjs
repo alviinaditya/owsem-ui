@@ -84,6 +84,7 @@ export default [
   entry("table", "dist/components/table/index.js", "8 kB"),
   entry("table-of-contents", "dist/components/table-of-contents/index.js", "8 kB"),
   entry("progress-steps", "dist/components/progress-steps/index.js", "8 kB"),
+  entry("tag-input", "dist/components/tag-input/index.js", "8 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.
   entry("tree-rail-nav", "dist/components/tree-rail-nav/index.js", "8 kB"),
 ];

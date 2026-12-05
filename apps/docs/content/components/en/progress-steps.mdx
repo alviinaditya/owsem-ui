@@ -1,0 +1,196 @@
+---
+title: Progress Steps
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the
+`progress-steps` item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { ProgressSteps } from "owsem-ui/owsem";
+
+export function InstallSteps() {
+  return (
+    <ProgressSteps.Root aria-label="WordPress install">
+      <ProgressSteps.Item status="done">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>Preparing the server</ProgressSteps.Label>
+      </ProgressSteps.Item>
+      <ProgressSteps.Item status="active">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>Pulling the image</ProgressSteps.Label>
+        <ProgressSteps.Description>38 of 120 MB</ProgressSteps.Description>
+      </ProgressSteps.Item>
+      <ProgressSteps.Item>
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>Starting the app</ProgressSteps.Label>
+      </ProgressSteps.Item>
+    </ProgressSteps.Root>
+  );
+}
+```
+
+Progress Steps shows the steps of a long-running job, such as an install or a deploy, top to
+bottom. Each step has a `status`: `pending`, `active`, `done`, `failed`, or `skipped`. The statuses
+come from your data, polled or pushed: the list never moves a step on by itself, so it never shows
+progress that has not happened. Use one `active` step at a time; it is the list's current step.
+
+Screen readers hear each step's status after its label, in English unless you pass `statusLabels`
+with your words. Add `ProgressSteps.Status` to show the same word at the end of the line, for a wide
+list such as one in a dialog.
+
+With `orientation="horizontal"`, the steps sit side by side at equal widths: the markers on one row,
+joined by the hairline, with the label, description, and status centered under each. Use it for 3 to
+6 short steps where there is room. A long label wraps within its step, but in a narrow container or
+with many steps the vertical list reads better: switch `orientation` with the screen width if you
+need to.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+An ordered list. Each item is a grid: the marker on the first line, the label beside it, the
+description under the label, and the status at the end. With `orientation="horizontal"`, each item
+is a column: the marker centered on top, then the label, description, and status under it.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `ol.ow-progress-steps` | The list, with no list markers, with `data-orientation` |
+| <Part name="Item" /> | `li.ow-progress-steps__item` | A step, with `data-status` and `data-orientation`; its `::before` is the hairline to the next |
+| <Part name="Marker" /> | `span.ow-progress-steps__marker` | A 20px circle holding a glyph per status, `aria-hidden` |
+| <Part name="Label" /> | `div.ow-progress-steps__label` | The step's name, with the hidden status word |
+| <Part name="Description" /> | `div.ow-progress-steps__description` | A small muted line under the label |
+| <Part name="Status" /> | `span.ow-progress-steps__status` | The visible status word, `aria-hidden` |
+
+## API reference [#api]
+
+### ProgressSteps.Root
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `orientation` | `"vertical" \| "horizontal"` | `"vertical"` | Top to bottom, or side by side at equal widths |
+| `statusLabels` | `Partial<Record<ProgressStepStatus, ReactNode>>` | English | The status words; the ones left out stay English |
+| `render` | `ReactElement \| (props) => ReactElement` | | Replaces the element |
+
+#### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-orientation` | Always; `vertical` or `horizontal` |
+
+The English words are Pending, In progress, Done, Failed, and Skipped. Give the list an
+`aria-label` that names the job.
+
+### ProgressSteps.Item
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `status` | `"pending" \| "active" \| "done" \| "failed" \| "skipped"` | `"pending"` | Where the step is |
+
+#### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-status` | Always; the step's status |
+| `data-orientation` | Always; its Root's orientation |
+| `aria-current="step"` | The status is `active`; an `aria-current` of yours wins |
+
+### ProgressSteps.Marker
+
+Holds every glyph, stacked: a dot (pending), a quarter arc that turns (active), a check (done), a
+cross (failed), and a dash (skipped). Only the step's own shows. It takes no children.
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-status` | Always; the step's status |
+
+Each glyph is a `span.ow-progress-steps__marker-glyph` with `data-glyph` naming its status, and
+`data-visible` on the one that shows.
+
+### ProgressSteps.Label, ProgressSteps.Description
+
+Plain `<div>`s that take `className`, `render`, and `ref`. Label adds a visually hidden
+`span.ow-progress-steps__label-status` with the status word after its children.
+
+### ProgressSteps.Status
+
+A `<span>` with the status word for the step; children replace it, such as a time (`12 s`). Side by
+side, it is the step's last line, at the description's size.
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-progress-steps` | Root |
+| `ow-progress-steps__item` | Item |
+| `ow-progress-steps__marker` | Marker |
+| `ow-progress-steps__marker-glyph` | A glyph in the Marker |
+| `ow-progress-steps__label` | Label |
+| `ow-progress-steps__label-status` | The hidden status word in the Label |
+| `ow-progress-steps__description` | Description |
+| `ow-progress-steps__status` | Status |
+
+## Accessibility [#accessibility]
+
+Progress Steps is not focusable and has no keyboard interaction.
+
+- It is an ordered list, so screen readers say how many steps there are and which one they are on.
+- Each Label ends with the status word, hidden from sight: "Pulling the image, In progress". Pass
+  `statusLabels` in the page's language. The Marker and the Status part are hidden from screen
+  readers, so nothing is said twice.
+- The active step has `aria-current="step"`.
+- The list is not a live region: a change of status is not announced. When a job finishes or fails,
+  say so in a [Toast](/en/toast) or an [Alert](/en/alert) with a status role.
+- The status is never told by color alone: each glyph has its own shape, and the word is there for
+  screen readers. Failed text is in the critical tone, waiting and skipped text is muted, and both
+  keep 4.5:1.
+- In forced colors, the hairline is a border and each glyph keeps its outline.
+- Side by side, the reading order is still the list's order; in a right-to-left page the first
+  step is at the right.
+
+## Theming [#theming]
+
+Progress Steps reads these theme tokens. Set one on the list, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The labels, and the pending (8%) and skipped (5%) tints |
+| `--ow-muted` | Pending and skipped labels and marks, and the description |
+| `--ow-accent` | The active arc and its tint (14%) |
+| `--ow-good` | The done check and its tint (14%) |
+| `--ow-critical` | The failed cross, its tint (14%), and a failed label |
+| `--ow-line` | The hairline between steps |
+| `--ow-ease-out` | The cross-fade of a marker |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each list's root, so set yours on the list itself.
+
+</ForMode>
+
+## Motion [#motion]
+
+A change of status cross-fades the marker: the old glyph fades out and the new one fades in from
+0.95, over 200ms on `--ow-ease-out`. The active step's arc turns once every 0.8s; that is the only
+animation at rest, and only while a step is active. Nothing else runs.
+
+With `prefers-reduced-motion` the arc stands still and the glyphs cross-fade in place, without the
+scale.

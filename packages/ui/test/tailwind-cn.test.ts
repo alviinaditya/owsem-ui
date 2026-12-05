@@ -83,6 +83,7 @@ import {
 import { popoverSlots } from "../src/tailwind/popover/popover-variants";
 import { previewCardSlots } from "../src/tailwind/preview-card/preview-card-variants";
 import { progressSlots, progressVariants } from "../src/tailwind/progress/progress-variants";
+import { progressStepsSlots } from "../src/tailwind/progress-steps/progress-steps-variants";
 import {
   radioGroupSlots,
   radioGroupVariants,
@@ -176,6 +177,7 @@ const all = classNames(
     cardSlots,
     emptyStateSlots,
     paginationSlots,
+    progressStepsSlots,
     skeletonSlots,
     spinnerSlots,
     textareaSlots,

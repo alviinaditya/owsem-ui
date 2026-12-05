@@ -5009,6 +5009,18 @@ body {
   inline-size: 220px;
 }
 
+/* Progress Steps' demos: a list as wide as a dialog's, and the Live demo's buttons under it. */
+.demo-progress-steps {
+  display: grid;
+  gap: 16px;
+  inline-size: min(100%, 360px);
+}
+
+.demo-progress-steps-actions {
+  display: flex;
+  gap: 8px;
+}
+
 /* Pagination's demos: the range, the rows per page, and the pages in one row, as a table's footer. */
 .demo-pagination-bar {
   display: flex;

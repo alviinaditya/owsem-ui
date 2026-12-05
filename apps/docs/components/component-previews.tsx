@@ -53,6 +53,7 @@ import {
   ColorPicker,
   CommandMenu,
   CopyButton,
+  ProgressSteps,
   Sidebar,
   Table,
   TableOfContents,
@@ -128,6 +129,9 @@ const TEXT = {
     storageUsed: "12 GB dari 40 GB",
     noResults: "Tidak ada hasil",
     alertTitle: "Sertifikat terpasang",
+    stepBuild: "Build",
+    stepRelease: "Rilis",
+    stepCheck: "Verifikasi",
     workWeek: "Minggu kerja",
     focus: "Fokus",
     meetings: "Rapat",
@@ -218,6 +222,9 @@ const TEXT = {
     storageUsed: "12 GB of 40 GB",
     noResults: "No results",
     alertTitle: "Certificate installed",
+    stepBuild: "Build",
+    stepRelease: "Release",
+    stepCheck: "Verify",
     workWeek: "Working week",
     focus: "Focus",
     meetings: "Meetings",
@@ -1219,6 +1226,22 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         </Pagination.Item>
       </Pagination.List>
     </Pagination.Root>
+  ),
+  "progress-steps": (t) => (
+    <ProgressSteps.Root aria-label={t.stepRelease}>
+      <ProgressSteps.Item status="done">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>{t.stepBuild}</ProgressSteps.Label>
+      </ProgressSteps.Item>
+      <ProgressSteps.Item status="done">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>{t.stepRelease}</ProgressSteps.Label>
+      </ProgressSteps.Item>
+      <ProgressSteps.Item status="pending">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>{t.stepCheck}</ProgressSteps.Label>
+      </ProgressSteps.Item>
+    </ProgressSteps.Root>
   ),
   textarea: (t) => <Textarea size="sm" minRows={2} aria-label={t.note} placeholder={t.note} />,
 };

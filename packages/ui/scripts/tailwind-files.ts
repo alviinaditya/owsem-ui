@@ -66,6 +66,7 @@ export const components: string[] = [
   "card",
   "empty-state",
   "alert",
+  "progress-steps",
   "breadcrumb",
   "pagination",
   "textarea",

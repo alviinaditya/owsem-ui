@@ -1,0 +1,203 @@
+---
+title: Progress Steps
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin kode sumbernya ke project Anda, pakai item
+`progress-steps` dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { ProgressSteps } from "owsem-ui/owsem";
+
+export function InstallSteps() {
+  return (
+    <ProgressSteps.Root
+      aria-label="Pemasangan WordPress"
+      statusLabels={{ pending: "Menunggu", active: "Berjalan", done: "Selesai" }}
+    >
+      <ProgressSteps.Item status="done">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>Menyiapkan server</ProgressSteps.Label>
+      </ProgressSteps.Item>
+      <ProgressSteps.Item status="active">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>Mengunduh image</ProgressSteps.Label>
+        <ProgressSteps.Description>38 dari 120 MB</ProgressSteps.Description>
+      </ProgressSteps.Item>
+      <ProgressSteps.Item>
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>Menjalankan aplikasi</ProgressSteps.Label>
+      </ProgressSteps.Item>
+    </ProgressSteps.Root>
+  );
+}
+```
+
+Progress Steps menampilkan langkah-langkah pekerjaan yang lama, seperti pemasangan atau deploy, dari
+atas ke bawah. Tiap langkah punya `status`: `pending`, `active`, `done`, `failed`, atau `skipped`.
+Status itu datang dari data Anda, lewat polling atau push: daftar ini tidak pernah memajukan langkah
+sendiri, jadi ia tak pernah menunjukkan kemajuan yang belum terjadi. Pakai satu langkah `active` pada
+satu waktu; itulah langkah saat ini.
+
+Screen reader mendengar status tiap langkah setelah labelnya, dalam bahasa Inggris kecuali Anda
+memberi `statusLabels` berisi kata-kata Anda. Tambahkan `ProgressSteps.Status` untuk menampilkan
+kata yang sama di ujung baris, untuk daftar yang lebar seperti di dalam dialog.
+
+Dengan `orientation="horizontal"`, langkah-langkahnya berjajar ke samping dengan lebar yang sama:
+marker di satu baris, disambung garis rambut, dan label, deskripsi, serta status di tengah bawahnya.
+Pakai ini untuk 3–6 langkah berlabel pendek, di tempat yang cukup lebar. Label yang panjang turun ke
+baris berikutnya di dalam lebar langkahnya, tapi di wadah sempit atau dengan banyak langkah, susunan
+vertikal tetap lebih mudah dibaca: ganti `orientation` sesuai lebar layar bila perlu.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Sebuah daftar berurut. Tiap item adalah grid: marker di baris pertama, label di sampingnya,
+deskripsi di bawah label, dan status di ujung. Dalam `orientation="horizontal"`, tiap item menjadi
+kolom: marker di tengah atas, lalu label, deskripsi, dan status di bawahnya.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `ol.ow-progress-steps` | Daftarnya, tanpa penanda daftar, dengan `data-orientation` |
+| <Part name="Item" /> | `li.ow-progress-steps__item` | Satu langkah, dengan `data-status` dan `data-orientation`; `::before`-nya adalah garis rambut ke langkah berikutnya |
+| <Part name="Marker" /> | `span.ow-progress-steps__marker` | Lingkaran 20px berisi satu glyph per status, `aria-hidden` |
+| <Part name="Label" /> | `div.ow-progress-steps__label` | Nama langkah, dengan kata status tersembunyi |
+| <Part name="Description" /> | `div.ow-progress-steps__description` | Baris kecil redup di bawah label |
+| <Part name="Status" /> | `span.ow-progress-steps__status` | Kata status yang terlihat, `aria-hidden` |
+
+## Referensi API [#api]
+
+### ProgressSteps.Root
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `orientation` | `"vertical" \| "horizontal"` | `"vertical"` | Dari atas ke bawah, atau berjajar ke samping dengan lebar sama |
+| `statusLabels` | `Partial<Record<ProgressStepStatus, ReactNode>>` | Inggris | Kata-kata status; yang tidak diisi tetap berbahasa Inggris |
+| `render` | `ReactElement \| (props) => ReactElement` | | Mengganti elemennya |
+
+#### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-orientation` | Selalu; `vertical` atau `horizontal` |
+
+Kata bawaannya Pending, In progress, Done, Failed, dan Skipped. Beri daftar ini `aria-label` yang
+menamai pekerjaannya.
+
+### ProgressSteps.Item
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `status` | `"pending" \| "active" \| "done" \| "failed" \| "skipped"` | `"pending"` | Posisi langkah ini |
+
+#### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-status` | Selalu; status langkahnya |
+| `data-orientation` | Selalu; orientasi Root-nya |
+| `aria-current="step"` | Statusnya `active`; `aria-current` milik Anda yang menang |
+
+### ProgressSteps.Marker
+
+Menyimpan semua glyph, bertumpuk: titik (pending), busur seperempat yang berputar (active), centang
+(done), silang (failed), dan garis (skipped). Hanya milik langkah ini yang tampil. Ia tidak menerima
+children.
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-status` | Selalu; status langkahnya |
+
+Tiap glyph adalah `span.ow-progress-steps__marker-glyph` dengan `data-glyph` yang menyebut
+statusnya, dan `data-visible` pada glyph yang tampil.
+
+### ProgressSteps.Label, ProgressSteps.Description
+
+`<div>` biasa yang menerima `className`, `render`, dan `ref`. Label menambahkan
+`span.ow-progress-steps__label-status` yang tersembunyi dari pandangan, berisi kata status, setelah
+children-nya.
+
+### ProgressSteps.Status
+
+`<span>` berisi kata status langkah ini; children menggantinya, misalnya sebuah durasi (`12 dtk`).
+Dalam susunan horizontal, ia menjadi baris terakhir langkahnya, seukuran deskripsi.
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-progress-steps` | Root |
+| `ow-progress-steps__item` | Item |
+| `ow-progress-steps__marker` | Marker |
+| `ow-progress-steps__marker-glyph` | Satu glyph di dalam Marker |
+| `ow-progress-steps__label` | Label |
+| `ow-progress-steps__label-status` | Kata status tersembunyi di dalam Label |
+| `ow-progress-steps__description` | Description |
+| `ow-progress-steps__status` | Status |
+
+## Aksesibilitas [#accessibility]
+
+Progress Steps tidak bisa difokus dan tidak punya interaksi keyboard.
+
+- Ia daftar berurut, jadi screen reader menyebut jumlah langkah dan sedang di langkah ke berapa.
+- Tiap Label diakhiri kata status yang tersembunyi dari pandangan: "Mengunduh image, Berjalan".
+  Berikan `statusLabels` dalam bahasa halaman. Marker dan bagian Status disembunyikan dari screen
+  reader, jadi tidak ada yang diucapkan dua kali.
+- Langkah yang active memakai `aria-current="step"`.
+- Daftar ini bukan live region: perubahan status tidak diumumkan. Saat pekerjaan selesai atau gagal,
+  sampaikan lewat [Toast](/id/toast) atau [Alert](/id/alert) ber-role status.
+- Status tidak pernah disampaikan lewat warna saja: tiap glyph punya bentuk sendiri, dan katanya ada
+  untuk screen reader. Teks yang gagal bernada critical, teks yang menunggu dan dilewati redup, dan
+  keduanya tetap 4,5:1.
+- Pada forced colors, garis rambutnya berupa border dan tiap glyph mempertahankan outline-nya.
+- Dalam susunan horizontal, urutan bacanya tetap urutan daftar, dan pada halaman kanan-ke-kiri
+  langkah pertama ada di kanan.
+
+## Tema [#theming]
+
+Progress Steps membaca token tema ini. Setel salah satunya pada daftar, atau pada elemen di
+sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-fg` | Label, serta tint pending (8%) dan skipped (5%) |
+| `--ow-muted` | Label dan tanda pending serta skipped, dan deskripsi |
+| `--ow-accent` | Busur active dan tint-nya (14%) |
+| `--ow-good` | Centang done dan tint-nya (14%) |
+| `--ow-critical` | Silang failed, tint-nya (14%), dan label yang gagal |
+| `--ow-line` | Garis rambut di antara langkah |
+| `--ow-ease-out` | Cross-fade marker |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap daftar, jadi setel pada daftarnya sendiri.
+
+</ForMode>
+
+## Gerak [#motion]
+
+Perubahan status membuat marker ber-cross-fade: glyph lama memudar keluar dan yang baru memudar
+masuk dari 0,95, selama 200ms dengan `--ow-ease-out`. Busur langkah yang active berputar sekali tiap
+0,8 detik; itulah satu-satunya animasi saat diam, dan hanya selama ada langkah yang active. Tidak ada
+yang lain berjalan.
+
+Dengan `prefers-reduced-motion`, busurnya diam dan glyph ber-cross-fade di tempat, tanpa skala.

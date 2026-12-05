@@ -38,6 +38,7 @@ import PaginationPage from "./pagination";
 import PopoverPage from "./popover";
 import PreviewCardPage from "./preview-card";
 import ProgressPage from "./progress";
+import ProgressStepsPage from "./progress-steps";
 import RadioGroupPage from "./radio-group";
 import ScrollAreaPage from "./scroll-area";
 import SelectPage from "./select";
@@ -122,5 +123,6 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   alert: AlertPage,
   breadcrumb: BreadcrumbPage,
   pagination: PaginationPage,
+  "progress-steps": ProgressStepsPage,
   textarea: TextareaPage,
 };

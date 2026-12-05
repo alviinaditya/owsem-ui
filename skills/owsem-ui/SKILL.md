@@ -175,7 +175,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
-and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
+and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**, **Progress Steps**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
@@ -2261,6 +2261,50 @@ import { IconMorph } from "owsem-ui/owsem"; // or "@/components/owsem/icon-morph
   `--ow-spring-settle-duration` (the swap), and `--ow-ease-out` (the crossfade under reduced
   motion). Set them on `.ow-icon-morph` itself, or use `duration`: the settle spring also times
   button presses.
+
+### Progress Steps
+
+The steps of a long-running job (an install, a deploy) as an ordered list, top to bottom or side by
+side. Registry item: `progress-steps`.
+
+```tsx
+import { ProgressSteps } from "owsem-ui/owsem"; // or "@/components/owsem/progress-steps"
+<ProgressSteps.Root aria-label="WordPress install" statusLabels={{ done: "Selesai" }}>
+  <ProgressSteps.Item status="done">
+    <ProgressSteps.Marker />
+    <ProgressSteps.Label>Preparing the server</ProgressSteps.Label>
+  </ProgressSteps.Item>
+  <ProgressSteps.Item status="active">
+    <ProgressSteps.Marker />
+    <ProgressSteps.Label>Pulling the image</ProgressSteps.Label>
+    <ProgressSteps.Description>38 of 120 MB</ProgressSteps.Description>
+    <ProgressSteps.Status />
+  </ProgressSteps.Item>
+</ProgressSteps.Root>
+<ProgressSteps.Root aria-label="Deploy" orientation="horizontal">…</ProgressSteps.Root>
+```
+
+- `ProgressSteps.Root` `orientation`: `"vertical"` (default) or `"horizontal"`. Horizontal sets the
+  steps side by side at equal widths: each marker on one row joined by the hairline, the label,
+  description, and Status centered under it and wrapping within the step (Status becomes the last
+  line). It suits 3 to 6 short steps; in a narrow container switch to vertical yourself. Sets
+  `data-orientation` on the Root and on each Item; there is no modifier class.
+- `ProgressSteps.Item` `status`: `"pending"` (default), `"active"`, `"done"`, `"failed"`, or
+  `"skipped"`; sets `data-status`, and `aria-current="step"` on the active one (yours wins). The
+  statuses come from your data: the list never advances by itself. One active step at a time.
+- `ProgressSteps.Label` appends a visually hidden ", <status word>" for screen readers; the words come
+  from Root's `statusLabels` (partial; English defaults Pending, In progress, Done, Failed,
+  Skipped). Always include a Label and pass the page's language. `ProgressSteps.Status` shows the
+  same word at the end of the first line, or as the last line when horizontal (`aria-hidden`;
+  children replace it, such as a time).
+- `ProgressSteps.Marker` (`aria-hidden`, no children) stacks a glyph per status: a dot, a turning
+  quarter arc, a check in `--ow-good`, a cross in `--ow-critical`, and a dash. A change of status
+  cross-fades them from 0.95 over 200ms on `--ow-ease-out`. The active arc's spin is the only
+  animation at rest, and reduced motion stops it. A hairline in `--ow-line` (a border) joins the
+  markers, mirrored in right-to-left pages.
+- Not a live region: announce a finished or failed job with a Toast or a status Alert.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-good`, `--ow-critical`, `--ow-line`, and
+  `--ow-ease-out`.
 
 ## Rules
 

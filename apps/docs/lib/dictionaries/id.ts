@@ -247,6 +247,7 @@ export const id = {
     alert: "Pesan di dalam halaman dengan tint nadanya, ikon, judul, dan aksi.",
     breadcrumb: "Letak halaman ini di situs, sebagai jejak tautan.",
     pagination: "Halaman-halaman dari daftar panjang, dengan Sebelumnya dan Berikutnya.",
+    "progress-steps": "Langkah-langkah pekerjaan panjang, masing-masing dengan statusnya.",
     textarea: "Kolom teks beberapa baris yang tampil seperti Input dan memanjang mengikuti isinya.",
   } satisfies Record<ComponentName, string>,
 };

@@ -240,6 +240,7 @@ export const en = {
     alert: "An inline message in the tint of its tone, with an icon, a title, and actions.",
     breadcrumb: "Where this page sits in the site, as a trail of links.",
     pagination: "The pages of a long list, with Previous and Next.",
+    "progress-steps": "The steps of a long-running job, each with its status.",
     textarea: "Multi-line text that looks like Input and grows with its content.",
   },
 } satisfies Dictionary;

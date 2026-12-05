@@ -172,7 +172,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Slider**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
@@ -1415,6 +1415,29 @@ import { Meter } from "owsem-ui/base"; // or "@/components/owsem/meter"
   an item picks its part (`aria-pressed`) and the other segments fade to 0.38; pressing it again clears it.
   Without a Group the parts render and nothing is active. `Meter.LegendItem` is a Base UI Button (`render`,
   `disabled`).
+
+### Badge
+
+A small pill label for a status or a category. Registry item: `badge` (brings `status-dot`).
+
+```tsx
+import { Badge } from "owsem-ui/base"; // or "@/components/owsem/badge"
+<Badge tone="good">Active</Badge>
+<Badge tone="critical" dot="ping">Incident</Badge>
+```
+
+- Renders `<span class="ow-badge">`: a flat tint of its tone with text in that tone, no edge, a
+  pill whatever `--ow-radius` is. Not focusable. Use it instead of a styled `span` for statuses,
+  categories, and markers such as "Primary".
+- Props: `tone` (`"neutral"` default, `"accent"`, `"good"`, `"warning"`, `"critical"`), `size`
+  (`"sm"`, `"md"` default, `"lg"`: 20, 24, or 28px tall), `dot` (`true` for a Status Dot in the
+  badge's tone before the text, `"ping"` for a live one), `className`, `style`, `render` (e.g.
+  `render={<a href="…" />}`, which gets a focus ring). Other props pass through; the ref goes to
+  the `span`. `badgeVariants({ size, tone })` gives the classes.
+- The tone is never the only signal: the text must say the status. An `svg` child is sized to
+  1em; give it `aria-hidden`. The dot is `aria-hidden`.
+- Reads `--ow-fg` (the neutral tint, and 30% of every tone's text), `--ow-muted`, `--ow-accent`,
+  `--ow-good`, `--ow-warning`, `--ow-critical` (14% tint, 70% of the text), and `--ow-focus`.
 
 ### Status Dot
 

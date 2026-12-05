@@ -60,6 +60,7 @@ export const components: string[] = [
   "combobox",
   "autocomplete",
   "status-dot",
+  "badge",
 ];
 
 const HEADER = "// Generated from";

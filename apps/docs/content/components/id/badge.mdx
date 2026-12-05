@@ -1,0 +1,119 @@
+---
+title: Badge
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `badge` dari
+registry; `status-dot` ikut terpasang bersamanya.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Badge } from "owsem-ui/base";
+
+export function DomainStatus() {
+  return <Badge tone="good">Aktif</Badge>;
+}
+```
+
+Badge adalah label pil kecil untuk status atau kategori: tint datar dari nadanya, teks dalam nada
+yang sama, tanpa tepi. Maknanya ada di teks; nada hanya menegaskan, jadi pilih kata yang sudah
+menjelaskan statusnya sendiri. Pakai `neutral` (bawaan) untuk keterangan biasa seperti kategori atau
+"Utama", dan nada untuk keadaan: `good` untuk aktif atau sehat, `warning` untuk hal yang perlu
+dicek, `critical` untuk kegagalan, dan `accent` untuk penanda yang bukan keduanya.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Sebuah `<span>` berisi teks, dengan Status Dot di depannya bila `dot` diisi.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-badge` | Pilnya: tinggi 20, 24, atau 28px dengan teks 12, 13, atau 14px |
+| <Part name="Dot" /> | `span.ow-status-dot` | Dari `dot`: Status Dot bernada sama dengan badge, 6px (8px pada `lg`) |
+
+Anak berupa `svg` diberi ukuran setinggi teks (1em) dengan jarak yang sama, jadi ikon bisa ditaruh
+di awal atau akhir teks.
+
+## Referensi API [#api]
+
+### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `tone` | `"neutral" \| "accent" \| "good" \| "warning" \| "critical"` | `"neutral"` | Warna tint dan teks |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Tinggi 20, 24, atau 28px |
+| `dot` | `boolean \| "ping"` | | Status Dot bernada sama di depan teks; `"ping"` menambah gelombang keadaan yang sedang berlangsung |
+| `className` | `string` | | Ditambahkan ke kelas root |
+| `render` | `ReactElement \| (props) => ReactElement` | | Mengganti elemennya, misalnya dengan tautan |
+
+Ref menuju `span`; prop lain diteruskan apa adanya.
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | Selalu; ukuran yang dipilih |
+| `data-tone` | Selalu; nada yang dipilih |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-badge` | Root |
+| `ow-badge--sm`, `ow-badge--md`, `ow-badge--lg` | Root, menurut ukuran |
+| `ow-badge--neutral`, `ow-badge--accent`, `ow-badge--good`, `ow-badge--warning`, `ow-badge--critical` | Root, menurut nada |
+
+`badgeVariants({ size, tone })` mengembalikan kelas root, untuk memberi elemen Anda sendiri tampilan
+badge.
+
+## Aksesibilitas [#accessibility]
+
+- Screen reader hanya membaca teksnya: badge tidak punya role. Nada bukan satu-satunya penanda, jadi
+  teksnya harus menyebut status ("Gagal", bukan "!" berwarna merah).
+- Titik dari `dot` disembunyikan dari teknologi asistif, seperti ikon semestinya: beri anak `svg`
+  `aria-hidden` juga.
+- Badge tidak dapat difokus. Bila dirender sebagai tautan atau tombol lewat `render`, ia mendapat
+  cincin fokus 2px di luar pil; untuk kontrol yang bisa dinyalakan dan dimatikan, pakai Toggle.
+- Teks setiap nada punya kontras minimal 4,5:1 terhadap tint-nya, di tema terang maupun gelap. Pada
+  forced colors, pil diberi garis tepi dalam warna sistem.
+
+## Tema [#theming]
+
+Badge membaca token tema ini. Setel salah satunya pada badge, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-fg` | Tint neutral (8%), dan 30% teks setiap nada |
+| `--ow-muted` | Teks neutral, 70% darinya |
+| `--ow-accent` | Tint (14%) dan teks (70%) nada `accent` |
+| `--ow-good` | Tint dan teks nada `good`, dengan cara yang sama |
+| `--ow-warning` | Tint dan teks nada `warning`, dengan cara yang sama |
+| `--ow-critical` | Tint dan teks nada `critical`, dengan cara yang sama |
+| `--ow-focus` | Cincin fokus, bila dirender sebagai tautan atau tombol |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap Badge, jadi setel pada Badge-nya sendiri.
+
+</ForMode>
+
+Titiknya membaca token Status Dot. Sudutnya selalu berbentuk pil, berapa pun `--ow-radius`.
+
+## Gerak [#motion]
+
+Badge tidak bergerak: ia tidak punya state maupun transisi. Dengan `dot="ping"`, titiknya memancarkan
+gelombang berulang kali, yang berhenti saat `prefers-reduced-motion` aktif; lihat Status Dot.

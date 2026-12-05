@@ -43,6 +43,7 @@
 @import "./components/toggle-group/toggle-group.css";
 @import "./components/toolbar/toolbar.css";
 @import "./components/tooltip/tooltip.css";
+@import "./components/badge/badge.css";
 @import "./components/status-dot/status-dot.css";
 @import "./components/code-block/code-block.css";
 @import "./components/command-menu/command-menu.css";

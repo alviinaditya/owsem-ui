@@ -7,6 +7,7 @@ import {
 import { alertDialogSlots } from "../src/tailwind/alert-dialog/alert-dialog-variants";
 import { autocompleteSlots } from "../src/tailwind/autocomplete/autocomplete-variants";
 import { avatarSlots, avatarVariants } from "../src/tailwind/avatar/avatar-variants";
+import { badgeVariants } from "../src/tailwind/badge/badge-variants";
 import { buttonSlots, buttonVariants } from "../src/tailwind/button/button-variants";
 import { checkboxSlots, checkboxVariants } from "../src/tailwind/checkbox/checkbox-variants";
 import { checkboxGroupVariants } from "../src/tailwind/checkbox-group/checkbox-group-variants";
@@ -166,9 +167,11 @@ const all = classNames(
   meterLegendItemVariants(),
   ...(["default", "sm"] as const).map((size) => tableVariants({ size })),
   ...(["neutral", "accent", "good", "warning", "critical"] as const).flatMap((tone) => [
+    badgeVariants({ tone }),
     statusDotVariants({ tone, ping: true }),
   ]),
   ...SIZES.flatMap((size) => [
+    badgeVariants({ size }),
     statusDotVariants({ size }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),

@@ -4,6 +4,7 @@ import {
   Accordion,
   Autocomplete,
   Avatar,
+  Badge,
   Button,
   Checkbox,
   CheckboxGroup,
@@ -112,6 +113,8 @@ const TEXT = {
     sounds: "Suara",
     upload: "Mengunggah",
     storage: "Penyimpanan",
+    active: "Aktif",
+    failed: "Gagal",
     live: "Langsung",
     workWeek: "Minggu kerja",
     focus: "Fokus",
@@ -196,6 +199,8 @@ const TEXT = {
     sounds: "Sounds",
     upload: "Uploading",
     storage: "Storage",
+    active: "Active",
+    failed: "Failed",
     live: "Live",
     workWeek: "Working week",
     focus: "Focus",
@@ -1110,6 +1115,14 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       eyeDropper={false}
       swatches={false}
     />
+  ),
+  badge: (t) => (
+    <div className="component-preview-row">
+      <Badge tone="good" dot>
+        {t.active}
+      </Badge>
+      <Badge tone="critical">{t.failed}</Badge>
+    </div>
   ),
   "status-dot": (t) => (
     <div className="component-preview-row">

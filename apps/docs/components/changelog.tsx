@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Markdown } from "fumadocs-core/content/md";
+import { Badge } from "owsem-ui/base";
 import { type Bump, isChangesetFile, readChangesets } from "@/lib/changelog";
 import type { Lang } from "@/lib/i18n";
 
@@ -26,11 +27,12 @@ const TEXT = {
   { bumps: Record<Bump, string>; next: string; noPending: string; noReleases: string }
 >;
 
-function Badge({ bump, lang }: { bump: Bump; lang: Lang }) {
+/** The bump of a change: a major one stands out in the accent. */
+function BumpBadge({ bump, lang }: { bump: Bump; lang: Lang }) {
   return (
-    <span className="badge" data-bump={bump}>
+    <Badge size="sm" tone={bump === "major" ? "accent" : "neutral"} data-bump={bump}>
       {TEXT[lang].bumps[bump]}
-    </span>
+    </Badge>
   );
 }
 
@@ -59,12 +61,12 @@ export function Unreleased({ lang }: { lang: Lang }) {
             <code>{pkg.name}</code>
           </h3>
           <p className="changelog-meta">
-            {TEXT[lang].next} <Badge bump={pkg.bump} lang={lang} />
+            {TEXT[lang].next} <BumpBadge bump={pkg.bump} lang={lang} />
           </p>
           <ul className="changelog-list">
             {pkg.changes.map((change) => (
               <li key={change.file}>
-                <Badge bump={change.bump} lang={lang} />
+                <BumpBadge bump={change.bump} lang={lang} />
                 <div className="changelog-body">
                   <Markdown>{change.summary}</Markdown>
                 </div>

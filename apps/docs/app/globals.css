@@ -4775,3 +4775,41 @@ body {
   margin-block-end: 8px;
   border-radius: calc(var(--ow-radius) - 6px);
 }
+/* Status Dot's demos: a dot with its label, in a row or a column, and a list of named dots. */
+.demo-status-dot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.demo-status-dot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.demo-status-dot-col {
+  display: grid;
+  gap: 12px;
+}
+
+.demo-status-dot-list {
+  display: grid;
+  gap: 4px;
+  inline-size: min(240px, calc(100cqw - 64px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.demo-status-dot-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 32px;
+}

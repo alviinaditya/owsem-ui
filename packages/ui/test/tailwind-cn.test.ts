@@ -83,6 +83,7 @@ import {
 import { separatorSlots } from "../src/tailwind/separator/separator-variants";
 import { sidebarSlots } from "../src/tailwind/sidebar/sidebar-variants";
 import { sliderSlots, sliderVariants } from "../src/tailwind/slider/slider-variants";
+import { statusDotVariants } from "../src/tailwind/status-dot/status-dot-variants";
 import { switchSlots, switchVariants } from "../src/tailwind/switch/switch-variants";
 import { tableSlots, tableVariants } from "../src/tailwind/table/table-variants";
 import { tableOfContentsSlots } from "../src/tailwind/table-of-contents/table-of-contents-variants";
@@ -164,7 +165,11 @@ const all = classNames(
   meterSegmentVariants(),
   meterLegendItemVariants(),
   ...(["default", "sm"] as const).map((size) => tableVariants({ size })),
+  ...(["neutral", "accent", "good", "warning", "critical"] as const).flatMap((tone) => [
+    statusDotVariants({ tone, ping: true }),
+  ]),
   ...SIZES.flatMap((size) => [
+    statusDotVariants({ size }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),
     avatarVariants({ size }),

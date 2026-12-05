@@ -231,5 +231,6 @@ export const en = {
       "One icon swaps for another in place: the old one shrinks and fades as the new one grows in.",
     table:
       "A clean card for tabular data: a quiet heading row, hairlines between rows, and rows that stack when it is narrow.",
+    "status-dot": "A small round dot for a status, with a wave for a live state.",
   },
 } satisfies Dictionary;

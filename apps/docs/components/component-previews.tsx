@@ -30,6 +30,7 @@ import {
   Select,
   Separator,
   Slider,
+  StatusDot,
   Switch,
   Tabs,
   Toast,
@@ -111,6 +112,7 @@ const TEXT = {
     sounds: "Suara",
     upload: "Mengunggah",
     storage: "Penyimpanan",
+    live: "Langsung",
     workWeek: "Minggu kerja",
     focus: "Fokus",
     meetings: "Rapat",
@@ -194,6 +196,7 @@ const TEXT = {
     sounds: "Sounds",
     upload: "Uploading",
     storage: "Storage",
+    live: "Live",
     workWeek: "Working week",
     focus: "Focus",
     meetings: "Meetings",
@@ -1107,6 +1110,12 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       eyeDropper={false}
       swatches={false}
     />
+  ),
+  "status-dot": (t) => (
+    <div className="component-preview-row">
+      <StatusDot tone="good" ping />
+      {t.live}
+    </div>
   ),
 };
 

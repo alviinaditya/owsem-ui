@@ -93,6 +93,8 @@ for (const path of [
   "/id/progress",
   "/en/meter",
   "/id/meter",
+  "/en/status-dot",
+  "/id/status-dot",
   "/en/accordion",
   "/id/checkbox-group",
   "/en/number-field",

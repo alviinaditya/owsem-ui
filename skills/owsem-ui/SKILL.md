@@ -174,7 +174,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
-**Select**, **Separator**, **Slider**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
+**Select**, **Separator**, **Slider**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
@@ -1415,6 +1415,28 @@ import { Meter } from "owsem-ui/base"; // or "@/components/owsem/meter"
   an item picks its part (`aria-pressed`) and the other segments fade to 0.38; pressing it again clears it.
   Without a Group the parts render and nothing is active. `Meter.LegendItem` is a Base UI Button (`render`,
   `disabled`).
+
+### Status Dot
+
+A small round dot for a status, beside its label. Registry item: `status-dot`.
+
+```tsx
+import { StatusDot } from "owsem-ui/base"; // or "@/components/owsem/status-dot"
+<span><StatusDot tone="good" ping /> Healthy</span>
+<StatusDot tone="critical" label="Down" />
+```
+
+- Renders `<span class="ow-status-dot" aria-hidden="true">`: a round dot in `--ow-muted`,
+  `--ow-accent`, `--ow-good`, `--ow-warning`, or `--ow-critical`. Always pair it with text; with
+  nothing beside it, give it `label` (or `aria-label`) and it becomes `role="img"` with that name.
+- Props: `tone` (`"neutral"` default, `"accent"`, `"good"`, `"warning"`, `"critical"`), `size`
+  (`"sm"` 6px, `"md"` 8px default, `"lg"` 10px), `ping` (a wave from the dot for a live state only),
+  `label`, `className`, `style`, `render`. The ref goes to the `span`.
+  `statusDotVariants({ size, tone, ping })` gives the classes.
+- Idle cost is zero without `ping`. With `ping` a `::before` animates transform and opacity
+  (1.4s, `--ow-ease-out`, spread scaled by `--ow-motion-scale`); under `prefers-reduced-motion` the
+  wave is gone. In forced colors the dot is the system text color.
+- Inside a Badge, use `<Badge dot>` rather than a StatusDot child.
 
 ### Collapsible
 

@@ -173,7 +173,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
-**Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
+**Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
@@ -1540,6 +1540,34 @@ import { Card } from "owsem-ui/base"; // or "@/components/owsem/card"
   inside a `button`, render every part as `span`.
 - Reads `--ow-panel`, `--ow-surface-shadow`, `--ow-well-bg`, `--ow-radius`, `--ow-fg`, `--ow-muted`,
   `--ow-hover`, and `--ow-focus`. No motion.
+
+### Empty State
+
+A centered block for nothing yet, nothing found, or a failed load, on a faint 4% tint of the text
+color with the theme's radius (no dashed border). Registry item: `empty-state`.
+
+```tsx
+import { EmptyState } from "owsem-ui/base"; // or "@/components/owsem/empty-state"
+<EmptyState.Root>
+  <EmptyState.Icon><Inbox /></EmptyState.Icon>
+  <EmptyState.Title>No apps yet</EmptyState.Title>
+  <EmptyState.Description>Install one from the catalog.</EmptyState.Description>
+  <EmptyState.Actions><Button size="sm">Open catalog</Button></EmptyState.Actions>
+</EmptyState.Root>
+<EmptyState.Root size="sm"><EmptyState.Title>No history yet</EmptyState.Title></EmptyState.Root>
+```
+
+- Parts (ours): `Root` (`div`), `Icon` (`span`, `aria-hidden`, a tinted tile holding an `svg`),
+  `Title` (`p`; render a heading when it is the page), `Description` (`p`, muted, max 28rem),
+  `Actions` (`div`, a centered wrapping row). Use only the parts you need.
+- `size`: `"sm"` (one-liner in a section, list, or dialog; 32 px tile; with no Description the Title
+  goes muted and regular weight), `"md"` (default, fills a section; 40 px), `"lg"` (stands in for a page;
+  48 px, 16 px title). `tone`: `"default"` or `"critical"` (the Icon takes a 12% `--ow-critical` tint and
+  the Root gets `role="alert"` unless you pass another `role`). Give `role="status"` to one that appears
+  after a search or filter. `data-size` and `data-tone` are always set.
+- Compose it inside a Card's Content for a section that has nothing yet; set
+  `background-color: transparent` on the Root to drop the tint.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-critical`, and `--ow-radius`. No motion.
 
 ### Collapsible
 

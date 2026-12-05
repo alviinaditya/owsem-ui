@@ -19,6 +19,7 @@ import ContextMenuPage from "./context-menu";
 import CopyButtonPage from "./copy-button";
 import DialogPage from "./dialog";
 import DrawerPage from "./drawer";
+import EmptyStatePage from "./empty-state";
 import FieldPage from "./field";
 import FieldsetPage from "./fieldset";
 import FormPage from "./form";
@@ -113,4 +114,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   skeleton: SkeletonPage,
   spinner: SpinnerPage,
   card: CardPage,
+  "empty-state": EmptyStatePage,
 };

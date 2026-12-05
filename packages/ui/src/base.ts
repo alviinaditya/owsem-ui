@@ -13,6 +13,7 @@ export * from "./components/combobox";
 export * from "./components/context-menu";
 export * from "./components/dialog";
 export * from "./components/drawer";
+export * from "./components/empty-state";
 export * from "./components/field";
 export * from "./components/fieldset";
 export * from "./components/form";

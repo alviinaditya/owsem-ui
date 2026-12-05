@@ -236,5 +236,6 @@ export const en = {
     skeleton: "A placeholder in the shape of content that is still loading, a gently pulsing tint.",
     spinner: "A turning ring for work of unknown length, the same as a loading Button's.",
     card: "A wrapper panel for related content, with a header, body, and footer.",
+    "empty-state": "A centered block for a place with nothing yet, no results, or a failed load.",
   },
 } satisfies Dictionary;

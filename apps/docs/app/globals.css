@@ -4976,6 +4976,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Empty State's demos: one block at a comfortable width, and a column of them. */
+.demo-empty-state {
+  inline-size: min(100%, 440px);
+}
+
+.demo-empty-state-stack {
+  display: grid;
+  gap: 16px;
+  inline-size: min(100%, 440px);
+}
+
 .component-preview-card {
   inline-size: 180px;
 }

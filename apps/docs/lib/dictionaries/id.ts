@@ -243,6 +243,7 @@ export const id = {
     spinner:
       "Cincin berputar untuk pekerjaan yang lamanya tak diketahui, sama dengan Button yang memuat.",
     card: "Panel pembungkus untuk konten yang saling terkait, dengan header, isi, dan footer.",
+    "empty-state": "Blok di tengah untuk tempat yang belum berisi, tanpa hasil, atau gagal dimuat.",
   } satisfies Record<ComponentName, string>,
 };
 

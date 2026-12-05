@@ -13,6 +13,7 @@ import {
   Combobox,
   Dialog,
   Drawer,
+  EmptyState,
   Field,
   Fieldset,
   Form,
@@ -120,6 +121,7 @@ const TEXT = {
     failed: "Gagal",
     live: "Langsung",
     storageUsed: "12 GB dari 40 GB",
+    noResults: "Tidak ada hasil",
     workWeek: "Minggu kerja",
     focus: "Fokus",
     meetings: "Rapat",
@@ -207,6 +209,7 @@ const TEXT = {
     failed: "Failed",
     live: "Live",
     storageUsed: "12 GB of 40 GB",
+    noResults: "No results",
     workWeek: "Working week",
     focus: "Focus",
     meetings: "Meetings",
@@ -1149,6 +1152,14 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         <Card.Description>{t.storageUsed}</Card.Description>
       </Card.Header>
     </Card.Root>
+  ),
+  "empty-state": (t) => (
+    <EmptyState.Root size="sm" className="component-preview-card">
+      <EmptyState.Icon>
+        <Icon name="search" />
+      </EmptyState.Icon>
+      <EmptyState.Title>{t.noResults}</EmptyState.Title>
+    </EmptyState.Root>
   ),
 };
 

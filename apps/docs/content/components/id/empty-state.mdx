@@ -1,0 +1,146 @@
+---
+title: Empty State
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `empty-state`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Button, EmptyState } from "owsem-ui/base";
+import { Inbox } from "lucide-react";
+
+export function NoApps() {
+  return (
+    <EmptyState.Root>
+      <EmptyState.Icon>
+        <Inbox />
+      </EmptyState.Icon>
+      <EmptyState.Title>Belum ada aplikasi</EmptyState.Title>
+      <EmptyState.Description>Pasang satu dari katalog agar muncul di sini.</EmptyState.Description>
+      <EmptyState.Actions>
+        <Button size="sm">Buka katalog</Button>
+      </EmptyState.Actions>
+    </EmptyState.Root>
+  );
+}
+```
+
+Empty State mengisi tempat yang tidak punya apa-apa untuk ditampilkan: belum ada yang ditambahkan,
+pencarian tanpa hasil, akses ditolak, atau muatan yang gagal. Ia menata Icon, Title, Description,
+dan Actions di tengah, di atas tint tipis dari warna teks dengan radius tema. Tint itu menandai area
+kosong tanpa tepi, jadi tetap terbaca di halaman, di dalam Card, maupun di dialog. Pakai bagian yang
+perlu saja: versi kecil cukup dengan Title.
+
+Pilih `size` sesuai tempatnya: `"sm"` untuk satu baris di dalam bagian, daftar, atau dialog, `"md"`
+untuk mengisi satu bagian, dan `"lg"` untuk menggantikan satu halaman penuh, misalnya halaman yang
+tidak ditemukan. `tone="critical"` menandai kegagalan.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tiap bagian adalah elemen biasa.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-empty-state` | Blok di tengah, di atas tint-nya |
+| <Part name="Icon" /> | `span.ow-empty-state__icon` | Ubin bertint 32, 40, atau 48px berisi `svg`; `aria-hidden` |
+| <Part name="Title" /> | `p.ow-empty-state__title` | Apa yang kosong, dalam beberapa kata |
+| <Part name="Description" /> | `p.ow-empty-state__description` | Alasannya, atau langkah berikutnya; paling lebar 28rem |
+| <Part name="Actions" /> | `div.ow-empty-state__actions` | Baris tombol atau tautan di tengah yang membungkus |
+
+## Referensi API [#api]
+
+### EmptyState.Root
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Padding, jarak, dan ubin ikon: 32, 40, atau 48px |
+| `tone` | `"default" \| "critical"` | `"default"` | `"critical"` mewarnai Icon dengan warna kritis dan menjadikan Root sebuah alert |
+| `role` | `string` | `"alert"` bila kritis | Beri `"status"` pada keadaan yang perlu diumumkan saat muncul |
+| `className`, `style` | `string`, `CSSProperties` | | Pada bloknya |
+| `render` | `ReactElement \| (props) => ReactElement` | | Mengganti `div` |
+
+#### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | Selalu; ukuran yang dipakai |
+| `data-tone` | Selalu; nada yang dipakai |
+
+### Bagian lainnya
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| `EmptyState.Icon` | `span` | `aria-hidden`; `svg`-nya 16, 20, atau 24px sesuai ukuran |
+| `EmptyState.Title` | `p` | Render sebagai heading (`render={<h1 />}`) bila ia menjadi judul halaman. Pada ukuran kecil tanpa Description, warnanya meredup dan bobotnya biasa |
+| `EmptyState.Description` | `p` | |
+| `EmptyState.Actions` | `div` | Berjarak 8px |
+
+Setiap bagian menerima `className`, `style`, `render`, dan `ref` ke elemennya; prop lain diteruskan
+apa adanya.
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-empty-state` | Root |
+| `ow-empty-state--sm`, `ow-empty-state--md`, `ow-empty-state--lg` | Root, menurut `size` |
+| `ow-empty-state--default`, `ow-empty-state--critical` | Root, menurut `tone` |
+| `ow-empty-state__icon`, `ow-empty-state__title`, `ow-empty-state__description`, `ow-empty-state__actions` | Bagian-bagiannya |
+
+## Aksesibilitas [#accessibility]
+
+Empty State tidak bisa difokus; Tab menjangkau tombol dan tautan di Actions-nya.
+
+- Icon hanya hiasan dan disembunyikan dari pembaca layar: Title-lah yang menyampaikan maksud ikon.
+- Title berupa `p`, jadi tidak menambah apa pun ke kerangka halaman. Bila empty state adalah
+  halamannya sendiri, misalnya halaman yang tidak ditemukan, render Title sebagai heading halaman.
+- `tone="critical"` memberi Root `role="alert"`, sehingga kegagalan yang menggantikan konten langsung
+  diumumkan. Beri `role="status"` pada empty state yang muncul setelah pencarian atau filter, agar
+  hasilnya diumumkan dengan sopan; jangan beri role pada yang sudah ada sejak halaman dimuat.
+- Nada tidak disampaikan lewat warna saja: Title dan Description menjelaskan apa yang gagal.
+- Pada forced colors areanya tetap punya outline berwarna sistem.
+
+## Tema [#theming]
+
+Empty State membaca token tema ini. Setel salah satunya pada empty state, atau pada elemen di
+sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-fg` | Tint area (4%), tint ubin ikon (8%), dan Title |
+| `--ow-muted` | Ikon dan Description; juga Title versi kecil satu baris |
+| `--ow-critical` | Ikon dan ubinnya (12%) dengan `tone="critical"` |
+| `--ow-radius` | Sudut area, dan tiga perempatnya untuk ubin ikon |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap empty state, jadi setel pada empty state-nya sendiri.
+
+</ForMode>
+
+Bila permukaan di sekitarnya sudah menandai areanya, hilangkan tint dengan `background-color:
+transparent` pada Root.
+
+## Gerak [#motion]
+
+Empty State tidak bergerak: tidak punya state maupun transisi, jadi `prefers-reduced-motion` tidak
+mengubah apa pun, dan tidak ada yang berjalan saat diam.

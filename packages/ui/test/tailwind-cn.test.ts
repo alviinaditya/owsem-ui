@@ -37,6 +37,10 @@ import { contextMenuSlots } from "../src/tailwind/context-menu/context-menu-vari
 import { copyButtonSlots } from "../src/tailwind/copy-button/copy-button-variants";
 import { dialogSlots } from "../src/tailwind/dialog/dialog-variants";
 import { drawerSlots } from "../src/tailwind/drawer/drawer-variants";
+import {
+  emptyStateSlots,
+  emptyStateVariants,
+} from "../src/tailwind/empty-state/empty-state-variants";
 import { fieldSlots } from "../src/tailwind/field/field-variants";
 import { fieldsetSlots } from "../src/tailwind/fieldset/fieldset-variants";
 import { formSlots } from "../src/tailwind/form/form-variants";
@@ -160,6 +164,7 @@ const all = classNames(
     tooltipSlots,
     treeRailNavSlots,
     cardSlots,
+    emptyStateSlots,
     skeletonSlots,
     spinnerSlots,
   ].flatMap((slots) => Object.values(slots)),
@@ -184,6 +189,8 @@ const all = classNames(
     spinnerVariants({ size }),
     cardVariants({ size }),
     cardVariants({ size, variant: "well" }),
+    emptyStateVariants({ size }),
+    emptyStateVariants({ size, tone: "critical" }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),
     avatarVariants({ size }),

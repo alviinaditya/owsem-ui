@@ -236,6 +236,8 @@ export const id = {
       "Satu ikon berganti ke ikon lain di tempatnya: yang lama mengecil dan memudar saat yang baru tumbuh masuk.",
     table:
       "Kartu bersih untuk data tabel: baris judul yang tenang, garis tipis antarbaris, dan baris yang bertumpuk saat sempit.",
+    "status-dot":
+      "Titik bulat kecil untuk status, dengan gelombang untuk keadaan yang sedang berlangsung.",
   } satisfies Record<ComponentName, string>,
 };
 

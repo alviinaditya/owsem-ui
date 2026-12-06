@@ -38,6 +38,7 @@ import SelectPage from "./select";
 import SeparatorPage from "./separator";
 import SidebarPage from "./sidebar";
 import SliderPage from "./slider";
+import StatusDotPage from "./status-dot";
 import SwitchPage from "./switch";
 import TablePage from "./table";
 import TableOfContentsPage from "./table-of-contents";
@@ -103,4 +104,5 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   autocomplete: AutocompletePage,
   "icon-morph": IconMorphPage,
   "code-block": CodeBlockPage,
+  "status-dot": StatusDotPage,
 };

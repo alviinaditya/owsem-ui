@@ -30,6 +30,7 @@ export * from "./components/scroll-area";
 export * from "./components/select";
 export { Separator } from "./components/separator";
 export * from "./components/slider";
+export * from "./components/status-dot";
 export * from "./components/switch";
 export * from "./components/tabs";
 export * from "./components/toast";

@@ -231,5 +231,21 @@ export const en = {
       "One icon swaps for another in place: the old one shrinks and fades as the new one grows in.",
     table:
       "A clean card for tabular data: a quiet heading row, hairlines between rows, and rows that stack when it is narrow.",
+    badge: "A small pill label for a status or a category, in a tone.",
+    "status-dot": "A small round dot for a status, with a wave for a live state.",
+    skeleton: "A placeholder in the shape of content that is still loading, a gently pulsing tint.",
+    spinner: "A turning ring for work of unknown length, the same as a loading Button's.",
+    card: "A wrapper panel for related content, with a header, body, and footer.",
+    "empty-state": "A centered block for a place with nothing yet, no results, or a failed load.",
+    alert: "An inline message in the tint of its tone, with an icon, a title, and actions.",
+    breadcrumb: "Where this page sits in the site, as a trail of links.",
+    pagination: "The pages of a long list, with Previous and Next.",
+    "progress-steps": "The steps of a long-running job, each with its status.",
+    "tag-input":
+      "A field of free-text tags: Enter, a comma, or a paste turns text into chips you can remove from the keyboard.",
+    textarea: "Multi-line text that looks like Input and grows with its content.",
+    "password-input": "A password field with a show/hide toggle and a strength meter.",
+    "search-input":
+      "A search field with a search icon, a clear button, Escape to clear, and a shortcut hint.",
   },
 } satisfies Dictionary;

@@ -1,0 +1,184 @@
+---
+title: Tag Input
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin kode sumbernya ke project Anda, pakai item `tag-input`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Field } from "owsem-ui/base";
+import { TagInput } from "owsem-ui/owsem";
+
+export function Topik() {
+  return (
+    <Field.Root>
+      <Field.Label>Topik</Field.Label>
+      <TagInput
+        name="topik"
+        defaultValue={["desain"]}
+        placeholder="Tambah topik"
+        labels={{ remove: (tag) => `Hapus ${tag}` }}
+      />
+      <Field.Description>Tekan Enter atau koma untuk menambah.</Field.Description>
+    </Field.Root>
+  );
+}
+```
+
+Tag Input adalah kolom berisi tag teks bebas: chip dan satu input teks dalam satu kolom yang tampil
+seperti Input. Enter atau pemisah (bawaannya koma) mengubah teks menjadi tag, dan menempelkan
+`a, b c` langsung menambah `a` dan `b c`. Saat fokus meninggalkan kolom, teks yang masih ada di input
+juga menjadi tag, jadi klik Simpan tidak membuangnya (`addOnBlur={false}` membiarkannya tetap teks).
+
+Setiap tag melewati `normalize` dulu (bawaannya memangkas spasi di tepi dan merapatkan spasi ganda),
+lalu diperiksa: tag yang sudah ada (tanpa membedakan huruf besar-kecil) tidak ditambahkan dan chip
+kembarannya bergetar, kecuali dengan `allowDuplicates`; melewati `maxTags` ditolak; dan `validate`
+menolak tag dengan mengembalikan pesan (atau `false` untuk memakai `labels.invalid`). Tag yang ditolak
+tetap di input, kolomnya menjadi invalid dengan pesan di bawahnya, dan keduanya hilang begitu teksnya
+diubah.
+
+Dengan `name`, setiap tag dikirim sebagai input tersembunyi bernama itu, jadi
+`formData.getAll("topik")` membaca daftarnya. Taruh `name` di Tag Input, bukan di `Field.Root`, yang
+akan memberikannya ke input teks.
+
+Label bawaannya berbahasa Inggris; terjemahkan lewat `labels`. Untuk memilih dari opsi yang sudah
+diketahui, bukan mengetik bebas, pakai Combobox `multiple`.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Satu komponen. Kolomnya memuat chip dan input teks; pesan penolakan menyusul di bawahnya.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-tag-input` | Kolomnya, sebuah `role="grid"` satu kolom yang bernama dari `labels.list`: `data-size`, serta `data-invalid`, `data-disabled`, dan `data-readonly` untuk statusnya. `className` dan `style` sampai ke sini |
+| <Part name="Chip" /> | `span.ow-tag-input__chip` | Satu tag, sebuah `row` yang bernama dari tag itu. Satu-satunya `gridcell`-nya, `span.ow-tag-input__chip-cell`, memuat teksnya di `span.ow-tag-input__chip-label` dan tombol hapus. `data-starting-style` di frame pertamanya dan `data-entering` selama pilnya memudar masuk, `data-duplicate` selama ia bergetar sebagai kembaran |
+| <Part name="Remove" /> | `button.ow-tag-input__chip-remove` | Tombol ×, bernama dari `labels.remove`. Tidak ada saat `readOnly` |
+| <Part name="Input" /> | `input.ow-tag-input__input` | Di baris terakhir grid, `span.ow-tag-input__entry`, dan sel-nya, `span.ow-tag-input__entry-cell`. input dari Base UI: `ref`, `id`, `placeholder`, `aria-*`, dan props input lainnya sampai ke sini |
+| Status | `span.ow-tag-input__status` | `role="status"`, tersembunyi dari pandangan: mengumumkan setiap penambahan, penghapusan, dan penolakan |
+| Error | `p.ow-tag-input__error` | Setelah kolom selama ada tag yang ditolak; `aria-describedby` input menunjuk ke sini |
+
+## Referensi API [#api]
+
+### Props
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `value` | `string[]` | | Daftar tag, terkendali |
+| `defaultValue` | `string[]` | `[]` | Daftar tag awal, tak terkendali |
+| `onValueChange` | `(value: string[], details: { reason: "add" \| "remove"; tags: string[] }) => void` | | Setelah tag ditambah atau dihapus |
+| `delimiters` | `string[]` | `[","]` | Karakter tunggal yang menjadikan teks tag, selain Enter. Tempelan dipecah di karakter ini serta di baris baru dan tab |
+| `validate` | `(tag: string, tags: string[]) => string \| boolean \| null \| undefined` | | String menolak tag dengan pesan itu, `false` dengan `labels.invalid`; selain itu tag diterima |
+| `maxTags` | `number` | | Jumlah tag terbanyak; satu lagi ditolak dengan `labels.limit` |
+| `allowDuplicates` | `boolean` | `false` | Membolehkan tag yang sama masuk dua kali |
+| `normalize` | `(text: string) => string` | Memangkas dan merapatkan spasi | Mengubah teks menjadi tag; hasil kosong tidak menambah apa pun |
+| `addOnBlur` | `boolean` | `true` | Menjadikan teks tag saat fokus meninggalkan kolom |
+| `onReject` | `(rejection: { reason: "invalid" \| "limit"; tag: string; message: string }) => void` | | Saat sebuah tag ditolak |
+| `name` | `string` | | Mengirim setiap tag sebagai input tersembunyi bernama ini |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Tinggi 32, 40, atau 48px selama satu baris, seperti Input |
+| `disabled` | `boolean` | `false` | Meredupkannya; tidak bisa mengetik atau menghapus, dan tidak ada yang dikirim |
+| `readOnly` | `boolean` | `false` | Chip tanpa tombol hapus, dan tidak bisa mengetik |
+| `invalid` | `boolean` | `false` | Menampilkannya invalid; di dalam Field, Base UI yang mengaturnya dari Field |
+| `labels` | `TagInputLabels` | Bahasa Inggris | Kata yang ditampilkan dan diumumkan: `list` (nama grid, "Tags"), serta `remove`, `added`, `removed`, `duplicate`, `limit`, `invalid`, masing-masing berupa fungsi |
+
+`ref`, `id`, `placeholder`, `autoFocus`, props `aria-*`, `onKeyDown`, `onPaste`, `onBlur`, dan props
+input lainnya sampai ke input teks; `className` dan `style` dipasang di kolomnya.
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | Selalu, di root |
+| `data-invalid` | Di root, selama invalid: dari `invalid`, `aria-invalid`, Field, atau tag yang ditolak |
+| `data-disabled`, `data-readonly` | Di root, dengan `disabled` (atau Field yang nonaktif) atau `readOnly` |
+| `data-starting-style` | Di chip baru, pada frame pertamanya |
+| `data-entering` | Di chip baru selama pilnya memudar masuk; tanpa itu tidak ada transisi di chip |
+| `data-duplicate` | Di chip selama ia bergetar karena kembarannya diketik |
+| `data-slot` | Selalu: `tag-input`, `tag-input-chip`, `tag-input-chip-cell`, `tag-input-chip-label`, `tag-input-chip-remove`, `tag-input-entry`, `tag-input-entry-cell`, `tag-input-input`, `tag-input-status`, `tag-input-error` |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-tag-input`, `ow-tag-input--sm`, `--md`, `--lg` | Root, dan ukurannya |
+| `ow-tag-input__chip`, `ow-tag-input__chip-cell`, `ow-tag-input__chip-label` | Chip, sel-nya, dan teksnya |
+| `ow-tag-input__chip-remove` | Remove |
+| `ow-tag-input__entry`, `ow-tag-input__entry-cell`, `ow-tag-input__input` | Baris Input, sel-nya, dan Input |
+| `ow-tag-input__status`, `ow-tag-input__error` | Status, dan Error |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Enter, pemisah | Di input, menambahkan teksnya sebagai tag. Enter di input kosong mengirim formulir |
+| Backspace | Di input kosong, memilih chip terakhir; di chip, menghapusnya lalu memilih chip sebelumnya |
+| Delete | Di chip, menghapusnya lalu memilih chip berikutnya |
+| Panah Kiri, Panah Kanan | Dari awal input, masuk ke chip; berpindah antar-chip; lewat chip terakhir kembali ke input. Arahnya mengikuti arah baca |
+| Home, End | Di chip: ke chip pertama, atau kembali ke input |
+| Escape, atau mengetik | Di chip, kembali ke input |
+
+- Beri input nama lewat `Field.Label`, `aria-label`, atau `aria-labelledby`; placeholder bukan nama.
+  Di dalam Field, label dan deskripsinya sampai ke input lewat Base UI.
+- Setiap penambahan, penghapusan, kembaran, dan penolakan diumumkan dengan sopan oleh region status,
+  memakai kata-kata dari `labels`. Pesan penolakan juga ditautkan ke input lewat `aria-describedby`.
+- Kolomnya adalah grid satu kolom yang bernama dari `labels.list`: satu baris per chip, bernama
+  dari tag-nya, lalu baris input. Tombol hapus chip ada di sel barisnya, jadi pembaca layar di layar
+  sentuh, yang tidak punya tombol Delete, tetap bisa menjangkaunya dengan menggeser.
+- Chip menerima fokus dari keyboard (Tab melewatinya, juga tombol hapusnya), jadi pembaca layar
+  membacakan tag yang sedang dipilih dan letaknya di grid. Setiap tombol hapus bernama `Remove <tag>`, atau terjemahan
+  Anda.
+- Invalid ditandai dengan warna, pesan, dan getaran, bukan warna saja. Dengan
+  `prefers-reduced-motion`, getarannya menjadi kedipan; chip baru tetap memudar masuk karena tidak ada yang bergerak. Dalam forced
+  colors, kolomnya menggambar tepinya, invalid menebalkannya, dan chip terpilih tetap punya cincin
+  Highlight.
+
+## Tema [#theming]
+
+Tag Input membaca token tema berikut. Atur di kolomnya, atau di elemen mana pun di sekitarnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Warna isian kolom (6%, 9% saat hover) dan teksnya |
+| `--ow-muted` | Placeholder dan tanda × penghapus |
+| `--ow-critical` | Warna invalid dan pesannya |
+| `--ow-focus` | Cincin saat kolom punya fokus keyboard |
+| `--ow-radius` | Sudut kolom; chip memakainya dikurangi inset 4px |
+| `--ow-raised-bg`, `--ow-surface-shadow` | Chip |
+| `--ow-accent` | Warna chip terpilih dan chip kembaran |
+| `--ow-hover`, `--ow-pressed-bg` | Tombol hapus saat disorot pointer dan saat ditekan |
+| `--ow-edge` | Tepi saat `prefers-contrast: more` |
+| `--ow-ease-out`, `--ow-motion-scale` | Pudarnya chip dan getarannya |
+
+<ForMode mode="isolated">
+
+Dalam mode isolated nilainya ada di root setiap komponen, jadi atur milik Anda langsung di kolomnya.
+
+</ForMode>
+
+## Gerak [#motion]
+
+Teks chip baru langsung tampil di tempat ia diketik, jadi tidak berkedip saat berpindah dari input ke
+chip; isian, bayangan, dan tombol hapusnya memudar masuk di sekelilingnya dalam 150ms, memakai
+`--ow-ease-out`. Chip sesudahnya dan input langsung memberinya tempat. Chip yang dihapus langsung hilang, tanpa pudar: menghapus sering
+dilakukan berulang kali dari keyboard, jadi input dan kursornya merapat di frame yang sama. Tag
+kembar menggetarkan chip yang sudah ada dengan getaran Input, dalam warna aksen. Tag yang ditolak
+menggetarkan seluruh kolom sekali, dan lagi di setiap penolakan berikutnya. Dengan
+`prefers-reduced-motion`, getarannya menjadi kedipan; pudar chip baru tetap ada karena tidak ada yang
+bergerak. Tidak ada yang
+berjalan selama kolom diam.

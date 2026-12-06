@@ -2,10 +2,14 @@ import type { ComponentType } from "react";
 import type { ExamplePageProps } from "@/components/component-page/component-page";
 import type { ComponentName } from "@/lib/catalog";
 import AccordionPage from "./accordion";
+import AlertPage from "./alert";
 import AlertDialogPage from "./alert-dialog";
 import AutocompletePage from "./autocomplete";
 import AvatarPage from "./avatar";
+import BadgePage from "./badge";
+import BreadcrumbPage from "./breadcrumb";
 import ButtonPage from "./button";
+import CardPage from "./card";
 import CheckboxPage from "./checkbox";
 import CheckboxGroupPage from "./checkbox-group";
 import CodeBlockPage from "./code-block";
@@ -17,6 +21,7 @@ import ContextMenuPage from "./context-menu";
 import CopyButtonPage from "./copy-button";
 import DialogPage from "./dialog";
 import DrawerPage from "./drawer";
+import EmptyStatePage from "./empty-state";
 import FieldPage from "./field";
 import FieldsetPage from "./fieldset";
 import FormPage from "./form";
@@ -29,19 +34,28 @@ import MeterPage from "./meter";
 import NavigationMenuPage from "./navigation-menu";
 import NumberFieldPage from "./number-field";
 import OTPFieldPage from "./otp-field";
+import PaginationPage from "./pagination";
+import PasswordInputPage from "./password-input";
 import PopoverPage from "./popover";
 import PreviewCardPage from "./preview-card";
 import ProgressPage from "./progress";
+import ProgressStepsPage from "./progress-steps";
 import RadioGroupPage from "./radio-group";
 import ScrollAreaPage from "./scroll-area";
+import SearchInputPage from "./search-input";
 import SelectPage from "./select";
 import SeparatorPage from "./separator";
 import SidebarPage from "./sidebar";
+import SkeletonPage from "./skeleton";
 import SliderPage from "./slider";
+import SpinnerPage from "./spinner";
+import StatusDotPage from "./status-dot";
 import SwitchPage from "./switch";
 import TablePage from "./table";
 import TableOfContentsPage from "./table-of-contents";
 import TabsPage from "./tabs";
+import TagInputPage from "./tag-input";
+import TextareaPage from "./textarea";
 import ToastPage from "./toast";
 import TogglePage from "./toggle";
 import ToggleGroupPage from "./toggle-group";
@@ -103,4 +117,18 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   autocomplete: AutocompletePage,
   "icon-morph": IconMorphPage,
   "code-block": CodeBlockPage,
+  badge: BadgePage,
+  "status-dot": StatusDotPage,
+  skeleton: SkeletonPage,
+  spinner: SpinnerPage,
+  card: CardPage,
+  "empty-state": EmptyStatePage,
+  alert: AlertPage,
+  breadcrumb: BreadcrumbPage,
+  pagination: PaginationPage,
+  "progress-steps": ProgressStepsPage,
+  "tag-input": TagInputPage,
+  textarea: TextareaPage,
+  "password-input": PasswordInputPage,
+  "search-input": SearchInputPage,
 };

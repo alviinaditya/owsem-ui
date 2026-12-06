@@ -1,0 +1,21 @@
+@import "../input/input.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * A textarea is an Input: the same tint, hover step, focus ring, invalid tint and shake, and
+ * sizes, from input.css. This adds the rows. It grows with its text where the browser can size a
+ * field to its content, between a floor of --_min-rows lines and a ceiling of --_max-rows, then
+ * scrolls; elsewhere `rows` sets the height. The person can still drag it taller or shorter.
+ * Two classes, so it wins over input.css's textarea rule wherever a bundle puts that file.
+ */
+@layer owsem.components {
+  .ow-input.ow-textarea {
+    --_min-rows: 3;
+    /* Without --_max-rows the calc is invalid, so the height has no ceiling. */
+    min-block-size: calc(2 * var(--_py) + var(--_min-rows) * 1lh);
+    max-block-size: calc(2 * var(--_py) + var(--_max-rows) * 1lh);
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement (NF-1) */
+    field-sizing: content;
+  }
+}

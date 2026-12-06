@@ -534,18 +534,6 @@ body {
   line-height: 1.5;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding-inline: 8px;
-  border-radius: 999px;
-  background-color: var(--docs-well);
-  color: var(--docs-muted);
-  font-size: var(--docs-text-micro);
-  line-height: 1.4;
-  min-block-size: 22px;
-}
-
 /* Index */
 
 /* The family filter and the view: Toggle Groups, each named before its track. */
@@ -3388,12 +3376,6 @@ body {
   margin-block-end: 0;
 }
 
-.changelog .badge[data-bump="major"] {
-  border-color: transparent;
-  background-color: var(--docs-accent);
-  color: var(--docs-on-accent);
-}
-
 /*
  * The preview-first component page (components/component-page): one large preview card beside
  * the sidebar, its toolbar at the top right, the examples' picker at the bottom, and the Docs in a
@@ -4774,4 +4756,306 @@ body {
   block-size: auto;
   margin-block-end: 8px;
   border-radius: calc(var(--ow-radius) - 6px);
+}
+
+/* Badge's demos: a wrapping row of badges, and a list of rows with the status at the end. */
+.demo-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.demo-badge-list {
+  display: grid;
+  gap: 4px;
+  inline-size: min(340px, calc(100cqw - 64px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-badge-list > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  font-size: 0.875rem;
+}
+
+.demo-badge-list > li > .ow-badge:last-child {
+  margin-inline-start: auto;
+}
+
+/* Status Dot's demos: a dot with its label, in a row or a column, and a list of named dots. */
+.demo-status-dot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.demo-status-dot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.demo-status-dot-col {
+  display: grid;
+  gap: 12px;
+}
+
+.demo-status-dot-list {
+  display: grid;
+  gap: 4px;
+  inline-size: min(240px, calc(100cqw - 64px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.demo-status-dot-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 32px;
+}
+
+/* Skeleton's demos: shapes in a row, stacks of text, a card, and a profile that loads. */
+.demo-skeleton-shapes {
+  /* Three across; a narrow stage wraps them, still centered. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  inline-size: min(440px, calc(100cqw - 32px));
+  gap: 16px;
+}
+
+.demo-skeleton-shape {
+  display: grid;
+  inline-size: 136px;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+/* The same box for every shape, so each sits centered at the same height over its name. */
+.demo-skeleton-specimen {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 72px;
+}
+
+.demo-skeleton-shape > figcaption {
+  font-family: var(--ow-font-mono);
+  font-size: 12px;
+  color: var(--ow-muted);
+}
+
+.demo-skeleton-text {
+  display: grid;
+  gap: 12px;
+  inline-size: min(340px, calc(100cqw - 64px));
+}
+
+.demo-skeleton-card {
+  display: grid;
+  gap: 12px;
+  inline-size: min(320px, calc(100cqw - 64px));
+  padding: 16px;
+  border-radius: var(--ow-radius);
+  background: var(--ow-panel);
+  box-shadow: var(--ow-surface-shadow);
+}
+
+.demo-skeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.demo-skeleton-grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.demo-skeleton-muted {
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}
+
+/* Spinner's demos: sizes beside loading Buttons, a status text, and an area that loads. */
+.demo-spinner-sizes {
+  display: grid;
+  gap: 12px;
+}
+
+.demo-spinner-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.demo-spinner-stack {
+  display: grid;
+  gap: 12px;
+  inline-size: min(320px, calc(100cqw - 64px));
+}
+
+.demo-spinner-area {
+  position: relative;
+  padding: 16px;
+  border-radius: var(--ow-radius);
+  background: var(--ow-panel);
+  box-shadow: var(--ow-surface-shadow);
+}
+
+.demo-spinner-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 1.25em;
+  transition: opacity 150ms var(--ow-ease-out);
+}
+
+.demo-spinner-list[data-busy] {
+  opacity: 0.4;
+}
+
+.demo-spinner-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-spinner-list {
+    transition: none;
+  }
+}
+
+/* Card's demos: one card at a comfortable width, a grid of them, and a plain list inside one. */
+.demo-card-panel {
+  inline-size: min(100%, 380px);
+}
+
+.demo-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  inline-size: min(100%, 560px);
+}
+
+.demo-card-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-card-list > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.demo-card-time {
+  flex: none;
+  color: var(--ow-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Empty State's demos: one block at a comfortable width, and a column of them. */
+.demo-empty-state {
+  inline-size: min(100%, 440px);
+}
+
+.demo-empty-state-stack {
+  display: grid;
+  gap: 16px;
+  inline-size: min(100%, 440px);
+}
+
+.component-preview-card {
+  inline-size: 180px;
+}
+
+/* Alert's demos: a column of alerts, as wide as a page's content column. */
+.demo-alert {
+  display: grid;
+  gap: 12px;
+  inline-size: min(100%, 440px);
+}
+
+.demo-alert-note {
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: var(--docs-text-small);
+}
+
+/* Alert's index preview: one line, centered. */
+.component-preview-inline-alert {
+  inline-size: 220px;
+}
+
+/* Progress Steps' demos: a list as wide as a dialog's, and the Live demo's buttons under it. */
+.demo-progress-steps {
+  display: grid;
+  gap: 16px;
+  inline-size: min(100%, 360px);
+}
+
+.demo-progress-steps-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Tag Input's demos. */
+.demo-tag-input {
+  inline-size: min(360px, calc(100cqw - 64px));
+}
+
+.component-preview-tags {
+  inline-size: min(240px, 100%);
+}
+
+/* Pagination's demos: the range, the rows per page, and the pages in one row, as a table's footer. */
+.demo-pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  /* Room for the range, the rows per page, and nine pages on one line; narrower, it wraps. */
+  inline-size: min(100%, 44rem);
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}
+
+.demo-pagination-bar > .ow-pagination {
+  margin-inline-start: auto;
+}
+
+.demo-pagination-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-pagination-rows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-pagination-size {
+  inline-size: 4.5rem;
 }

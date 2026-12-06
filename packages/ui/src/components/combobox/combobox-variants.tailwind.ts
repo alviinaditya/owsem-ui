@@ -90,7 +90,7 @@ const inputInGroup = [
   "py-0 px-[calc(var(--px)_-_var(--_inset))] border-0 bg-transparent text-inherit",
   "font-[family-name:inherit] font-[weight:inherit] text-ellipsis outline-none",
   "placeholder:text-(color:--_muted) placeholder:opacity-100",
-  "ow-input-disabled:cursor-not-allowed",
+  "ow-input-disabled:cursor-not-allowed ow-input-disabled:caret-transparent",
   "in-data-[slot$=chips]:flex-[1_1_5em] in-data-[slot$=chips]:min-w-[5em]",
 ];
 

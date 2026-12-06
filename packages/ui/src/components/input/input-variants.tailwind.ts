@@ -56,6 +56,8 @@ const root = [
   "motion-reduce:ow-input-invalid:data-armed:not-data-[shake=off]:animate-[ow-input-blink_160ms_var(--ow-ease-out)]",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--ow-focus)",
   "ow-input-disabled:cursor-not-allowed ow-input-disabled:opacity-50",
+  // Chrome's caret browsing still draws a caret in a disabled input it is clicked into.
+  "ow-input-disabled:caret-transparent",
   // More contrast asked for: the edge comes back at 3:1.
   "contrast-more:shadow-[inset_0_0_0_1px_var(--ow-edge)]",
   // The transparent outline is the edge; invalid thickens it, since its color is gone.

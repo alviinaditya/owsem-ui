@@ -1,0 +1,227 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Progress Steps (Owsem). The steps of a long-running job, top to bottom. Each step is a row: a
+ * 20px marker on the first line, the label beside it, a muted description under the label, and an
+ * optional status word at the end. A hairline in --ow-line joins each marker to the next; it is a
+ * border, so it stays in forced colors (DP-8).
+ *
+ * Side by side (data-orientation="horizontal"), the steps share the width equally. Each is a
+ * column: the marker centered on the first line, the hairline to the next marker beside it, and
+ * the label, description, and status word centered under it, wrapping within the step.
+ *
+ * A marker holds every glyph, stacked, each a flat tint of its status with its mark: only the
+ * step's own shows. A change of status cross-fades the old glyph out and the new one in, from
+ * 0.95. The active glyph's arc turns while it shows; that is the only motion at rest, and reduced
+ * motion stops it.
+ */
+@layer owsem.components {
+  .ow-progress-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ow-fg);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .ow-progress-steps__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: start;
+    margin: 0;
+    padding: 0;
+    padding-block-end: 16px;
+  }
+
+  .ow-progress-steps__item:last-child {
+    padding-block-end: 0;
+  }
+
+  /* From 4px under this marker to 4px over the next one. */
+  .ow-progress-steps__item::before {
+    content: "";
+    position: absolute;
+    inset-block: 24px 4px;
+    inset-inline-start: 9.5px;
+    inline-size: 0;
+    border: 0 solid var(--ow-line);
+    border-inline-start-width: 1px;
+  }
+
+  .ow-progress-steps__item:last-child::before {
+    display: none;
+  }
+
+  /* Waiting or left out reads muted; a failure reads in the critical tone. */
+  .ow-progress-steps__item:where([data-status="pending"], [data-status="skipped"]) {
+    color: var(--ow-muted);
+  }
+
+  .ow-progress-steps__item:where([data-status="failed"]) {
+    color: var(--ow-critical);
+  }
+
+  .ow-progress-steps__marker {
+    display: grid;
+    grid-area: 1 / 1;
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  .ow-progress-steps__marker-glyph {
+    --_tint: color-mix(in oklab, var(--ow-fg) 8%, transparent);
+    --_ink: var(--ow-muted);
+    display: grid;
+    grid-area: 1 / 1;
+    place-items: center;
+    border-radius: 50%;
+    /* Invisible until forced colors draw it as the edge. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_tint);
+    color: var(--_ink);
+    opacity: 0;
+    transform: scale(0.95);
+    will-change: transform;
+    transition:
+      opacity 200ms var(--ow-ease-out),
+      transform 200ms var(--ow-ease-out);
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    print-color-adjust: exact;
+  }
+
+  .ow-progress-steps__marker-glyph:where([data-visible]) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .ow-progress-steps__marker-glyph > :where(svg) {
+    display: block;
+    inline-size: 12px;
+    block-size: 12px;
+  }
+
+  .ow-progress-steps__marker-glyph:where([data-glyph="active"]) {
+    --_tint: color-mix(in oklab, var(--ow-accent) 14%, transparent);
+    --_ink: var(--ow-accent);
+  }
+
+  .ow-progress-steps__marker-glyph:where([data-glyph="done"]) {
+    --_tint: color-mix(in oklab, var(--ow-good) 14%, transparent);
+    --_ink: var(--ow-good);
+  }
+
+  .ow-progress-steps__marker-glyph:where([data-glyph="failed"]) {
+    --_tint: color-mix(in oklab, var(--ow-critical) 14%, transparent);
+    --_ink: var(--ow-critical);
+  }
+
+  .ow-progress-steps__marker-glyph:where([data-glyph="skipped"]) {
+    --_tint: color-mix(in oklab, var(--ow-fg) 5%, transparent);
+  }
+
+  /* The only motion at rest: the active arc turns. */
+  .ow-progress-steps__marker-glyph:where([data-visible][data-glyph="active"]) > svg {
+    animation: ow-progress-steps-spin 0.8s linear infinite;
+  }
+
+  @keyframes ow-progress-steps-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  .ow-progress-steps__label {
+    grid-column: 2;
+    min-inline-size: 0;
+    font-weight: 500;
+  }
+
+  /* Read after the label, never seen. */
+  .ow-progress-steps__label-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+
+  .ow-progress-steps__description {
+    grid-column: 2;
+    min-inline-size: 0;
+    color: var(--ow-muted);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  .ow-progress-steps__status {
+    grid-area: 1 / 3;
+    white-space: nowrap;
+  }
+
+  /* Side by side: equal columns, 4px of air between neighbors' words. */
+  .ow-progress-steps:where([data-orientation="horizontal"]) {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .ow-progress-steps__item:where([data-orientation="horizontal"]) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    min-inline-size: 0;
+    padding-block: 0;
+    padding-inline: 4px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* At the markers' middle, from 4px after this marker to 4px before the next one, a step on. */
+  .ow-progress-steps__item:where([data-orientation="horizontal"])::before {
+    inset-block: 9.5px auto;
+    inset-inline: calc(50% + 14px) calc(14px - 50%);
+    inline-size: auto;
+    block-size: 0;
+    border-inline-start-width: 0;
+    border-block-start-width: 1px;
+  }
+
+  .ow-progress-steps__item:where([data-orientation="horizontal"]) > .ow-progress-steps__marker {
+    margin-block-end: 6px;
+  }
+
+  /* The status word is the last line, at the description's size. */
+  .ow-progress-steps__item:where([data-orientation="horizontal"]) > .ow-progress-steps__status {
+    order: 1;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    white-space: normal;
+  }
+
+  /* No travel, no turn: the glyphs cross-fade in place, and the arc stands still. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-progress-steps__marker-glyph {
+      transform: none;
+    }
+
+    .ow-progress-steps__marker-glyph:where([data-visible][data-glyph="active"]) > svg {
+      animation: none;
+    }
+  }
+
+  /* The tints are gone: the marker keeps its outline as the edge, and its mark the text color. */
+  @media (forced-colors: active) {
+    .ow-progress-steps__marker-glyph {
+      color: CanvasText;
+    }
+  }
+}

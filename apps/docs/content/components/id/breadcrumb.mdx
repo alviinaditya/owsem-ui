@@ -1,0 +1,176 @@
+---
+title: Breadcrumb
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `breadcrumb`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Breadcrumb } from "owsem-ui/base";
+
+export function PageTrail() {
+  return (
+    <Breadcrumb.Root aria-label="Jejak halaman">
+      <Breadcrumb.List>
+        <Breadcrumb.Item>
+          <Breadcrumb.Link href="/">Beranda</Breadcrumb.Link>
+        </Breadcrumb.Item>
+        <Breadcrumb.Separator />
+        <Breadcrumb.Item>
+          <Breadcrumb.Link href="/docs">Dokumentasi</Breadcrumb.Link>
+        </Breadcrumb.Item>
+        <Breadcrumb.Separator />
+        <Breadcrumb.Item>
+          <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+        </Breadcrumb.Item>
+      </Breadcrumb.List>
+    </Breadcrumb.Root>
+  );
+}
+```
+
+Breadcrumb menunjukkan letak halaman ini di situs: tautan redup dari atas ke bawah, chevron di
+antaranya, dan halaman ini dalam warna teks. Pakai di atas judul halaman detail, saat halaman punya
+induk yang jelas. Breadcrumb hanya menampilkan jejak; menyusunnya dari rute, atau melipatnya di layar
+sempit, adalah tugas aplikasi Anda.
+
+### Tautan router
+
+`Breadcrumb.Link` merender `a`. Untuk tautan router Anda, berikan lewat `render`, dan tautan itu
+mendapat kelas, slot, dan prop lainnya:
+
+```tsx
+import Link from "next/link";
+
+<Breadcrumb.Link render={<Link href="/docs" />}>Dokumentasi</Breadcrumb.Link>
+```
+
+### Crumb yang dilipat
+
+Bila jejaknya terlalu panjang, lipat crumb di tengah ke dalam `Breadcrumb.Ellipsis` dan jadikan ia
+pemicu [Menu](/id/menu) dengan `render={<Menu.Trigger />}`. Ia lalu menjadi tombol 24px yang bisa
+difokus, diberi tint saat disorot dan selama menunya terbuka. Beri ia `aria-label`, karena isinya
+hanya titik tiga.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tujuh bagian, semuanya elemen HTML biasa yang menerima `render` dan `ref`.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `nav.ow-breadcrumb` | Landmark bernama “Breadcrumb” |
+| <Part name="List" /> | `ol.ow-breadcrumb__list` | Satu baris yang membungkus bila ruangnya habis |
+| Item | `li.ow-breadcrumb__item` | Satu crumb: memuat Link, Page, atau Ellipsis |
+| <Part name="Link" /> | `a.ow-breadcrumb__link` | Halaman di atas; terpotong dengan elipsis di 12rem |
+| <Part name="Separator" /> | `li.ow-breadcrumb__separator` | `role="presentation"` dan `aria-hidden`; chevron, atau isi Anda |
+| <Part name="Ellipsis" /> | `span.ow-breadcrumb__ellipsis` | Titik tiga; `button` bila menjadi pemicu Menu |
+| <Part name="Page" /> | `span.ow-breadcrumb__page` | Halaman ini, dengan `aria-current="page"` |
+
+## Referensi API [#api]
+
+Breadcrumb milik OwsemUI sendiri, tanpa bagian Base UI. Setiap bagian menerima `className`, `style`,
+`render`, dan `ref`; prop lain diteruskan ke elemennya.
+
+### Breadcrumb.Root
+
+Merender `nav` dengan `aria-label="Breadcrumb"`. Berikan `aria-label` Anda sendiri dalam bahasa
+halaman.
+
+### Breadcrumb.Link
+
+Merender `a`. Berikan tautan router lewat `render`.
+
+### Breadcrumb.Page
+
+Merender `span` dengan `aria-current="page"`. Ia bukan tautan: halaman ini tidak menuju ke mana pun.
+
+### Breadcrumb.Separator
+
+Merender `li` dengan `role="presentation"` dan `aria-hidden`. Tanpa `children`, isinya chevron
+(Lucide `chevron-right`) yang berbalik arah pada tulisan kanan-ke-kiri; `children` menggantinya,
+misalnya `/`.
+
+### Breadcrumb.Ellipsis
+
+Merender `span` berisi titik tiga (Lucide `ellipsis`). Dengan `render={<Menu.Trigger />}` atau
+`render={<button type="button" />}`, ia menjadi tombol: beri `aria-label`.
+
+#### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-popup-open` | Dari Base UI, saat ia memicu Menu yang sedang terbuka |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-breadcrumb` | Root |
+| `ow-breadcrumb__list` | List |
+| `ow-breadcrumb__item` | Item |
+| `ow-breadcrumb__link` | Link |
+| `ow-breadcrumb__page` | Page |
+| `ow-breadcrumb__separator` | Separator |
+| `ow-breadcrumb__ellipsis` | Ellipsis |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab | Ke tautan berikutnya, lalu ke Ellipsis bila ia tombol |
+| Enter | Membuka tautan; pada Ellipsis, membuka menunya |
+
+- Root adalah landmark `nav`. Namai dalam bahasa halaman Anda dengan `aria-label`, agar pembaca layar
+  tidak membacakan “Breadcrumb” di halaman berbahasa Indonesia.
+- Daftar berurut memberi tahu jumlah crumb dan posisinya. Separator disembunyikan, jadi chevron tidak
+  dibacakan.
+- Halaman ini punya `aria-current="page"` dan tidak bisa difokus.
+- Label yang terpotong tetap dibacakan utuh. Bila label sering terpotong, tambahkan `title` agar
+  teks lengkapnya muncul saat disorot.
+- Ellipsis yang menjadi tombol butuh `aria-label`; ia setinggi 24px, ukuran target minimum WCAG 2.5.8.
+- Fokus keyboard menggambar cincin 2px. Pada forced colors, sistem mewarnai tautan dan cincinnya
+  memakai `Highlight`.
+
+## Tema [#theming]
+
+Breadcrumb membaca token tema ini. Setel salah satunya pada Root, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-muted` | Tautan dan titik tiga; chevron memakai 70% darinya |
+| `--ow-fg` | Halaman ini, dan tautan atau tombol titik tiga yang disorot |
+| `--ow-hover` | Tint tombol titik tiga saat disorot dan saat menunya terbuka |
+| `--ow-focus` | Cincin fokus |
+| `--ow-radius` | Sudut cincin fokus tautan (seperempatnya) dan tombol titik tiga (setengahnya) |
+| `--ow-ease-out` | Pergantian warna |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap Breadcrumb, jadi setel pada Breadcrumb-nya sendiri.
+
+</ForMode>
+
+Teksnya 0,875rem. Ubah lebar maksimum label dengan `max-inline-size` pada Link atau Page.
+
+## Gerak [#motion]
+
+Warna tautan dan tint tombol titik tiga berganti dalam 150 ms dengan `--ow-ease-out`. Tidak ada yang
+bergerak, dan tidak ada yang berjalan saat diam. Dengan `prefers-reduced-motion`, warnanya berganti
+seketika.

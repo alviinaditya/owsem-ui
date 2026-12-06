@@ -72,6 +72,16 @@ export const catalog = [
   { name: "avatar", title: "Avatar", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "progress", title: "Progress", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "meter", title: "Meter", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "badge", title: "Badge", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "status-dot", title: "Status Dot", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "skeleton", title: "Skeleton", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "spinner", title: "Spinner", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "card", title: "Card", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "empty-state", title: "Empty State", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "alert", title: "Alert", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "breadcrumb", title: "Breadcrumb", family: "base", category: "navigation", phase: 3, status: "prototype" },
+  { name: "pagination", title: "Pagination", family: "base", category: "navigation", phase: 3, expressions: ["tactile"], status: "prototype" },
+  { name: "textarea", title: "Textarea", family: "base", category: "form", phase: 3, status: "prototype" },
   { name: "sidebar", title: "Sidebar", family: "owsem", category: "navigation", status: "prototype" },
   { name: "tree-rail-nav", title: "Tree Rail Nav", family: "owsem", category: "navigation", expressions: ["kinetic"], status: "prototype" },
   { name: "lumen-rail-nav", title: "Lumen Rail Nav", family: "owsem", category: "navigation", expressions: ["lumen", "kinetic"], status: "planned" },
@@ -84,6 +94,8 @@ export const catalog = [
   { name: "copy-button", title: "Copy Button", family: "owsem", category: "action", expressions: ["kinetic"], status: "prototype" },
   { name: "code-block", title: "Code Block", family: "owsem", category: "display", expressions: ["kinetic"], status: "prototype" },
   { name: "table", title: "Table", family: "owsem", category: "display", status: "prototype" },
+  { name: "progress-steps", title: "Progress Steps", family: "owsem", category: "display", expressions: ["kinetic"], status: "prototype" },
+  { name: "tag-input", title: "Tag Input", family: "owsem", category: "form", expressions: ["kinetic"], status: "prototype" },
 ] as const satisfies readonly CatalogEntry[];
 
 export type ComponentName = (typeof catalog)[number]["name"];

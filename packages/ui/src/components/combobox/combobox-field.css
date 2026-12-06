@@ -110,6 +110,8 @@
 
   .ow-combobox__input:where([data-disabled], :disabled) {
     cursor: not-allowed;
+    /* Chrome's caret browsing still draws a caret in a disabled input it is clicked into. */
+    caret-color: transparent;
   }
 
   .ow-combobox__trigger,

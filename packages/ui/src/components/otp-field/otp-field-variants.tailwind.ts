@@ -58,6 +58,8 @@ const input = [
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--ow-focus)",
   "data-disabled:cursor-not-allowed data-disabled:opacity-50",
   "disabled:cursor-not-allowed disabled:opacity-50",
+  // Chrome's caret browsing still draws a caret in a disabled input it is clicked into.
+  "data-disabled:caret-transparent disabled:caret-transparent",
   // More contrast asked for: the edge comes back at 3:1.
   "contrast-more:shadow-[inset_0_0_0_1px_var(--ow-edge)]",
   // The transparent outline is the edge; invalid thickens it, since its color is gone.

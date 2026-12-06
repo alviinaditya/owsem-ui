@@ -1,0 +1,101 @@
+@import "../button/button.css";
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Pagination: a row of pages, Previous, and Next, each Button's ghost of the root's size
+ * (32, 40, or 48px tall, FR-9 to FR-11), so they press and focus as Buttons do. The page numbers
+ * are at least square. Glide lights the one under the pointer, in place of Button's own hover
+ * tint; the current page is the accent-tint key of Toggle Group's selected item, with accent
+ * text, and is not lit, pressed, or tinted, since it goes nowhere.
+ */
+@layer owsem.components {
+  .ow-pagination {
+    /* A page's height, which the ellipsis takes as its box. */
+    --_cell: 40px;
+    /* Glide's container: the highlight stays inside it, behind the pages. */
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    font-size: 0.875rem;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ow-pagination--sm {
+    --_cell: 32px;
+    font-size: 0.8125rem;
+  }
+
+  .ow-pagination--lg {
+    --_cell: 48px;
+    font-size: 1rem;
+  }
+
+  .ow-pagination__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ow-pagination__item {
+    display: flex;
+  }
+
+  /* A page number is at least as wide as it is tall. */
+  .ow-pagination__link {
+    min-inline-size: calc(2 * var(--_py) + 1lh);
+  }
+
+  /* Glide lights the item under the pointer, so Button's own hover tint stays off. */
+  .ow-pagination :is(.ow-pagination__link, .ow-pagination__previous, .ow-pagination__next) {
+    --_hover: transparent;
+  }
+
+  /* The current page: Toggle Group's accent key, which a press does not move or darken. */
+  .ow-pagination__link[aria-current="page"] {
+    /* The accent over the page, opaque, as Toggle Group's thumb. */
+    --_bg: color-mix(in oklab, var(--ow-accent) 14%, var(--ow-raised-bg));
+    /* The accent text leans toward the text color, to read on its own tint in both themes. */
+    --_fg: color-mix(in oklab, var(--ow-accent) 70%, var(--ow-fg));
+    --_bg-pressed: var(--_bg);
+    --_press: 1;
+    cursor: default;
+  }
+
+  /* Three dots in a page's box, in the muted text color. */
+  .ow-pagination__ellipsis {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--_cell);
+    block-size: var(--_cell);
+    color: var(--ow-muted);
+  }
+
+  .ow-pagination__ellipsis > svg {
+    display: block;
+    inline-size: calc(1em + 2px);
+    block-size: calc(1em + 2px);
+  }
+
+  /* The chevrons point the way through the pages, so they turn around in right-to-left writing. */
+  :is(.ow-pagination__previous, .ow-pagination__next) svg:dir(rtl) {
+    scale: -1 1;
+  }
+
+  /* DP-8: the current page is filled with the system highlight. */
+  @media (forced-colors: active) {
+    .ow-pagination__link[aria-current="page"] {
+      --_bg: Highlight;
+      --_fg: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+}

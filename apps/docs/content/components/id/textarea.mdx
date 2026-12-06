@@ -1,0 +1,124 @@
+---
+title: Textarea
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `textarea`
+dari registry, yang ikut memasang Input.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Textarea } from "owsem-ui/base";
+
+export function NoteField() {
+  return <Textarea aria-label="Catatan" placeholder="Tulis apa yang perlu tim Anda tahu…" />;
+}
+```
+
+Textarea adalah kolom teks untuk beberapa baris. Sebenarnya ia [Input](/id/input) yang merender
+`<textarea>`, jadi tint, langkah hover, cincin fokus, warna dan getaran invalid, serta ukurannya sama
+persis dengan Input. Saat kosong tingginya tiga baris, lalu ia memanjang mengikuti teks sampai
+`maxRows` baris bila Anda menyetelnya, setelah itu isinya bergulir. Pengguna tetap bisa menarik
+pegangannya agar lebih tinggi. Ia butuh nama: `Field.Label`, `<label>`, atau `aria-label`. Di dalam
+[Field](/id/field) ia menjadi kontrol Field, jadi Base UI yang memberinya nama, deskripsi, serta state
+invalid dan disabled.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Satu elemen: `<textarea>` native, dengan kelas Input dan kelasnya sendiri.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `textarea.ow-input.ow-textarea` | Input Base UI yang merender textarea; `data-size`, plus state field Base UI (`data-invalid`, `data-disabled`, `data-filled`, …) |
+
+## Referensi API [#api]
+
+<BaseUiReference />
+
+### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Huruf dan padding Input: teks 13, 14, atau 16px |
+| `minRows` | `number` | `3` | Jumlah baris paling sedikit, sekaligus tingginya saat kosong |
+| `maxRows` | `number` | | Batas baris sebelum isinya bergulir; tanpa batas bila tidak diisi |
+| `rows` | `number` | `minRows` | `rows` native, tingginya di browser yang belum bisa menyesuaikan kolom dengan isinya |
+| `cols`, `wrap` | | | Atribut native |
+| `value`, `defaultValue`, `onValueChange` | | | Sama seperti Input: dikendalikan atau tidak |
+
+`ref`, `className`, `style`, dan prop lainnya diteruskan ke textarea. `textareaVariants({ size })`
+mengembalikan kelasnya, untuk menata `<textarea>` biasa dari Server Component.
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | Selalu |
+| `data-invalid`, `data-valid`, `data-disabled`, `data-filled`, `data-focused`, `data-dirty`, `data-touched` | State field dari Base UI, sama seperti Input |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-textarea` | Root, berdampingan dengan kelas Input |
+| `ow-input`, `ow-input--sm`, `ow-input--md`, `ow-input--lg` | Root: kolom Input, menurut `size` |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab | Memindahkan fokus ke kolom |
+| Enter | Membuat baris baru; tidak pernah mengirim form |
+| Lainnya | Penyuntingan teks bawaan browser |
+
+- Ia `<textarea>` native, jadi spellcheck, autofill, dan dikte bekerja seperti biasa.
+- Invalid ditandai tint, pesan, dan gerak, bukan warna saja. Pasangkan `aria-invalid` dengan teks,
+  seperti yang dilakukan error pada Field.
+- Dengan `prefers-contrast: more` kolom mendapat tepi 1px. Pada forced colors tepinya berupa garis
+  sistem 1px (2px saat invalid), cincin fokusnya `Highlight`, dan disabled `GrayText`.
+
+## Tema [#theming]
+
+Textarea membaca token tema milik Input. Setel salah satunya pada textarea, atau pada elemen di
+sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-fg` | Teks, dan tint di belakangnya: 6% saat diam, 9% saat hover |
+| `--ow-critical` | Tint saat invalid (14%) |
+| `--ow-muted` | Placeholder |
+| `--ow-radius` | Sudut |
+| `--ow-focus` | Cincin fokus |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap Textarea, jadi setel pada textarea-nya sendiri.
+
+</ForMode>
+
+`className` mengalahkan nilai bawaan komponen tanpa `!important`, karena nilai itu ada di layer
+cascade yang lebih rendah; utilitas Tailwind menang dengan cara yang sama. `resize-none` (atau
+`resize: none`) menghilangkan pegangannya, dan `min-height` atau `max-height` buatan Anda menggantikan
+batas barisnya.
+
+## Gerak [#motion]
+
+Pertumbuhan mengikuti teks terjadi seketika: tingginya menyusul setiap baris baru tanpa transisi, di
+browser yang mendukung `field-sizing: content`; di browser lain `rows` menahan tingginya dan isinya
+bergulir. Textarea yang menjadi invalid bergetar sekali, paling jauh 4px, seperti Input; dengan
+`prefers-reduced-motion` getarannya berganti kedipan ke opasitas 60% lalu kembali.

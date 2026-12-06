@@ -4,10 +4,14 @@ import {
   accordionSlots,
   accordionTriggerVariants,
 } from "../src/tailwind/accordion/accordion-variants";
+import { alertSlots, alertVariants } from "../src/tailwind/alert/alert-variants";
 import { alertDialogSlots } from "../src/tailwind/alert-dialog/alert-dialog-variants";
 import { autocompleteSlots } from "../src/tailwind/autocomplete/autocomplete-variants";
 import { avatarSlots, avatarVariants } from "../src/tailwind/avatar/avatar-variants";
+import { badgeVariants } from "../src/tailwind/badge/badge-variants";
+import { breadcrumbSlots } from "../src/tailwind/breadcrumb/breadcrumb-variants";
 import { buttonSlots, buttonVariants } from "../src/tailwind/button/button-variants";
+import { cardSlots, cardVariants } from "../src/tailwind/card/card-variants";
 import { checkboxSlots, checkboxVariants } from "../src/tailwind/checkbox/checkbox-variants";
 import { checkboxGroupVariants } from "../src/tailwind/checkbox-group/checkbox-group-variants";
 import { codeBlockSlots } from "../src/tailwind/code-block/code-block-variants";
@@ -35,6 +39,10 @@ import { contextMenuSlots } from "../src/tailwind/context-menu/context-menu-vari
 import { copyButtonSlots } from "../src/tailwind/copy-button/copy-button-variants";
 import { dialogSlots } from "../src/tailwind/dialog/dialog-variants";
 import { drawerSlots } from "../src/tailwind/drawer/drawer-variants";
+import {
+  emptyStateSlots,
+  emptyStateVariants,
+} from "../src/tailwind/empty-state/empty-state-variants";
 import { fieldSlots } from "../src/tailwind/field/field-variants";
 import { fieldsetSlots } from "../src/tailwind/fieldset/fieldset-variants";
 import { formSlots } from "../src/tailwind/form/form-variants";
@@ -67,9 +75,15 @@ import {
   numberFieldVariants,
 } from "../src/tailwind/number-field/number-field-variants";
 import { otpFieldSlots, otpFieldVariants } from "../src/tailwind/otp-field/otp-field-variants";
+import {
+  paginationLinkVariants,
+  paginationSlots,
+  paginationVariants,
+} from "../src/tailwind/pagination/pagination-variants";
 import { popoverSlots } from "../src/tailwind/popover/popover-variants";
 import { previewCardSlots } from "../src/tailwind/preview-card/preview-card-variants";
 import { progressSlots, progressVariants } from "../src/tailwind/progress/progress-variants";
+import { progressStepsSlots } from "../src/tailwind/progress-steps/progress-steps-variants";
 import {
   radioGroupSlots,
   radioGroupVariants,
@@ -82,11 +96,16 @@ import {
 } from "../src/tailwind/select/select-variants";
 import { separatorSlots } from "../src/tailwind/separator/separator-variants";
 import { sidebarSlots } from "../src/tailwind/sidebar/sidebar-variants";
+import { skeletonSlots, skeletonVariants } from "../src/tailwind/skeleton/skeleton-variants";
 import { sliderSlots, sliderVariants } from "../src/tailwind/slider/slider-variants";
+import { spinnerSlots, spinnerVariants } from "../src/tailwind/spinner/spinner-variants";
+import { statusDotVariants } from "../src/tailwind/status-dot/status-dot-variants";
 import { switchSlots, switchVariants } from "../src/tailwind/switch/switch-variants";
 import { tableSlots, tableVariants } from "../src/tailwind/table/table-variants";
 import { tableOfContentsSlots } from "../src/tailwind/table-of-contents/table-of-contents-variants";
 import { tabsListVariants, tabsSlots } from "../src/tailwind/tabs/tabs-variants";
+import { tagInputSlots, tagInputVariants } from "../src/tailwind/tag-input/tag-input-variants";
+import { textareaSlots, textareaVariants } from "../src/tailwind/textarea/textarea-variants";
 import { toastSlots } from "../src/tailwind/toast/toast-variants";
 import { toggleSlots, toggleVariants } from "../src/tailwind/toggle/toggle-variants";
 import {
@@ -154,6 +173,16 @@ const all = classNames(
     toolbarSlots,
     tooltipSlots,
     treeRailNavSlots,
+    alertSlots,
+    breadcrumbSlots,
+    cardSlots,
+    emptyStateSlots,
+    paginationSlots,
+    progressStepsSlots,
+    skeletonSlots,
+    spinnerSlots,
+    tagInputSlots,
+    textareaSlots,
   ].flatMap((slots) => Object.values(slots)),
   ...Object.values(toggleSlots),
   ...(["accent", "good", "warning", "critical"] as const).flatMap((tone) => [
@@ -164,7 +193,31 @@ const all = classNames(
   meterSegmentVariants(),
   meterLegendItemVariants(),
   ...(["default", "sm"] as const).map((size) => tableVariants({ size })),
+  ...(["neutral", "accent", "good", "warning", "critical"] as const).flatMap((tone) => [
+    badgeVariants({ tone }),
+    statusDotVariants({ tone, ping: true }),
+  ]),
+  ...(["sm", "md"] as const).flatMap((size) =>
+    (["neutral", "accent", "good", "warning", "critical"] as const).map((tone) =>
+      alertVariants({ size, tone }),
+    ),
+  ),
+  ...(["rect", "circle", "text"] as const).map((variant) => skeletonVariants({ variant })),
+  spinnerVariants(),
   ...SIZES.flatMap((size) => [
+    badgeVariants({ size }),
+    statusDotVariants({ size }),
+    spinnerVariants({ size }),
+    cardVariants({ size }),
+    cardVariants({ size, variant: "well" }),
+    emptyStateVariants({ size }),
+    emptyStateVariants({ size, tone: "critical" }),
+    paginationVariants({ size }),
+    ...(["link", "previous", "next"] as const).map((part) =>
+      paginationLinkVariants({ size, part }),
+    ),
+    tagInputVariants({ size }),
+    textareaVariants({ size }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),
     avatarVariants({ size }),

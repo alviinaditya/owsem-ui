@@ -63,6 +63,16 @@ export default [
   entry("toggle-group", "dist/components/toggle-group/index.js", "3 kB"),
   entry("toolbar", "dist/components/toolbar/index.js", "3 kB"),
   entry("tooltip", "dist/components/tooltip/index.js", "3 kB"),
+  entry("badge", "dist/components/badge/index.js", "3 kB"),
+  entry("status-dot", "dist/components/status-dot/index.js", "3 kB"),
+  entry("skeleton", "dist/components/skeleton/index.js", "3 kB"),
+  entry("spinner", "dist/components/spinner/index.js", "3 kB"),
+  entry("card", "dist/components/card/index.js", "3 kB"),
+  entry("empty-state", "dist/components/empty-state/index.js", "3 kB"),
+  entry("alert", "dist/components/alert/index.js", "3 kB"),
+  entry("breadcrumb", "dist/components/breadcrumb/index.js", "3 kB"),
+  entry("pagination", "dist/components/pagination/index.js", "3 kB"),
+  entry("textarea", "dist/components/textarea/index.js", "3 kB"),
   // Code Block builds on Copy Button, Button, and Icon Morph, which count here too.
   entry("code-block", "dist/components/code-block/index.js", "8 kB"),
   entry("combobox", "dist/components/combobox/index.js", "3 kB"),
@@ -73,6 +83,8 @@ export default [
   entry("sidebar", "dist/components/sidebar/index.js", "8 kB"),
   entry("table", "dist/components/table/index.js", "8 kB"),
   entry("table-of-contents", "dist/components/table-of-contents/index.js", "8 kB"),
+  entry("progress-steps", "dist/components/progress-steps/index.js", "8 kB"),
+  entry("tag-input", "dist/components/tag-input/index.js", "8 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.
   entry("tree-rail-nav", "dist/components/tree-rail-nav/index.js", "8 kB"),
 ];

@@ -1,0 +1,121 @@
+---
+title: Status Dot
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `status-dot`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { StatusDot } from "owsem-ui/base";
+
+export function ServerHealth() {
+  return (
+    <span>
+      <StatusDot tone="good" ping /> Sehat
+    </span>
+  );
+}
+```
+
+Status Dot adalah satu bentuk untuk semua status: titik bulat kecil dalam sebuah nada, di samping
+label yang menyebut statusnya. Pakai di tempat Badge terasa terlalu ramai, misalnya di sidebar,
+baris daftar, atau di sebelah nama. `ping` menambah gelombang yang memancar dari titik lalu memudar,
+untuk keadaan yang sedang berlangsung saat ini (log yang mengalir, server sehat yang sedang dipantau,
+gangguan yang belum selesai); jangan dipakai untuk status yang sekadar terkini. Untuk status dengan
+pil di sekelilingnya, pakai Badge dengan `dot`.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Satu bagian: `<span>` dengan kelas `ow-status-dot`. Gelombang dari `ping` adalah `::before`-nya.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-status-dot` | Titiknya: bulat, 6, 8, atau 10px |
+
+## Referensi API [#api]
+
+### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `tone` | `"neutral" \| "accent" \| "good" \| "warning" \| "critical"` | `"neutral"` | Warna titik |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | 6, 8, atau 10px |
+| `ping` | `boolean` | `false` | Gelombang untuk keadaan yang sedang berlangsung; tidak ada bila gerak dikurangi |
+| `label` | `string` | | Menamai titik bila tak ada yang menamainya di sampingnya: ia mendapat `role="img"` dan nama ini |
+| `className` | `string` | | Ditambahkan ke kelas root |
+| `render` | `ReactElement \| (props) => ReactElement` | | Mengganti elemennya |
+
+Ref menuju `span`; prop lain diteruskan apa adanya. `aria-label` berfungsi sama seperti `label`.
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | Selalu; ukuran yang dipilih |
+| `data-tone` | Selalu; nada yang dipilih |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-status-dot` | Root |
+| `ow-status-dot--sm`, `ow-status-dot--md`, `ow-status-dot--lg` | Root, menurut ukuran |
+| `ow-status-dot--neutral`, `ow-status-dot--accent`, `ow-status-dot--good`, `ow-status-dot--warning`, `ow-status-dot--critical` | Root, menurut nada |
+| `ow-status-dot--ping` | Root, dengan `ping` |
+
+`statusDotVariants({ size, tone, ping })` mengembalikan kelas root.
+
+## Aksesibilitas [#accessibility]
+
+- Secara bawaan titiknya `aria-hidden`: label di sampingnya yang membawa makna, dan nada tidak pernah
+  jadi satu-satunya penanda. Tulis statusnya sebagai teks di sebelahnya.
+- Bila tak ada yang menyebut statusnya di sampingnya, beri `label` (atau `aria-label`): titik menjadi
+  gambar bernama itu, dan dibaca di tempatnya.
+- Setiap nada punya kontras minimal 3:1 terhadap halaman di tema terang maupun gelap, sesuai
+  kebutuhan grafis. Pada forced colors, titik dan gelombangnya memakai warna teks sistem.
+- Tidak dapat difokus dan tidak punya interaksi keyboard.
+
+## Tema [#theming]
+
+Status Dot membaca token tema ini. Setel salah satunya pada titik, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-muted` | Titik `neutral` |
+| `--ow-accent` | Titik `accent` |
+| `--ow-good` | Titik `good` |
+| `--ow-warning` | Titik `warning` |
+| `--ow-critical` | Titik `critical` |
+| `--ow-ease-out` | Kurva gelombang |
+| `--ow-motion-scale` | Seberapa jauh gelombang menyebar: 2,5 kali titik pada 1, tidak sama sekali pada 0 |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap Status Dot, jadi setel pada titiknya sendiri.
+
+</ForMode>
+
+## Gerak [#motion]
+
+Tanpa `ping` tidak ada yang bergerak, dan halaman yang diam tidak menjalankan animasi apa pun. Dengan
+`ping`, salinan titik membesar sampai 2,5 kali ukurannya sambil memudar dari 60% sampai hilang dalam
+1,4 detik, berulang terus. Yang dianimasikan hanya `transform` dan `opacity`, di layer-nya sendiri,
+jadi layout halaman tidak pernah dihitung ulang. Dengan `prefers-reduced-motion`, gelombangnya hilang
+dan titiknya diam; labelnya tetap menyatakan bahwa keadaannya sedang berlangsung.

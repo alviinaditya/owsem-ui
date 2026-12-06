@@ -74,6 +74,7 @@ const input = [
   "text-inherit font-[family-name:inherit] font-[weight:inherit] text-center tabular-nums",
   "outline-none",
   "data-disabled:cursor-not-allowed disabled:cursor-not-allowed",
+  "data-disabled:caret-transparent disabled:caret-transparent",
 ];
 
 // Flat squares inset from the field's ends, tinted under the pointer, the pressed material while

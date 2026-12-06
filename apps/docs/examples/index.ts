@@ -5,6 +5,7 @@ import AccordionPage from "./accordion";
 import AlertDialogPage from "./alert-dialog";
 import AutocompletePage from "./autocomplete";
 import AvatarPage from "./avatar";
+import BadgePage from "./badge";
 import ButtonPage from "./button";
 import CheckboxPage from "./checkbox";
 import CheckboxGroupPage from "./checkbox-group";
@@ -38,6 +39,7 @@ import SelectPage from "./select";
 import SeparatorPage from "./separator";
 import SidebarPage from "./sidebar";
 import SliderPage from "./slider";
+import StatusDotPage from "./status-dot";
 import SwitchPage from "./switch";
 import TablePage from "./table";
 import TableOfContentsPage from "./table-of-contents";
@@ -103,4 +105,6 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   autocomplete: AutocompletePage,
   "icon-morph": IconMorphPage,
   "code-block": CodeBlockPage,
+  badge: BadgePage,
+  "status-dot": StatusDotPage,
 };

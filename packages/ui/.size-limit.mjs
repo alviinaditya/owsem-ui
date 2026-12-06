@@ -63,6 +63,8 @@ export default [
   entry("toggle-group", "dist/components/toggle-group/index.js", "3 kB"),
   entry("toolbar", "dist/components/toolbar/index.js", "3 kB"),
   entry("tooltip", "dist/components/tooltip/index.js", "3 kB"),
+  entry("badge", "dist/components/badge/index.js", "3 kB"),
+  entry("status-dot", "dist/components/status-dot/index.js", "3 kB"),
   // Code Block builds on Copy Button, Button, and Icon Morph, which count here too.
   entry("code-block", "dist/components/code-block/index.js", "8 kB"),
   entry("combobox", "dist/components/combobox/index.js", "3 kB"),

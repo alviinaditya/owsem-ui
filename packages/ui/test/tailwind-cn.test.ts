@@ -7,6 +7,7 @@ import {
 import { alertDialogSlots } from "../src/tailwind/alert-dialog/alert-dialog-variants";
 import { autocompleteSlots } from "../src/tailwind/autocomplete/autocomplete-variants";
 import { avatarSlots, avatarVariants } from "../src/tailwind/avatar/avatar-variants";
+import { badgeVariants } from "../src/tailwind/badge/badge-variants";
 import { buttonSlots, buttonVariants } from "../src/tailwind/button/button-variants";
 import { checkboxSlots, checkboxVariants } from "../src/tailwind/checkbox/checkbox-variants";
 import { checkboxGroupVariants } from "../src/tailwind/checkbox-group/checkbox-group-variants";
@@ -82,7 +83,10 @@ import {
 } from "../src/tailwind/select/select-variants";
 import { separatorSlots } from "../src/tailwind/separator/separator-variants";
 import { sidebarSlots } from "../src/tailwind/sidebar/sidebar-variants";
+import { skeletonSlots, skeletonVariants } from "../src/tailwind/skeleton/skeleton-variants";
 import { sliderSlots, sliderVariants } from "../src/tailwind/slider/slider-variants";
+import { spinnerSlots, spinnerVariants } from "../src/tailwind/spinner/spinner-variants";
+import { statusDotVariants } from "../src/tailwind/status-dot/status-dot-variants";
 import { switchSlots, switchVariants } from "../src/tailwind/switch/switch-variants";
 import { tableSlots, tableVariants } from "../src/tailwind/table/table-variants";
 import { tableOfContentsSlots } from "../src/tailwind/table-of-contents/table-of-contents-variants";
@@ -154,6 +158,8 @@ const all = classNames(
     toolbarSlots,
     tooltipSlots,
     treeRailNavSlots,
+    skeletonSlots,
+    spinnerSlots,
   ].flatMap((slots) => Object.values(slots)),
   ...Object.values(toggleSlots),
   ...(["accent", "good", "warning", "critical"] as const).flatMap((tone) => [
@@ -164,7 +170,16 @@ const all = classNames(
   meterSegmentVariants(),
   meterLegendItemVariants(),
   ...(["default", "sm"] as const).map((size) => tableVariants({ size })),
+  ...(["neutral", "accent", "good", "warning", "critical"] as const).flatMap((tone) => [
+    badgeVariants({ tone }),
+    statusDotVariants({ tone, ping: true }),
+  ]),
+  ...(["rect", "circle", "text"] as const).map((variant) => skeletonVariants({ variant })),
+  spinnerVariants(),
   ...SIZES.flatMap((size) => [
+    badgeVariants({ size }),
+    statusDotVariants({ size }),
+    spinnerVariants({ size }),
     accordionTriggerVariants({ size }),
     accordionContentVariants({ size }),
     avatarVariants({ size }),

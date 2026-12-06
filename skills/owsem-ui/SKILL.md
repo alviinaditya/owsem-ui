@@ -172,9 +172,9 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
-**Select**, **Separator**, **Slider**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
+**Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
@@ -1415,6 +1415,98 @@ import { Meter } from "owsem-ui/base"; // or "@/components/owsem/meter"
   an item picks its part (`aria-pressed`) and the other segments fade to 0.38; pressing it again clears it.
   Without a Group the parts render and nothing is active. `Meter.LegendItem` is a Base UI Button (`render`,
   `disabled`).
+
+### Badge
+
+A small pill label for a status or a category. Registry item: `badge` (brings `status-dot`).
+
+```tsx
+import { Badge } from "owsem-ui/base"; // or "@/components/owsem/badge"
+<Badge tone="good">Active</Badge>
+<Badge tone="critical" dot="ping">Incident</Badge>
+```
+
+- Renders `<span class="ow-badge">`: a flat tint of its tone with text in that tone, no edge, a
+  pill whatever `--ow-radius` is. Not focusable. Use it instead of a styled `span` for statuses,
+  categories, and markers such as "Primary".
+- Props: `tone` (`"neutral"` default, `"accent"`, `"good"`, `"warning"`, `"critical"`), `size`
+  (`"sm"`, `"md"` default, `"lg"`: 20, 24, or 28px tall), `dot` (`true` for a Status Dot in the
+  badge's tone before the text, `"ping"` for a live one), `className`, `style`, `render` (e.g.
+  `render={<a href="…" />}`, which gets a focus ring). Other props pass through; the ref goes to
+  the `span`. `badgeVariants({ size, tone })` gives the classes.
+- The tone is never the only signal: the text must say the status. An `svg` child is sized to
+  1em; give it `aria-hidden`. The dot is `aria-hidden`.
+- Reads `--ow-fg` (the neutral tint, and 30% of every tone's text), `--ow-muted`, `--ow-accent`,
+  `--ow-good`, `--ow-warning`, `--ow-critical` (14% tint, 70% of the text), and `--ow-focus`.
+
+### Status Dot
+
+A small round dot for a status, beside its label. Registry item: `status-dot`.
+
+```tsx
+import { StatusDot } from "owsem-ui/base"; // or "@/components/owsem/status-dot"
+<span><StatusDot tone="good" ping /> Healthy</span>
+<StatusDot tone="critical" label="Down" />
+```
+
+- Renders `<span class="ow-status-dot" aria-hidden="true">`: a round dot in `--ow-muted`,
+  `--ow-accent`, `--ow-good`, `--ow-warning`, or `--ow-critical`. Always pair it with text; with
+  nothing beside it, give it `label` (or `aria-label`) and it becomes `role="img"` with that name.
+- Props: `tone` (`"neutral"` default, `"accent"`, `"good"`, `"warning"`, `"critical"`), `size`
+  (`"sm"` 6px, `"md"` 8px default, `"lg"` 10px), `ping` (a wave from the dot for a live state only),
+  `label`, `className`, `style`, `render`. The ref goes to the `span`.
+  `statusDotVariants({ size, tone, ping })` gives the classes.
+- Idle cost is zero without `ping`. With `ping` a `::before` animates transform and opacity
+  (1.4s, `--ow-ease-out`, spread scaled by `--ow-motion-scale`); under `prefers-reduced-motion` the
+  wave is gone. In forced colors the dot is the system text color.
+- Inside a Badge, use `<Badge dot>` rather than a StatusDot child.
+
+### Skeleton
+
+A placeholder in the shape of content that is still loading. Registry item: `skeleton`.
+
+```tsx
+import { Skeleton } from "owsem-ui/base"; // or "@/components/owsem/skeleton"
+<section aria-busy="true" aria-label="Profile">
+  <Skeleton variant="circle" />
+  <Skeleton variant="text" lines={2} />
+  <p role="status">Loading the profile…</p>
+</section>
+```
+
+- Renders `<span class="ow-skeleton" aria-hidden="true">`, an 8% tint of the text color with no edge.
+  It pulses its opacity every 2s and holds still under `prefers-reduced-motion`. Use it for loading
+  states instead of hand-styled gray boxes.
+- `variant`: `"rect"` (default: 40px tall, `--ow-radius` corners), `"circle"` (40px, an avatar), or
+  `"text"`, a stack of `.ow-skeleton__line`s, each one line of the surrounding text tall with a 0.8em
+  bar. `lines` (default 1) sets how many; the last of several is 60% wide.
+- `width` and `height` take a number of pixels or a CSS length. A `circle` given one takes it for
+  both. `className`, `style`, `render`, and `ref` pass through; `data-variant` names the shape.
+- It is hidden from assistive technology: put `aria-busy` on the region that loads, and a
+  `role="status"` text (or a Spinner) that says what loads.
+- Compose cards, tab bars, and table rows from the shapes.
+- Reads `--ow-fg` (the tint) and `--ow-radius`.
+
+### Spinner
+
+Work of unknown length: the ring of a loading Button. Registry item: `spinner`.
+
+```tsx
+import { Spinner } from "owsem-ui/base"; // or "@/components/owsem/spinner"
+<Spinner label="Loading the report" />
+<p role="status"><Spinner aria-hidden /> Saving the draft…</p>
+```
+
+- Renders `<span class="ow-spinner" role="status">` with `svg.ow-spinner__indicator` and a visually
+  hidden `span.ow-spinner__label`. It is the same svg, size (`1em + 2px`), and timing (a turn every
+  0.8s) as Button's `loading` spinner; under reduced motion it pulses opacity instead of turning.
+- `label` (default `"Loading"`) is what screen readers read: translate it. With `aria-hidden` there
+  is no role and no label; use that when a status text beside it says the same.
+- `size`: `"sm"`, `"md"`, or `"lg"`, Button's text sizes (15, 16, or 18px rings), with
+  `data-size`. Without it, the surrounding text sets the size; use `font-size` for any other.
+- The ring is `currentColor` and reads no theme token. There is no overlay component: center it in
+  an absolute layer over the area that loads, and put `aria-busy` on the area.
+- Use Progress for measurable work and Skeleton for content of known shape.
 
 ### Collapsible
 

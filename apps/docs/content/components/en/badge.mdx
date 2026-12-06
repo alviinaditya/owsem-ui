@@ -1,0 +1,118 @@
+---
+title: Badge
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `badge` item
+of the registry; it brings `status-dot` with it.
+
+## Usage [#usage]
+
+```tsx
+import { Badge } from "owsem-ui/base";
+
+export function DomainStatus() {
+  return <Badge tone="good">Active</Badge>;
+}
+```
+
+Badge is a small pill label for a status or a category: a flat tint of its tone with text in that
+tone, and no edge. The text carries the meaning and the tone only backs it up, so write a word that
+says the status on its own. Use `neutral` (the default) for plain facts such as a category or
+"Primary", and a tone for a state: `good` for active or healthy, `warning` for something that needs
+a look, `critical` for a failure, and `accent` for a marker that is neither.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+A `<span>` with the text, and a Status Dot before it when `dot` is set.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-badge` | The pill: 20, 24, or 28px tall, with 12, 13, or 14px text |
+| <Part name="Dot" /> | `span.ow-status-dot` | From `dot`: a Status Dot in the badge's tone, 6px (8px at `lg`) |
+
+An `svg` child is sized to the text (1em) with the same gap, so an icon can lead or end the text.
+
+## API reference [#api]
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `tone` | `"neutral" \| "accent" \| "good" \| "warning" \| "critical"` | `"neutral"` | The tint and the text color |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | 20, 24, or 28px tall |
+| `dot` | `boolean \| "ping"` | | A Status Dot in the badge's tone before the text; `"ping"` adds the wave of a live state |
+| `className` | `string` | | Added to the root's classes |
+| `render` | `ReactElement \| (props) => ReactElement` | | Replaces the element, such as with a link |
+
+The ref goes to the `span`; other props pass through to it as they are.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always; the size picked |
+| `data-tone` | Always; the tone picked |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-badge` | Root |
+| `ow-badge--sm`, `ow-badge--md`, `ow-badge--lg` | Root, by size |
+| `ow-badge--neutral`, `ow-badge--accent`, `ow-badge--good`, `ow-badge--warning`, `ow-badge--critical` | Root, by tone |
+
+`badgeVariants({ size, tone })` returns the root's classes, to give an element of your own the look
+of a badge.
+
+## Accessibility [#accessibility]
+
+- Screen readers read the text and nothing else: a badge has no role. The tone is never the only
+  signal, so the text has to say the status ("Failed", not a red "!").
+- The dot from `dot` is hidden from assistive technology, as an icon should be: give an `svg` child
+  `aria-hidden` too.
+- A badge is not focusable. Rendered as a link or a button with `render`, it gets the 2px focus ring
+  outside the pill; for a control that can be toggled, use Toggle instead.
+- Every tone's text has at least 4.5:1 against its tint, in light and dark. In forced colors the
+  pill is outlined in the system color.
+
+## Theming [#theming]
+
+Badge reads these theme tokens. Set one on a badge, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The neutral tint (8%), and 30% of every tone's text |
+| `--ow-muted` | The neutral text, 70% of it |
+| `--ow-accent` | The `accent` tint (14%) and text (70%) |
+| `--ow-good` | The `good` tint and text, the same way |
+| `--ow-warning` | The `warning` tint and text, the same way |
+| `--ow-critical` | The `critical` tint and text, the same way |
+| `--ow-focus` | The focus ring, when rendered as a link or a button |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Badge's root, so set yours on the Badge itself.
+
+</ForMode>
+
+The dot reads the Status Dot's tokens. The corners are a pill whatever `--ow-radius` is.
+
+## Motion [#motion]
+
+Badge does not move: it has no states and no transitions. With `dot="ping"` its dot sends out a
+wave over and over, which stops with `prefers-reduced-motion`; see Status Dot.

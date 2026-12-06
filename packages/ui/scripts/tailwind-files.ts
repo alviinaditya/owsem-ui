@@ -59,6 +59,14 @@ export const components: string[] = [
   "navigation-menu",
   "combobox",
   "autocomplete",
+  "status-dot",
+  "badge",
+  "skeleton",
+  "spinner",
+  "card",
+  "empty-state",
+  "alert",
+  "breadcrumb",
 ];
 
 const HEADER = "// Generated from";

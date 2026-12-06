@@ -236,6 +236,16 @@ export const id = {
       "Satu ikon berganti ke ikon lain di tempatnya: yang lama mengecil dan memudar saat yang baru tumbuh masuk.",
     table:
       "Kartu bersih untuk data tabel: baris judul yang tenang, garis tipis antarbaris, dan baris yang bertumpuk saat sempit.",
+    badge: "Label pil kecil untuk status atau kategori, dalam sebuah nada.",
+    "status-dot":
+      "Titik bulat kecil untuk status, dengan gelombang untuk keadaan yang sedang berlangsung.",
+    skeleton: "Placeholder seukuran konten yang sedang dimuat, tint yang berdenyut pelan.",
+    spinner:
+      "Cincin berputar untuk pekerjaan yang lamanya tak diketahui, sama dengan Button yang memuat.",
+    card: "Panel pembungkus untuk konten yang saling terkait, dengan header, isi, dan footer.",
+    "empty-state": "Blok di tengah untuk tempat yang belum berisi, tanpa hasil, atau gagal dimuat.",
+    alert: "Pesan di dalam halaman dengan tint nadanya, ikon, judul, dan aksi.",
+    breadcrumb: "Letak halaman ini di situs, sebagai jejak tautan.",
   } satisfies Record<ComponentName, string>,
 };
 

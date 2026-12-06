@@ -1,0 +1,126 @@
+---
+title: Skeleton
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `skeleton`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Skeleton } from "owsem-ui/base";
+
+export function ProfileLoading() {
+  return (
+    <section aria-busy="true" aria-label="Profile">
+      <Skeleton variant="circle" />
+      <Skeleton variant="text" lines={2} />
+      <p role="status">Loading the profile…</p>
+    </section>
+  );
+}
+```
+
+Skeleton holds the place of content that is still loading, in its shape, so the layout is in place
+before the data arrives and nothing jumps when it does. It is a tint of the text color, like a
+field, and pulses gently. Pick a shape with `variant`: `rect` (the default) for a picture, a button,
+or a card, `circle` for an avatar, and `text` for lines of text. Size it with `width` and `height`,
+with `style`, or with a class.
+
+Compose the shapes after the real content: an avatar and two lines for a list row, a row of short
+bars for a tab bar, a text Skeleton in each cell for the rows of a table.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+A `<span>` with `aria-hidden="true"`. As `rect` or `circle` it is the shape itself; as `text` it is
+a stack of Lines.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-skeleton` | The shape, or, as `text`, the stack of lines with no tint of its own |
+| <Part name="Line" /> | `span.ow-skeleton__line` | One line of text: a 0.8em bar centered in one line's height |
+
+## API reference [#api]
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `variant` | `"rect" \| "circle" \| "text"` | `"rect"` | The shape |
+| `lines` | `number` | `1` | How many lines a `text` Skeleton draws; the last of several is 60% wide |
+| `width` | `number \| string` | | The inline size, in pixels or any CSS length. A `circle` given only `width` or `height` takes it for both |
+| `height` | `number \| string` | | The block size. A `text` Skeleton takes its lines' height |
+| `className` | `string` | | Added to the root's classes |
+| `render` | `ReactElement \| (props) => ReactElement` | | Replaces the element |
+
+Without a size, a `rect` is 40px tall, the height of a control, and as wide as its container; a
+`circle` is 40px, the size of an Avatar. A `text` Skeleton is as wide as its container: give it a
+width in a flex row. The ref goes to the root; other props pass through to it.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-variant` | Always; the shape |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-skeleton` | Root |
+| `ow-skeleton--rect`, `ow-skeleton--circle`, `ow-skeleton--text` | Root, by `variant` |
+| `ow-skeleton__line` | Line |
+
+## Accessibility [#accessibility]
+
+Skeleton is hidden from assistive technology: a shape has nothing to read. Say what is loading
+around it instead.
+
+- Mark the region that loads with `aria-busy="true"` while it loads, and drop it when the content
+  arrives.
+- Say that it is loading in text: a `role="status"` element ("Loading the profile…"), or a
+  [Spinner](/en/spinner), which is one. When the content arrives, say so there, or move the focus to
+  it if the person asked for it.
+- It is not focusable and has no keyboard interaction.
+- In forced colors, each shape is outlined in the system color.
+
+## Theming [#theming]
+
+Skeleton reads these theme tokens. Set one on a Skeleton, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The tint of the shapes and lines, 8% of it |
+| `--ow-radius` | The corners of a `rect`; halved, the corners of a line |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Skeleton's root, so set yours on the Skeleton itself.
+
+</ForMode>
+
+A text line follows the text around it: the bar is 0.8em tall, and each line one line of the
+surrounding `line-height`. Set `font-size` or `line-height` on a text Skeleton, or on its parent, to
+match the text it stands for.
+
+## Motion [#motion]
+
+Skeleton pulses its opacity, from full to half and back every 2 seconds, with one CSS animation on
+the root and no script. Like a Spinner, it animates at rest, since that is what it is for, and it is
+shown only while something loads. Nothing moves: only the opacity changes. With
+`prefers-reduced-motion` it holds still at full tint.

@@ -1,0 +1,125 @@
+---
+title: Skeleton
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `skeleton`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Skeleton } from "owsem-ui/base";
+
+export function ProfileLoading() {
+  return (
+    <section aria-busy="true" aria-label="Profil">
+      <Skeleton variant="circle" />
+      <Skeleton variant="text" lines={2} />
+      <p role="status">Memuat profil…</p>
+    </section>
+  );
+}
+```
+
+Skeleton menjaga tempat konten yang masih dimuat, dalam bentuk konten itu, sehingga tata letaknya
+sudah jadi sebelum datanya tiba dan tidak ada yang melompat saat data datang. Warnanya tint dari
+warna teks, seperti field, dan berdenyut pelan. Pilih bentuknya dengan `variant`: `rect` (default)
+untuk gambar, tombol, atau kartu, `circle` untuk avatar, dan `text` untuk baris teks. Atur ukurannya
+dengan `width` dan `height`, dengan `style`, atau dengan kelas.
+
+Susun bentuk-bentuknya mengikuti konten aslinya: avatar dan dua baris untuk baris daftar, deretan
+batang pendek untuk tab bar, satu Skeleton text di tiap sel untuk baris tabel.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Sebuah `<span>` dengan `aria-hidden="true"`. Sebagai `rect` atau `circle` ia sendiri bentuknya;
+sebagai `text` ia tumpukan Line.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-skeleton` | Bentuknya, atau, sebagai `text`, tumpukan baris tanpa tint sendiri |
+| <Part name="Line" /> | `span.ow-skeleton__line` | Satu baris teks: batang 0,8em di tengah tinggi satu baris |
+
+## Referensi API [#api]
+
+### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `variant` | `"rect" \| "circle" \| "text"` | `"rect"` | Bentuknya |
+| `lines` | `number` | `1` | Jumlah baris Skeleton `text`; baris terakhir dari beberapa baris selebar 60% |
+| `width` | `number \| string` | | Ukuran inline, dalam piksel atau panjang CSS apa pun. `circle` yang hanya diberi `width` atau `height` memakainya untuk keduanya |
+| `height` | `number \| string` | | Ukuran block. Skeleton `text` mengikuti tinggi baris-barisnya |
+| `className` | `string` | | Ditambahkan ke kelas root |
+| `render` | `ReactElement \| (props) => ReactElement` | | Mengganti elemennya |
+
+Tanpa ukuran, `rect` setinggi 40px, setinggi kontrol, dan selebar wadahnya; `circle` berukuran
+40px, seukuran Avatar. Skeleton `text` selebar wadahnya, jadi beri lebar bila ia ada di baris flex.
+Ref diteruskan ke root; prop lain diteruskan apa adanya.
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-variant` | Selalu; bentuknya |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-skeleton` | Root |
+| `ow-skeleton--rect`, `ow-skeleton--circle`, `ow-skeleton--text` | Root, menurut `variant` |
+| `ow-skeleton__line` | Line |
+
+## Aksesibilitas [#accessibility]
+
+Skeleton disembunyikan dari teknologi asistif: sebuah bentuk tidak punya apa pun untuk dibacakan.
+Sampaikan apa yang sedang dimuat di sekitarnya.
+
+- Tandai area yang sedang memuat dengan `aria-busy="true"`, lalu lepaskan saat kontennya tiba.
+- Katakan bahwa ia sedang memuat dalam teks: elemen `role="status"` ("Memuat profil…"), atau
+  [Spinner](/id/spinner), yang juga sebuah status. Saat kontennya tiba, sampaikan di sana, atau
+  pindahkan fokus ke konten itu bila orang memang memintanya.
+- Skeleton tidak bisa difokus dan tidak punya interaksi keyboard.
+- Pada forced colors, tiap bentuk diberi garis tepi dalam warna sistem.
+
+## Tema [#theming]
+
+Skeleton membaca token tema ini. Setel salah satunya pada Skeleton, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-fg` | Tint bentuk dan baris, 8% darinya |
+| `--ow-radius` | Sudut `rect`; dibagi dua, sudut tiap baris |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap Skeleton, jadi setel pada Skeleton-nya sendiri.
+
+</ForMode>
+
+Baris teks mengikuti teks di sekitarnya: batangnya setinggi 0,8em, dan tiap baris setinggi satu
+`line-height` di sekitarnya. Setel `font-size` atau `line-height` pada Skeleton text, atau pada
+induknya, agar cocok dengan teks yang ia wakili.
+
+## Gerak [#motion]
+
+Skeleton mendenyutkan opacity-nya, dari penuh ke separuh dan kembali tiap 2 detik, dengan satu
+animasi CSS pada root dan tanpa skrip. Seperti Spinner, ia beranimasi saat tidak ada yang lain
+bergerak, karena memang itu gunanya, dan ia hanya tampil selama sesuatu dimuat. Tidak ada yang
+berpindah: hanya opacity yang berubah. Dengan `prefers-reduced-motion` ia diam dengan tint penuh.

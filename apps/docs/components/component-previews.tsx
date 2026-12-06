@@ -4,13 +4,16 @@ import {
   Accordion,
   Autocomplete,
   Avatar,
+  Badge,
   Button,
+  Card,
   Checkbox,
   CheckboxGroup,
   Collapsible,
   Combobox,
   Dialog,
   Drawer,
+  EmptyState,
   Field,
   Fieldset,
   Form,
@@ -29,7 +32,10 @@ import {
   ScrollArea,
   Select,
   Separator,
+  Skeleton,
   Slider,
+  Spinner,
+  StatusDot,
   Switch,
   Tabs,
   Toast,
@@ -111,6 +117,11 @@ const TEXT = {
     sounds: "Suara",
     upload: "Mengunggah",
     storage: "Penyimpanan",
+    active: "Aktif",
+    failed: "Gagal",
+    live: "Langsung",
+    storageUsed: "12 GB dari 40 GB",
+    noResults: "Tidak ada hasil",
     workWeek: "Minggu kerja",
     focus: "Fokus",
     meetings: "Rapat",
@@ -194,6 +205,11 @@ const TEXT = {
     sounds: "Sounds",
     upload: "Uploading",
     storage: "Storage",
+    active: "Active",
+    failed: "Failed",
+    live: "Live",
+    storageUsed: "12 GB of 40 GB",
+    noResults: "No results",
     workWeek: "Working week",
     focus: "Focus",
     meetings: "Meetings",
@@ -1107,6 +1123,43 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       eyeDropper={false}
       swatches={false}
     />
+  ),
+  badge: (t) => (
+    <div className="component-preview-row">
+      <Badge tone="good" dot>
+        {t.active}
+      </Badge>
+      <Badge tone="critical">{t.failed}</Badge>
+    </div>
+  ),
+  "status-dot": (t) => (
+    <div className="component-preview-row">
+      <StatusDot tone="good" ping />
+      {t.live}
+    </div>
+  ),
+  skeleton: () => (
+    <div className="component-preview-row">
+      <Skeleton variant="circle" width={32} />
+      <Skeleton variant="text" lines={2} width={96} />
+    </div>
+  ),
+  spinner: () => <Spinner aria-hidden style={{ fontSize: 28 }} />,
+  card: (t) => (
+    <Card.Root size="sm" className="component-preview-card">
+      <Card.Header>
+        <Card.Title>{t.storage}</Card.Title>
+        <Card.Description>{t.storageUsed}</Card.Description>
+      </Card.Header>
+    </Card.Root>
+  ),
+  "empty-state": (t) => (
+    <EmptyState.Root size="sm" className="component-preview-card">
+      <EmptyState.Icon>
+        <Icon name="search" />
+      </EmptyState.Icon>
+      <EmptyState.Title>{t.noResults}</EmptyState.Title>
+    </EmptyState.Root>
   ),
 };
 

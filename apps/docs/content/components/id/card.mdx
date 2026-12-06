@@ -1,0 +1,155 @@
+---
+title: Card
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `card` dari
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Card } from "owsem-ui/base";
+
+export function StorageCard() {
+  return (
+    <Card.Root>
+      <Card.Header>
+        <Card.Title>Penyimpanan</Card.Title>
+        <Card.Description>Ruang disk yang dipakai aplikasi.</Card.Description>
+      </Card.Header>
+      <Card.Content>12 GB dari 40 GB terpakai.</Card.Content>
+      <Card.Footer>Diperiksa semenit lalu</Card.Footer>
+    </Card.Root>
+  );
+}
+```
+
+Card adalah pembungkus: panel di atas bayangan permukaan, bersudut radius tema dan tanpa tepi, yang
+mengelompokkan konten yang saling terkait. Root memberi padding di atas dan bawah serta jarak
+antarbagian; Header, Content, dan Footer mengatur padding sisi kiri-kanannya sendiri. Apa pun yang
+Anda taruh langsung di Root, misalnya daftar bergaris pemisah atau gambar, membentang sampai ke tepi
+kartu.
+
+`variant="well"` menjadikannya sumur yang menjorok ke dalam, `--ow-well-bg` tanpa bayangan, untuk
+konten pendukung. Render Root sebagai tautan (`render={<a href="…" />}`) agar seluruh kartu menjadi
+satu target.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tiap bagian adalah elemen biasa; Title berupa `h3`.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-card` | Panelnya; padding atas-bawah dan jarak antarbagian |
+| <Part name="Header" /> | `div.ow-card__header` | Grid: Title dan Description, plus satu kolom untuk Action bila ada |
+| <Part name="Title" /> | `h3.ow-card__title` | Nama kartu |
+| <Part name="Description" /> | `p.ow-card__description` | Redup, 4px di bawah Title |
+| <Part name="Action" /> | `div.ow-card__action` | Di ujung Header, di tengah baris Title |
+| <Part name="Content" /> | `div.ow-card__content` | Isi kartu |
+| <Part name="Footer" /> | `div.ow-card__footer` | Deretan tombol atau catatan redup |
+
+## Referensi API [#api]
+
+### Card.Root
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `variant` | `"default" \| "well"` | `"default"` | Panel di atas bayangan permukaan, atau sumur tanpa bayangan |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Padding-nya: 16, 20, atau 24px |
+| `className`, `style` | `string`, `CSSProperties` | | Pada kartu |
+| `render` | `ReactElement \| (props) => ReactElement` | | Mengganti `div`: `a` atau `button` membuat kartu bisa diklik |
+
+#### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-variant` | Selalu; varian yang dipakai |
+| `data-size` | Selalu; ukuran yang dipakai |
+
+### Bagian lainnya
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| `Card.Header` | `div` | Wadah Title, Description, dan Action |
+| `Card.Title` | `h3` | `render={<h2 />}` mengganti tingkat heading agar cocok dengan kerangka halaman |
+| `Card.Description` | `p` | |
+| `Card.Action` | `div` | Tombol atau tautan, di tengah baris Title |
+| `Card.Content` | `div` | |
+| `Card.Footer` | `div` | Baris flex yang membungkus, berjarak 8px |
+
+Setiap bagian menerima `className`, `style`, `render`, dan `ref` ke elemennya; prop lain diteruskan
+apa adanya.
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-card` | Root |
+| `ow-card--default`, `ow-card--well` | Root, menurut `variant` |
+| `ow-card--sm`, `ow-card--md`, `ow-card--lg` | Root, menurut `size` |
+| `ow-card__header`, `ow-card__title`, `ow-card__description`, `ow-card__action` | Header dan isinya |
+| `ow-card__content`, `ow-card__footer` | Content dan Footer |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab | Memindahkan fokus ke kartu yang dirender sebagai tautan atau tombol, dan ke kontrol di dalam kartu biasa |
+
+- Kartu biasa tidak bisa difokus dan tidak punya role: ia hanya mengelompokkan konten. Title-nya
+  berupa heading, jadi pengguna pembaca layar bisa melompat dari kartu ke kartu. Pilih tingkat yang
+  pas dengan halaman lewat `render`, supaya kerangkanya tidak bolong.
+- Bila dirender sebagai tautan atau tombol, kartu menerima fokus dan menampilkan cincin fokus 2px di
+  luarnya. Teksnya menjadi namanya, jadi buat singkat: Title dan satu baris Description.
+- Kartu interaktif tidak boleh berisi konten interaktif lain: jangan pakai Action atau tombol dan
+  tautan di dalamnya, karena tautan di dalam tautan tidak sah dan tidak bisa dijangkau. `button`
+  hanya boleh berisi konten frasa, jadi di dalamnya render setiap bagian sebagai `span`
+  (`render={<span />}`); bila bisa, pilih kartu tautan.
+- Pada forced colors kartu tetap punya outline berwarna sistem, dan cincin fokusnya memakai warna
+  sorotan.
+
+## Tema [#theming]
+
+Card membaca token tema ini. Setel salah satunya pada kartu, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-panel` | Isi warna varian default |
+| `--ow-surface-shadow` | Bayangan varian default |
+| `--ow-well-bg` | Isi warna varian well |
+| `--ow-radius` | Sudutnya |
+| `--ow-fg` | Teks dan Title |
+| `--ow-muted` | Description dan Footer |
+| `--ow-hover` | Nada di atas kartu interaktif saat disorot penunjuk |
+| `--ow-focus` | Cincin fokus kartu interaktif |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap kartu, jadi setel pada kartunya sendiri.
+
+</ForMode>
+
+Padding-nya nilai privat milik root yang diatur oleh `size`; untuk nilai lain, setel
+`padding-block` pada Root dan `padding-inline` pada bagiannya dengan CSS biasa.
+
+## Gerak [#motion]
+
+Card tidak bergerak. Kartu interaktif berganti nada saat disorot seketika, tanpa transisi, jadi
+`prefers-reduced-motion` tidak mengubah apa pun, dan tidak ada yang berjalan saat diam.

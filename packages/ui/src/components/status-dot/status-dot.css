@@ -1,0 +1,91 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Status Dot (Base). A small round dot in a tone, the one shape for a status: live, healthy, a
+ * failing service. The label beside it carries the meaning, so the tone is never the only signal.
+ * With ping, a wave spreads from it and fades, for a live state: transform and opacity only, and
+ * still when motion is reduced.
+ */
+@layer owsem.components {
+  .ow-status-dot {
+    --_color: var(--ow-muted);
+    --_size: 8px;
+    /* How far the wave spreads, as a scale of the dot: less with a smaller motion scale. */
+    --_spread: calc(1 + 1.5 * var(--ow-motion-scale));
+    position: relative;
+    display: inline-block;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    border-radius: 50%;
+    background-color: var(--_color);
+    vertical-align: middle;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    print-color-adjust: exact;
+  }
+
+  .ow-status-dot--sm {
+    --_size: 6px;
+  }
+
+  .ow-status-dot--lg {
+    --_size: 10px;
+  }
+
+  .ow-status-dot--accent {
+    --_color: var(--ow-accent);
+  }
+
+  .ow-status-dot--good {
+    --_color: var(--ow-good);
+  }
+
+  .ow-status-dot--warning {
+    --_color: var(--ow-warning);
+  }
+
+  .ow-status-dot--critical {
+    --_color: var(--ow-critical);
+  }
+
+  /* The wave: a copy of the dot that grows and fades, over and over, on its own layer. */
+  .ow-status-dot--ping::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--_color);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: ow-status-dot-ping 1.4s var(--ow-ease-out) infinite;
+  }
+
+  @keyframes ow-status-dot-ping {
+    from {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+
+    to {
+      transform: scale(var(--_spread));
+      opacity: 0;
+    }
+  }
+
+  /* FR-20: no wave; the dot stays, and the label still says the state is live. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-status-dot--ping::before {
+      animation: none;
+    }
+  }
+
+  /* The tint is gone: the dot and its wave are the text color. */
+  @media (forced-colors: active) {
+    .ow-status-dot,
+    .ow-status-dot--ping::before {
+      background-color: CanvasText;
+    }
+  }
+}

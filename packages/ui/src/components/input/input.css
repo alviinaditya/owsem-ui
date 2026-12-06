@@ -126,6 +126,8 @@
   .ow-input:where([data-disabled], :disabled) {
     cursor: not-allowed;
     opacity: 0.5;
+    /* Chrome's caret browsing still draws a caret in a disabled input it is clicked into. */
+    caret-color: transparent;
   }
 
   .ow-input__wrapper {

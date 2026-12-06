@@ -288,11 +288,13 @@ describe("Input", () => {
     expect(input.getAnimations()).toEqual([]);
   });
 
-  test("disabled fades it and its icons, and it cannot take focus", async () => {
+  test("disabled fades it and its icons, and it cannot take focus or show a caret", async () => {
     const input = await mount(<Input aria-label="Name" disabled startIcon={<Star />} />);
     expect(input.disabled).toBe(true);
     expect("disabled" in input.dataset).toBe(true);
     expect(getComputedStyle(input).opacity).toBe("0.5");
+    // Chrome's caret browsing would draw one where the input is clicked.
+    expect(getComputedStyle(input).caretColor).toBe("rgba(0, 0, 0, 0)");
     const icon = input.parentElement?.querySelector(".ow-input__icon") as Element;
     expect(getComputedStyle(icon).opacity).toBe("0.5");
     input.focus();

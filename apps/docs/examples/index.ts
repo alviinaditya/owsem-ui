@@ -5,7 +5,9 @@ import AccordionPage from "./accordion";
 import AlertDialogPage from "./alert-dialog";
 import AutocompletePage from "./autocomplete";
 import AvatarPage from "./avatar";
+import BadgePage from "./badge";
 import ButtonPage from "./button";
+import CardPage from "./card";
 import CheckboxPage from "./checkbox";
 import CheckboxGroupPage from "./checkbox-group";
 import CodeBlockPage from "./code-block";
@@ -17,6 +19,7 @@ import ContextMenuPage from "./context-menu";
 import CopyButtonPage from "./copy-button";
 import DialogPage from "./dialog";
 import DrawerPage from "./drawer";
+import EmptyStatePage from "./empty-state";
 import FieldPage from "./field";
 import FieldsetPage from "./fieldset";
 import FormPage from "./form";
@@ -37,7 +40,10 @@ import ScrollAreaPage from "./scroll-area";
 import SelectPage from "./select";
 import SeparatorPage from "./separator";
 import SidebarPage from "./sidebar";
+import SkeletonPage from "./skeleton";
 import SliderPage from "./slider";
+import SpinnerPage from "./spinner";
+import StatusDotPage from "./status-dot";
 import SwitchPage from "./switch";
 import TablePage from "./table";
 import TableOfContentsPage from "./table-of-contents";
@@ -103,4 +109,10 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   autocomplete: AutocompletePage,
   "icon-morph": IconMorphPage,
   "code-block": CodeBlockPage,
+  badge: BadgePage,
+  "status-dot": StatusDotPage,
+  skeleton: SkeletonPage,
+  spinner: SpinnerPage,
+  card: CardPage,
+  "empty-state": EmptyStatePage,
 };

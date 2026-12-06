@@ -1,0 +1,155 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Card (Base). A wrapper: a panel resting on the surface shadow, with no edge (TK-7), or a recessed
+ * well with no shadow. The padding is a private value of the root: the root pads the top and the
+ * bottom and spaces its parts, and each part pads its own sides, so anything else put directly in
+ * the root (a list, a picture) runs to the card's sides. Rendered as a link or a button, the whole
+ * card is one target: the tone changes on hover and the focus ring shows, never an edge. Nothing
+ * moves, so nothing animates.
+ */
+@layer owsem.components {
+  .ow-card {
+    /* The theme tokens it reads (TK-9). */
+    --_bg: var(--ow-panel);
+    --_shadow: var(--ow-surface-shadow);
+    --_fg: var(--ow-fg);
+    --_muted: var(--ow-muted);
+    --_hover: var(--ow-hover);
+    --_focus: var(--ow-focus);
+    --_radius: var(--ow-radius);
+    --_pad: 20px;
+    --_gap: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--_gap);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-block: var(--_pad);
+    border-radius: var(--_radius);
+    background-color: var(--_bg);
+    box-shadow: var(--_shadow);
+    color: var(--_fg);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .ow-card--well {
+    --_bg: var(--ow-well-bg);
+    --_shadow: none;
+  }
+
+  .ow-card--sm {
+    --_pad: 16px;
+    --_gap: 12px;
+  }
+
+  .ow-card--lg {
+    --_pad: 24px;
+    --_gap: 20px;
+  }
+
+  /* Rendered as a link or a button, it looks the same as the div. */
+  .ow-card:where(a, button) {
+    margin: 0;
+    border: 0;
+    font-family: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* A button is only as wide as its content otherwise. */
+  .ow-card:where(button) {
+    inline-size: 100%;
+  }
+
+  /* The hover tone over the fill. */
+  @media (hover: hover) and (pointer: fine) {
+    .ow-card:where(a, button):hover {
+      background-image: linear-gradient(var(--_hover) 0 0);
+    }
+  }
+
+  /* FR-13: 2px outside the card. */
+  .ow-card:focus-visible {
+    outline: 2px solid var(--_focus);
+    outline-offset: 2px;
+  }
+
+  /*
+   * The Title and Description in the first column, an Action in a second one that exists only when
+   * there is an Action, so a header without one has no gap at its end.
+   */
+  .ow-card__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: flex-start;
+    column-gap: 16px;
+    padding-inline: var(--_pad);
+  }
+
+  .ow-card__header > :where(:not(.ow-card__action)) {
+    grid-column: 1;
+  }
+
+  .ow-card__title {
+    margin: 0;
+    color: var(--_fg);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+  }
+
+  .ow-card__description {
+    margin: 0;
+    margin-block-start: 4px;
+    color: var(--_muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  /*
+   * Centered on the Title's line, in the first row only. The negative margins keep a small or
+   * medium button from making that row taller, so the Description stays right under the Title.
+   */
+  .ow-card__action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: end;
+    margin-block: -8px;
+  }
+
+  .ow-card__content {
+    min-inline-size: 0;
+    padding-inline: var(--_pad);
+  }
+
+  .ow-card__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-inline: var(--_pad);
+    color: var(--_muted);
+    font-size: 0.8125rem;
+  }
+
+  /* DP-8: the fill and the shadow drop out, so an outline draws the edge in the system color. */
+  @media (forced-colors: active) {
+    .ow-card {
+      outline: 1px solid transparent;
+      outline-offset: -1px;
+    }
+
+    .ow-card:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+}

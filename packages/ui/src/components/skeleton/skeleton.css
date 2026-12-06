@@ -1,0 +1,72 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Skeleton (Base). A placeholder in the shape of content that is still loading: a tint of the text
+ * color with no edge (TK-7), like a field, so it reads on the page and on a panel alike. It pulses
+ * with opacity alone, and holds still when motion is reduced. A text Skeleton is a stack of lines,
+ * each exactly one line of the text around it tall, so the text replaces it without a jump.
+ */
+@layer owsem.components {
+  .ow-skeleton {
+    --_tint: color-mix(in oklab, var(--ow-fg) 8%, transparent);
+    --_radius: var(--ow-radius);
+    /* A text line's bar, centered in its line. */
+    --_bar: 0.8em;
+    display: block;
+    box-sizing: border-box;
+    animation: ow-skeleton-pulse 2s ease-in-out infinite;
+  }
+
+  /* The shapes carry the tint; a text Skeleton is only the stack of its lines. */
+  .ow-skeleton--rect,
+  .ow-skeleton--circle,
+  .ow-skeleton__line {
+    /* Invisible until forced colors draw it as the edge (DP-8). */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_tint);
+  }
+
+  /* A control's height until it is given its own. */
+  .ow-skeleton--rect {
+    block-size: 40px;
+    border-radius: var(--_radius);
+  }
+
+  /* An avatar's size until it is given its own; both sides, so a flex row never stretches it. */
+  .ow-skeleton--circle {
+    flex: none;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+  }
+
+  .ow-skeleton--text {
+    display: grid;
+  }
+
+  /* Grid items keep their margins, so each line is one line box tall. */
+  .ow-skeleton__line {
+    block-size: var(--_bar);
+    margin-block: calc((1lh - var(--_bar)) / 2);
+    border-radius: calc(var(--_radius) / 2);
+  }
+
+  /* The last of several lines is shorter, as a paragraph's is. */
+  .ow-skeleton__line:last-child:not(:first-child) {
+    inline-size: 60%;
+  }
+
+  @keyframes ow-skeleton-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  /* FR-20: a still tint. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-skeleton {
+      animation: none;
+    }
+  }
+}

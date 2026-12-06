@@ -1,3 +1,4 @@
+import { Badge } from "owsem-ui/base";
 import { type CatalogEntry, isAvailable } from "@/lib/catalog";
 import { type Dictionary, format } from "@/lib/dictionaries";
 
@@ -21,9 +22,9 @@ export function ComponentMeta({ entry, dict }: { entry: CatalogEntry; dict: Dict
   return (
     <p className="meta" data-family={entry.family}>
       {isAvailable(entry) ? null : (
-        <span className="badge" data-status="planned">
+        <Badge size="sm" data-status="planned">
           {dict.catalog.comingSoon}
-        </span>
+        </Badge>
       )}
       <span className="meta-text">{parts.join(" · ")}</span>
     </p>

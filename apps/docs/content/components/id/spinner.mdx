@@ -1,0 +1,112 @@
+---
+title: Spinner
+---
+
+import { Examples, Install, InspectButton, Part } from "@/components/component-page/docs";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `spinner`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Spinner } from "owsem-ui/base";
+
+export function Loading() {
+  return <Spinner label="Memuat" />;
+}
+```
+
+Spinner menunjukkan pekerjaan yang lamanya tidak diketahui. Ia cincin yang sama dengan yang tampil
+di [Button](/id/button) yang sedang memuat, digambar dan diatur waktunya dengan cara yang sama:
+cincin penuh yang pudar dan busur seperempat dalam warna teks, seukuran teks di sekitarnya ditambah
+2px. `size` memberinya ukuran teks Button, jadi Spinner di samping Button yang memuat dengan ukuran
+yang sama terlihat persis serupa. Untuk pekerjaan yang bisa diukur, pakai [Progress](/id/progress);
+untuk konten yang bentuknya sudah diketahui, pakai [Skeleton](/id/skeleton).
+
+Tidak ada komponen overlay: untuk menutupi area yang sedang memuat, taruh Spinner di lapisan absolut
+di tengah area itu, seperti contoh Di atas area, dan tandai areanya dengan `aria-busy`.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Sebuah `<span>` dengan `role="status"`, berisi cincin dan label yang tersembunyi secara visual.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-spinner` | `role="status"`; ukuran font ditambah 2px, persegi |
+| <Part name="Indicator" /> | `svg.ow-spinner__indicator` | Cincin dan busurnya, dalam `currentColor`; `aria-hidden` |
+| Label | `span.ow-spinner__label` | Labelnya, dibaca screen reader dan tidak pernah digambar; tidak dirender bila `aria-hidden` |
+
+## Referensi API [#api]
+
+### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | | Ukuran teks Button: 13, 14, atau 16px, untuk cincin 15, 16, atau 18px. Tanpa prop ini, teks di sekitarnya yang menentukan ukuran |
+| `label` | `string` | `"Loading"` | Yang dibacakan screen reader. Terjemahkan |
+| `aria-hidden` | `boolean` | | Hanya hiasan: tanpa role dan tanpa label, untuk saat teks di sampingnya sudah mengatakan hal yang sama |
+| `className` | `string` | | Ditambahkan ke kelas root |
+| `render` | `ReactElement \| (props) => ReactElement` | | Mengganti elemennya |
+
+Untuk ukuran lain, setel `font-size` pada Spinner atau di sekitarnya: cincinnya `1em + 2px`. Untuk
+warna lain, setel `color`. Ref diteruskan ke root; prop lain diteruskan apa adanya.
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | `size` disetel |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-spinner` | Root |
+| `ow-spinner--sm`, `ow-spinner--md`, `ow-spinner--lg` | Root, menurut `size` |
+| `ow-spinner__indicator` | Indicator |
+| `ow-spinner__label` | Label |
+
+## Aksesibilitas [#accessibility]
+
+Spinner adalah region status (`role="status"`) yang teksnya adalah `label`, tersembunyi secara
+visual. Status yang ditambahkan ke halaman bersama teksnya tidak diumumkan oleh semua screen reader,
+jadi untuk perubahan yang harus terdengar, biarkan satu status tetap ada di halaman dan ganti
+teksnya, atau taruh Spinner ber-`aria-hidden` di samping teks status yang sudah ada.
+
+- Tulis labelnya dalam bahasa halaman; defaultnya "Loading" dalam bahasa Inggris, jadi untuk halaman
+  berbahasa Indonesia berikan `label="Memuat"`. Sebutkan apa yang dimuat bila membantu: "Memuat
+  laporan".
+- Bila teks di sampingnya sudah mengatakannya ("Menyimpan draf…"), beri Spinner `aria-hidden` dan
+  pasang `role="status"` pada teks itu, agar diumumkan sekali saja.
+- Tandai area yang sedang memuat dengan `aria-busy="true"` selama memuat.
+- Spinner tidak bisa difokus dan tidak punya interaksi keyboard. Cincinnya berwarna teks, jadi
+  kontrasnya sama dengan teks, dan pada forced colors ia memakai warna teks sistem.
+
+## Tema [#theming]
+
+Spinner tidak membaca token tema: cincinnya `currentColor`, jadi warnanya mengikuti teks tempatnya
+berada, di permukaan apa pun dan di kedua tema. Setel `color` padanya, atau di sekitarnya, untuk
+warna lain, misalnya `var(--ow-accent)`.
+
+Ukurannya `1em + 2px`: setel `font-size` untuk ukuran di luar `sm`, `md`, dan `lg`.
+
+## Gerak [#motion]
+
+Cincinnya berputar sekali tiap 0,8 detik, dengan kecepatan tetap, lewat satu animasi CSS
+`transform` pada layer-nya sendiri dan tanpa skrip, persis seperti Button yang sedang memuat. Ia
+hanya tampil selama sesuatu dimuat, dan berputar memang gunanya, jadi ia beranimasi saat tidak ada
+yang lain bergerak.
+
+Dengan `prefers-reduced-motion` ia tidak berputar: cincinnya berdenyut di tempat, opacity-nya turun
+ke 0,4 lalu kembali, 0,8 detik tiap arah, seperti Button yang sedang memuat.

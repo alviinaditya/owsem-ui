@@ -2,8 +2,30 @@ import { expect, test } from "@playwright/test";
 import { demo, pageTests, pick, tools, visit } from "./example-page.ts";
 
 pageTests("table", {
-  examples: ["Default", "With caption", "Sizes", "Stacked", "Scrolling"],
-  parts: ["Root", "Caption", "Header", "Head", "Body", "Row", "Cell", "Footer"],
+  examples: [
+    "Default",
+    "With caption",
+    "Sizes",
+    "Stacked",
+    "Scrolling",
+    "Rows that open",
+    "Grouped rows",
+    "With pages",
+  ],
+  parts: [
+    "Root",
+    "Caption",
+    "Header",
+    "Head",
+    "Body",
+    "Row",
+    "Cell",
+    "Expandable",
+    "Trigger",
+    "Panel",
+    "GroupLabel",
+    "Footer",
+  ],
   specimen: ".ow-table__cell",
 });
 
@@ -78,4 +100,54 @@ test("the docs' own tables are Tables, and two in a row stay apart", async ({ pa
   await expect(h3.filter({ hasText: "Props" }).first()).toBeVisible();
   await expect(h3.filter({ hasText: "Data attributes" }).first()).toBeVisible();
   await expect(h3.filter({ hasText: "CSS classes" })).toHaveCount(1);
+});
+
+test("a click anywhere on a row opens it, Enter closes it, and the columns keep their widths", async ({
+  page,
+}) => {
+  await visit(page, "/en/table");
+  await pick(page, "Rows that open");
+  const widths = () =>
+    demo(page)
+      .locator("thead th")
+      .evaluateAll((ths) => ths.map((th) => Math.round(th.getBoundingClientRect().width)));
+  const before = await widths();
+  const trigger = demo(page).getByRole("button", { name: "INV-002" });
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  // On the amount, far from the title: the trigger's hit area covers the row.
+  const amount = await demo(page).getByRole("cell", { name: "$150.00" }).boundingBox();
+  if (!amount) throw new Error("no amount cell");
+  await page.mouse.click(amount.x + amount.width / 2, amount.y + amount.height / 2);
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(demo(page).getByText("Ray Porter")).toBeVisible();
+  expect(await widths()).toEqual(before);
+  await trigger.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(demo(page).getByText("Ray Porter")).toHaveCount(0);
+});
+
+test("grouped rows: each group's label is a heading for its rows", async ({ page }) => {
+  await visit(page, "/en/table");
+  await pick(page, "Grouped rows");
+  const labels = demo(page).locator("th[scope=rowgroup]");
+  await expect(labels).toHaveText(["November 2026", "October 2026"]);
+  await expect(labels.first()).toHaveAttribute("colspan", "4");
+  await expect(demo(page).locator("tbody").first().locator("tr")).toHaveCount(3);
+});
+
+test("the footer pages through the rows, and a new page size goes back to page 1", async ({
+  page,
+}) => {
+  await visit(page, "/en/table");
+  await pick(page, "With pages");
+  const rows = demo(page).locator("tbody tr");
+  await expect(rows).toHaveCount(5);
+  await demo(page).getByRole("button", { name: "3", exact: true }).click();
+  await expect(rows.first()).toContainText("INV-011");
+  await expect(demo(page).getByText("11–15 of 23")).toBeVisible();
+  await demo(page).getByRole("combobox", { name: "Rows per page" }).click();
+  await page.getByRole("option", { name: "10", exact: true }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(rows.first()).toContainText("INV-001");
+  await expect(demo(page).getByText("1–10 of 23")).toBeVisible();
 });

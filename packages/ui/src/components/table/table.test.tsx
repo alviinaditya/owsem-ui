@@ -1,5 +1,5 @@
 import { type CSSProperties, createRef, type ReactNode } from "react";
-import { describe, expect, onTestFinished, test } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { axeReport } from "../../../test/a11y.ts";
@@ -59,6 +59,59 @@ function Plain({
           <Table.Cell />
         </Table.Row>
       </Table.Footer>
+    </Table.Root>
+  );
+}
+
+/** The rows of ROWS, each a row that opens, after an optional plain body. */
+function Expanding({
+  width = 600,
+  open = [],
+  layout,
+  plainFirst,
+  colSpan,
+  panel,
+}: {
+  width?: number;
+  open?: number[];
+  layout?: "table" | "stack";
+  plainFirst?: boolean;
+  colSpan?: number;
+  panel?: ReactNode;
+}) {
+  return (
+    <Table.Root layout={layout} aria-label="Expanding" style={{ inlineSize: width }}>
+      <Table.Header>
+        <Table.Row>
+          {COLUMNS.map((name) => (
+            <Table.Head key={name}>{name}</Table.Head>
+          ))}
+        </Table.Row>
+      </Table.Header>
+      {plainFirst ? (
+        <Table.Body>
+          <Table.Row>
+            {["id", "string", "", "Its id"].map((value) => (
+              <Table.Cell key={value}>{value}</Table.Cell>
+            ))}
+          </Table.Row>
+        </Table.Body>
+      ) : null}
+      {ROWS.map((row, i) => (
+        <Table.Expandable key={row[0]} defaultOpen={open.includes(i)}>
+          <Table.Row>
+            <Table.Cell>
+              <Table.ExpandableTrigger>{row[0]}</Table.ExpandableTrigger>
+            </Table.Cell>
+            {row.slice(1).map((value) => (
+              <Table.Cell key={value}>{value}</Table.Cell>
+            ))}
+          </Table.Row>
+          <Table.ExpandablePanel colSpan={colSpan}>
+            {panel ?? `About ${row[0]}`}
+          </Table.ExpandablePanel>
+        </Table.Expandable>
+      ))}
     </Table.Root>
   );
 }
@@ -693,6 +746,347 @@ describe("Table theming", () => {
   });
 });
 
+describe("Table rows that open", () => {
+  const groups = () => [...document.querySelectorAll<HTMLElement>(".ow-table__expandable")];
+  const triggers = () => [...document.querySelectorAll<HTMLButtonElement>(".ow-table__trigger")];
+  const panelCells = () => [...document.querySelectorAll<HTMLElement>(".ow-table__panel-cell")];
+
+  test("each is a row group: the row with its trigger, then a panel row across every column", async () => {
+    await render(<Expanding />);
+    const table = q("table");
+    expect(groups().map((group) => group.tagName)).toEqual(["TBODY", "TBODY"]);
+    expect(groups()[0]?.classList.contains("ow-table__body")).toBe(true);
+    // Nothing but table parts in the table.
+    expect(table.querySelectorAll(":scope > div, tbody > div, tr > div")).toHaveLength(0);
+    const [first] = triggers();
+    expect(first?.tagName).toBe("BUTTON");
+    // Its name is the row's title, in it.
+    expect(first?.hasAttribute("aria-label")).toBe(false);
+    expect(first?.textContent).toBe("size");
+    expect(first?.getAttribute("aria-expanded")).toBe("false");
+    expect(panelCells().map((cell) => (cell as HTMLTableCellElement).colSpan)).toEqual([4, 4]);
+    expect(q(".ow-table__panel-cell").textContent).toBe("");
+  });
+
+  test("the trigger opens and closes its own panel", async () => {
+    const screen = await render(<Expanding />);
+    const [first, second] = triggers();
+    await userEvent.click(first as HTMLElement);
+    expect(first?.getAttribute("aria-expanded")).toBe("true");
+    expect(second?.getAttribute("aria-expanded")).toBe("false");
+    const panel = q(".ow-table__panel");
+    expect(first?.getAttribute("aria-controls")).toBe(panel.id);
+    await expect.element(screen.getByText("About size")).toBeVisible();
+    expect(screen.container.textContent).not.toContain("About disabled");
+    await userEvent.click(first as HTMLElement);
+    expect(first?.getAttribute("aria-expanded")).toBe("false");
+    await expect.poll(() => document.querySelector(".ow-table__panel")).toBeNull();
+  });
+
+  test("open and onOpenChange work as on a Collapsible, and disabled keeps it shut", async () => {
+    const onOpenChange = vi.fn();
+    await render(
+      <Table.Root>
+        <Table.Expandable open={false} onOpenChange={onOpenChange}>
+          <Table.Row>
+            <Table.Cell>
+              <Table.ExpandableTrigger>a</Table.ExpandableTrigger>
+            </Table.Cell>
+          </Table.Row>
+          <Table.ExpandablePanel>More</Table.ExpandablePanel>
+        </Table.Expandable>
+        <Table.Expandable disabled>
+          <Table.Row>
+            <Table.Cell>
+              <Table.ExpandableTrigger>b</Table.ExpandableTrigger>
+            </Table.Cell>
+          </Table.Row>
+          <Table.ExpandablePanel>More</Table.ExpandablePanel>
+        </Table.Expandable>
+        <Table.Expandable>
+          <Table.Row>
+            <Table.Cell>
+              <Table.ExpandableTrigger />c
+            </Table.Cell>
+          </Table.Row>
+          <Table.ExpandablePanel>More</Table.ExpandablePanel>
+        </Table.Expandable>
+      </Table.Root>,
+    );
+    const [controlled, disabled, empty] = triggers();
+    // Named "Details" when it holds no title.
+    expect(empty?.getAttribute("aria-label")).toBe("Details");
+    expect(controlled?.hasAttribute("aria-label")).toBe(false);
+    await userEvent.click(controlled as HTMLElement);
+    expect(onOpenChange.mock.calls[0]?.[0]).toBe(true);
+    expect(controlled?.getAttribute("aria-expanded")).toBe("false");
+    expect(disabled?.hasAttribute("data-disabled")).toBe(true);
+    (disabled as HTMLButtonElement).click();
+    expect(disabled?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("closed, the rows keep a plain table's pitch; the hairline is the panel cell's", async () => {
+    await render(
+      <div style={{ display: "grid", gap: 20 }}>
+        <Plain />
+        <Expanding />
+      </div>,
+    );
+    const [plain, expanding] = [...document.querySelectorAll(".ow-table")] as HTMLElement[];
+    const pitch = (table: HTMLElement) => {
+      const rows = [...table.querySelectorAll<HTMLElement>("tbody .ow-table__row")];
+      return (
+        (rows[1] as HTMLElement).getBoundingClientRect().top -
+        (rows[0] as HTMLElement).getBoundingClientRect().top
+      );
+    };
+    expect(pitch(expanding as HTMLElement)).toBeCloseTo(pitch(plain as HTMLElement), 1);
+    const row = q("tbody .ow-table__row", expanding);
+    const cells = [...row.querySelectorAll<HTMLElement>("td")];
+    expect(cells.map((cell) => getComputedStyle(cell).borderBottomWidth)).toEqual(
+      Array(4).fill("0px"),
+    );
+    expect(panelCells().map((cell) => getComputedStyle(cell).borderBottomWidth)).toEqual([
+      "1px",
+      "0px",
+    ]);
+    expect((panelCells()[0] as HTMLElement).getBoundingClientRect().height).toBe(1);
+  });
+
+  test("open, the panel sits under its row in the sheet, with the hairline below it", async () => {
+    await render(<Expanding open={[0]} />);
+    const [cell] = panelCells();
+    const style = getComputedStyle(cell as HTMLElement);
+    expect(style.backgroundColor).toBe(resolve("background-color", "var(--ow-panel)"));
+    expect(style.borderBottomWidth).toBe("1px");
+    expect(style.paddingTop).toBe("0px");
+    expect((cell as HTMLElement).getBoundingClientRect().height).toBeGreaterThan(20);
+    const content = getComputedStyle(q(".ow-table__panel-content"));
+    expect([content.paddingLeft, content.paddingBottom]).toEqual(["14px", "14px"]);
+    // The panel is Collapsible's: its height moves.
+    expect(q(".ow-table__panel").classList.contains("ow-collapsible__panel")).toBe(true);
+    expect(getComputedStyle(q(".ow-table__panel")).transitionProperty).toContain("block-size");
+    // The chevron turns up.
+    expect(getComputedStyle(q(".ow-table__indicator")).getPropertyValue("--_flip").trim()).toBe(
+      "1",
+    );
+  });
+
+  test("a plain body before them keeps its last hairline; the last row of the last body has none", async () => {
+    await render(<Expanding plainFirst />);
+    const plainRow = q("tbody[data-slot=table-body] td");
+    expect(getComputedStyle(plainRow).borderBottomWidth).toBe("1px");
+    expect(getComputedStyle(panelCells().at(-1) as HTMLElement).borderBottomWidth).toBe("0px");
+    // The sheet's curve stays on the first body only.
+    expect(getComputedStyle(plainRow).borderTopWidth).toBe("1px");
+    expect(getComputedStyle(q(".ow-table__expandable td")).borderTopWidth).toBe("0px");
+  });
+
+  test("the first body being one that opens still draws the sheet's curved edge", async () => {
+    await render(<Expanding />);
+    const first = q(".ow-table__expandable td");
+    expect(getComputedStyle(first).borderTopWidth).toBe("1px");
+    expect(getComputedStyle(first).borderTopLeftRadius).not.toBe("0px");
+  });
+
+  test("opening a row with wide content never changes the column widths", async () => {
+    await render(
+      <Expanding
+        panel={
+          <>
+            <div style={{ inlineSize: 2000 }}>wide</div>
+            {"long words ".repeat(80)}
+          </>
+        }
+      />,
+    );
+    const widths = () =>
+      [...document.querySelectorAll("thead th")].map((th) => th.getBoundingClientRect().width);
+    const before = widths();
+    await userEvent.click(triggers()[0] as HTMLElement);
+    await expect.poll(() => document.querySelector(".ow-table__panel")).not.toBeNull();
+    expect(widths()).toEqual(before);
+  });
+
+  test("colSpan can be given, and a heading in such a row is a row heading", async () => {
+    await render(
+      <Table.Root>
+        <Table.Expandable>
+          <Table.Row>
+            <Table.Head>a</Table.Head>
+            <Table.Cell>b</Table.Cell>
+          </Table.Row>
+          <Table.ExpandablePanel colSpan={5}>More</Table.ExpandablePanel>
+        </Table.Expandable>
+      </Table.Root>,
+    );
+    expect((q(".ow-table__panel-cell") as HTMLTableCellElement).colSpan).toBe(5);
+    expect(q("th").getAttribute("scope")).toBe("row");
+  });
+
+  test("stacked, the roles are stated and the panel's row carries the hairline", async () => {
+    await render(<Expanding layout="stack" width={360} open={[0]} />);
+    expect(groups().map((group) => group.getAttribute("role"))).toEqual(["rowgroup", "rowgroup"]);
+    const panelRows = [...document.querySelectorAll<HTMLElement>(".ow-table__panel-row")];
+    expect(panelRows.map((row) => row.getAttribute("role"))).toEqual(["row", "row"]);
+    expect(panelCells().map((cell) => cell.getAttribute("role"))).toEqual(["cell", "cell"]);
+    const main = q(".ow-table__expandable .ow-table__row");
+    expect(getComputedStyle(main).borderBottomWidth).toBe("0px");
+    expect(panelRows.map((row) => getComputedStyle(row).borderBottomWidth)).toEqual(["1px", "0px"]);
+    expect(getComputedStyle(panelCells()[0] as HTMLElement).borderBottomWidth).toBe("0px");
+  });
+
+  test("the whole row is the trigger's hit area: a click on any cell toggles it", async () => {
+    await render(<Expanding />);
+    const [first] = triggers();
+    const row = q(".ow-table__expandable .ow-table__row");
+    for (const cell of row.querySelectorAll<HTMLElement>("td")) {
+      const box = cell.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.right - 4, box.bottom - 4);
+      expect(hit, cell.textContent ?? "").toBe(first);
+    }
+    // A real click on the last cell, far from the title.
+    await userEvent.click(row.querySelector("td:last-child") as HTMLElement, { force: true });
+    expect(first?.getAttribute("aria-expanded")).toBe("true");
+    // The panel under it is not part of the hit area.
+    const panel = q(".ow-table__panel-content").getBoundingClientRect();
+    expect(document.elementFromPoint(panel.left + 40, panel.top + 4)).not.toBe(first);
+  });
+
+  test("a link in another cell keeps its own click, above the hit area", async () => {
+    await render(
+      <Table.Root layout="table" style={{ inlineSize: 500 }}>
+        <Table.Expandable>
+          <Table.Row>
+            <Table.Cell>
+              <Table.ExpandableTrigger>a</Table.ExpandableTrigger>
+            </Table.Cell>
+            <Table.Cell>
+              <a href="#invoice">Open</a>
+            </Table.Cell>
+          </Table.Row>
+          <Table.ExpandablePanel>More</Table.ExpandablePanel>
+        </Table.Expandable>
+      </Table.Root>,
+    );
+    const link = q("a");
+    const box = link.getBoundingClientRect();
+    expect(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)).toBe(
+      link,
+    );
+  });
+
+  test("hovered, the row takes the hover tint; with keyboard focus the ring goes around the row", async () => {
+    await render(<Expanding />);
+    const [first] = triggers();
+    const hitArea = () => getComputedStyle(first as HTMLElement, "::after");
+    expect(hitArea().backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await userEvent.hover(q(".ow-table__expandable td:last-child"), { force: true });
+    expect(hitArea().backgroundColor).toBe(resolve("background-color", "var(--ow-hover)"));
+    await userEvent.unhover(q(".ow-table__expandable td:last-child"));
+    (first as HTMLElement).focus();
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(first);
+    expect([hitArea().outlineStyle, hitArea().outlineWidth, hitArea().outlineOffset]).toEqual([
+      "solid",
+      "2px",
+      "-2px",
+    ]);
+    expect(getComputedStyle(first as HTMLElement).outlineStyle).toBe("none");
+  });
+
+  test("the chevron sits at the row's end on its first line; the last column keeps room for it", async () => {
+    await render(<Expanding />);
+    const row = q(".ow-table__expandable .ow-table__row").getBoundingClientRect();
+    const chevron = q(".ow-table__indicator").getBoundingClientRect();
+    const title = q(".ow-table__trigger").getBoundingClientRect();
+    expect([chevron.width, chevron.height]).toEqual([16, 16]);
+    expect(row.right - chevron.right).toBe(12);
+    expect(chevron.top + chevron.height / 2).toBeCloseTo(title.top + title.height / 2, 0);
+    expect(q(".ow-table__indicator").getAttribute("aria-hidden")).toBeNull();
+    expect(q(".ow-table__indicator svg").getAttribute("aria-hidden")).toBe("true");
+    for (const last of document.querySelectorAll<HTMLElement>("tr > :last-child:not([colspan])")) {
+      expect(getComputedStyle(last).paddingRight).toBe("38px");
+    }
+    // Last in its row, the panel's cell keeps its own padding.
+    expect(getComputedStyle(q(".ow-table__panel-cell")).paddingRight).toBe("0px");
+  });
+
+  test("stacked, the chevron sits on the title's line and the title keeps room for it", async () => {
+    await render(<Expanding layout="stack" width={360} />);
+    const row = q(".ow-table__expandable .ow-table__row").getBoundingClientRect();
+    const chevron = q(".ow-table__indicator").getBoundingClientRect();
+    const titleCell = q(".ow-table__expandable td");
+    const title = q(".ow-table__trigger").getBoundingClientRect();
+    expect(row.right - chevron.right).toBe(14);
+    expect(chevron.top + chevron.height / 2).toBeCloseTo(title.top + title.height / 2, 0);
+    expect(getComputedStyle(titleCell).paddingRight).toBe("24px");
+  });
+
+  test("has no axe violations with a row open, in light and dark, plain and stacked", async () => {
+    onTestFinished(() => {
+      delete root.dataset.theme;
+    });
+    const screen = await render(
+      <div style={{ display: "grid", gap: 40 }}>
+        <Expanding open={[0]} />
+        <Expanding open={[1]} layout="stack" width={360} />
+      </div>,
+    );
+    for (const theme of ["light", "dark"]) {
+      root.dataset.theme = theme;
+      await settle();
+      const { violations } = await axeReport(screen.container);
+      expect(violations, theme).toEqual([]);
+    }
+  });
+
+  test("its parts take className, ref, and data-slot", async () => {
+    const refs = {
+      group: createRef<HTMLTableSectionElement>(),
+      trigger: createRef<HTMLButtonElement>(),
+      panel: createRef<HTMLDivElement>(),
+    };
+    await render(
+      <Table.Root>
+        <Table.Expandable ref={refs.group} className="mine" defaultOpen>
+          <Table.Row>
+            <Table.Cell>
+              <Table.ExpandableTrigger ref={refs.trigger} className="mine">
+                a
+              </Table.ExpandableTrigger>
+            </Table.Cell>
+          </Table.Row>
+          <Table.ExpandablePanel ref={refs.panel} className="mine">
+            More
+          </Table.ExpandablePanel>
+        </Table.Expandable>
+      </Table.Root>,
+    );
+    expect(refs.group.current?.tagName).toBe("TBODY");
+    expect(refs.trigger.current?.tagName).toBe("BUTTON");
+    expect(refs.panel.current?.classList.contains("ow-table__panel")).toBe(true);
+    for (const ref of Object.values(refs))
+      expect(ref.current?.classList.contains("mine")).toBe(true);
+    const slots = [...q(".ow-table__expandable").querySelectorAll("[data-slot]")].map((el) =>
+      el.getAttribute("data-slot"),
+    );
+    expect(q(".ow-table__expandable").getAttribute("data-slot")).toBe("table-expandable");
+    expect(slots).toEqual([
+      "table-row",
+      "table-cell",
+      "table-value",
+      "table-expandable-trigger",
+      "table-expandable-indicator",
+      "table-panel-row",
+      "table-panel-cell",
+      "table-expandable-panel",
+      "table-panel-content",
+    ]);
+  });
+});
+
 test("every part has its data-slot, and an outer part's data-slot wins", async () => {
   await render(<Plain caption="Props" />);
   const slots = [
@@ -731,4 +1125,126 @@ test("size sm adds a modifier class and keeps data-size", async () => {
   await render(<Plain size="sm" />);
   expect(q(".ow-table").classList.contains("ow-table--sm")).toBe(true);
   expect(q(".ow-table").getAttribute("data-size")).toBe("sm");
+});
+
+function Grouped({ layout, headless }: { layout?: "table" | "stack"; headless?: boolean }) {
+  return (
+    <Table.Root layout={layout} aria-label="Grouped" style={{ inlineSize: layout ? 360 : 600 }}>
+      {headless ? null : (
+        <Table.Header>
+          <Table.Row>
+            {COLUMNS.map((name) => (
+              <Table.Head key={name}>{name}</Table.Head>
+            ))}
+          </Table.Row>
+        </Table.Header>
+      )}
+      {[ROWS.slice(0, 1), ROWS.slice(1)].map((rows, i) => (
+        <Table.Body key={rows[0]?.[0]}>
+          <Table.GroupLabel>{i ? "Later" : "First"}</Table.GroupLabel>
+          {rows.map((row) => (
+            <Table.Row key={row[0]}>
+              {row.map((value) => (
+                <Table.Cell key={value}>{value}</Table.Cell>
+              ))}
+            </Table.Row>
+          ))}
+        </Table.Body>
+      ))}
+    </Table.Root>
+  );
+}
+
+describe("Table groups", () => {
+  const labels = () => [
+    ...document.querySelectorAll<HTMLTableCellElement>(".ow-table__group-label"),
+  ];
+
+  test("a label is the first row of its body: one rowgroup heading across every column", async () => {
+    await render(<Grouped />);
+    const [first] = labels();
+    expect(first?.tagName).toBe("TH");
+    expect(first?.getAttribute("scope")).toBe("rowgroup");
+    expect(labels().map((label) => label.colSpan)).toEqual([4, 4]);
+    expect(first?.parentElement?.classList.contains("ow-table__group-row")).toBe(true);
+    expect(first?.parentElement?.parentElement?.firstElementChild).toBe(first?.parentElement);
+    expect(first?.getAttribute("data-slot")).toBe("table-group-label");
+    expect(first?.parentElement?.getAttribute("data-slot")).toBe("table-group-row");
+  });
+
+  test("with no header, the columns are counted from the first row of cells", async () => {
+    await render(<Grouped headless />);
+    expect(labels().map((label) => label.colSpan)).toEqual([4, 4]);
+  });
+
+  test("it is a band of the tint on the panel, small muted text, under a hairline", async () => {
+    await render(<Grouped />);
+    const style = getComputedStyle(labels()[1] as HTMLElement);
+    expect(style.backgroundColor).toBe(resolve("background-color", "var(--ow-panel)"));
+    expect(style.backgroundImage).toContain("linear-gradient");
+    expect(style.color).toBe(resolve("color", "var(--ow-muted)"));
+    expect([style.fontSize, style.fontWeight]).toEqual(["12px", "500"]);
+    expect([style.paddingTop, style.paddingLeft]).toEqual(["6px", "14px"]);
+    expect(style.borderBottomWidth).toBe("1px");
+    // The row before the second group keeps its hairline.
+    const before = labels()[1]?.closest("tbody")?.previousElementSibling;
+    expect(
+      getComputedStyle(before?.querySelector("td:last-child") as HTMLElement).borderBottomWidth,
+    ).toBe("1px");
+  });
+
+  test("first under the header, it opens the sheet: the hairline above and the curved corners", async () => {
+    await render(<Grouped />);
+    const style = getComputedStyle(labels()[0] as HTMLElement);
+    expect(style.borderTopWidth).toBe("1px");
+    expect(style.borderTopLeftRadius).toBe("12px");
+    expect(style.borderTopRightRadius).toBe("12px");
+    expect(getComputedStyle(labels()[1] as HTMLElement).borderTopWidth).toBe("0px");
+  });
+
+  test("stacked, a label is a block band and its roles are stated", async () => {
+    await render(<Grouped layout="stack" />);
+    const [first] = labels();
+    expect(getComputedStyle(first as HTMLElement).display).toBe("block");
+    expect(getComputedStyle(first?.parentElement as HTMLElement).display).toBe("block");
+    expect(first?.getAttribute("role")).toBe("rowheader");
+    expect(first?.parentElement?.getAttribute("role")).toBe("row");
+    expect(getComputedStyle(first as HTMLElement).paddingTop).toBe("8px");
+  });
+
+  test("colSpan, className, ref, and render pass through", async () => {
+    const ref = createRef<HTMLTableCellElement>();
+    await render(
+      <Table.Root>
+        <Table.Body>
+          <Table.GroupLabel ref={ref} className="mine" colSpan={3} id="g">
+            Group
+          </Table.GroupLabel>
+        </Table.Body>
+      </Table.Root>,
+    );
+    expect(ref.current?.tagName).toBe("TH");
+    expect(ref.current?.colSpan).toBe(3);
+    expect(ref.current?.id).toBe("g");
+    expect(ref.current?.classList.contains("mine")).toBe(true);
+    expect(ref.current?.classList.contains("ow-table__group-label")).toBe(true);
+  });
+
+  test("has no axe violations, in light and dark, plain and stacked", async () => {
+    onTestFinished(() => {
+      delete root.dataset.theme;
+    });
+    const screen = await render(
+      <div style={{ display: "grid", gap: 40 }}>
+        <Grouped />
+        <Grouped layout="stack" />
+      </div>,
+    );
+    for (const theme of ["light", "dark"]) {
+      root.dataset.theme = theme;
+      await settle();
+      const { violations } = await axeReport(screen.container);
+      expect(violations, theme).toEqual([]);
+    }
+  });
 });

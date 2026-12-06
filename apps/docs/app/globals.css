@@ -5059,3 +5059,35 @@ body {
 .demo-pagination-size {
   inline-size: 4.5rem;
 }
+
+/* Table's rows that open: the details as pairs, a label beside its value. */
+.demo-table-details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.demo-table-details dt {
+  color: var(--ow-muted);
+}
+
+.demo-table-details dd {
+  margin: 0;
+}
+
+/* Table's footer with pages: the range, the rows per page, and the pages at the end; narrower, it wraps. */
+.demo-table-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.demo-table-pager > .ow-pagination {
+  margin-inline-start: auto;
+}

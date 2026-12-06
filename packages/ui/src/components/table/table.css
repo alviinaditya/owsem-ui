@@ -1,4 +1,5 @@
 @import "../scroll-area/scroll-area.css";
+@import "../collapsible/collapsible.css";
 
 @layer owsem.tokens, owsem.components;
 
@@ -106,9 +107,165 @@
     font-weight: 500;
   }
 
-  /* No hairline after the last row of the body. */
-  :where(.ow-table__body > .ow-table__row:last-child) > :is(.ow-table__head, .ow-table__cell) {
+  /* No hairline after the last row of the last body. */
+  :where(.ow-table__body:last-of-type > .ow-table__row:last-child)
+  > :is(.ow-table__head, .ow-table__cell) {
     border-block-end: 0;
+  }
+
+  /*
+   * A row that opens: its hairline is drawn by the panel's cell under it, which is empty and only
+   * that hairline while closed, so the rows keep their pitch; open, the line moves down below what
+   * it shows, and the row and its panel read as one.
+   */
+  :where(.ow-table__expandable > .ow-table__row) > :is(.ow-table__head, .ow-table__cell) {
+    border-block-end: 0;
+  }
+
+  .ow-table__panel-cell {
+    padding: 0;
+    border-block-end: 1px solid var(--_line);
+    background-color: var(--_panel);
+  }
+
+  :where(.ow-table__body:last-of-type > .ow-table__panel-row:last-child) > .ow-table__panel-cell {
+    border-block-end: 0;
+  }
+
+  /* The box that moves is Collapsible's; the content in it never widens the columns. */
+  .ow-table__panel-content {
+    contain: inline-size;
+    padding: 0 var(--_px) calc(var(--_py) + 4px);
+  }
+
+  /*
+   * The trigger is the row's title, a button that reads as text; its ::after stretches over the
+   * whole row, so a click anywhere on it toggles the panel, and that is where the hover, the press,
+   * and the focus ring show. The row is its box.
+   */
+  :where(.ow-table__expandable) > .ow-table__row {
+    position: relative;
+  }
+
+  .ow-table__trigger {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ow-table__trigger::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  /* Under the header's curve, the row's top corners curve with the sheet. */
+  :where(.ow-table__header + .ow-table__expandable > .ow-table__row:first-child)
+  .ow-table__trigger::after {
+    border-start-start-radius: var(--_sheet-radius);
+    border-start-end-radius: var(--_sheet-radius);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-table__trigger:hover:not(:active, [data-disabled])::after {
+      background-color: var(--ow-hover);
+    }
+  }
+
+  .ow-table__trigger:active:not([data-disabled])::after {
+    background-color: color-mix(in oklab, var(--_fg) 8%, transparent);
+  }
+
+  .ow-table__trigger:focus-visible {
+    outline: none;
+  }
+
+  .ow-table__trigger:focus-visible::after {
+    outline: 2px solid var(--_focus);
+    outline-offset: -2px;
+  }
+
+  .ow-table__trigger:where([data-disabled])::after {
+    cursor: default;
+  }
+
+  /* What else in the row takes a click, such as a link or a menu, sits over the trigger. */
+  :where(.ow-table__expandable > .ow-table__row)
+  :where(a[href], button, input, select, textarea, [tabindex]):not(.ow-table__trigger) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /*
+   * The chevron, for the eye only: at the row's end, on its first line, Collapsible's two strokes
+   * turning from down to up as the panel opens. The last column keeps room for it.
+   */
+  .ow-table__indicator {
+    --_flip: 0;
+    position: absolute;
+    inset-block-start: calc(var(--_py) + (1lh - 16px) / 2);
+    inset-inline-end: calc(var(--_px) - 2px);
+    inline-size: 16px;
+    block-size: 16px;
+    color: var(--_muted);
+    pointer-events: none;
+  }
+
+  /* Under the header's curve, the row's cells are 1px lower: the sheet's hairline is above them. */
+  .ow-table:where(:not([data-layout="stack"]))
+    :where(.ow-table__header + .ow-table__expandable > .ow-table__row:first-child)
+    .ow-table__indicator {
+    inset-block-start: calc(var(--_py) + 1px + (1lh - 16px) / 2);
+  }
+
+  .ow-table__trigger:where([data-panel-open]) .ow-table__indicator {
+    --_flip: 1;
+  }
+
+  .ow-table__trigger:where([data-disabled]) .ow-table__indicator {
+    opacity: 0.5;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-table__trigger:hover:not([data-disabled]) .ow-table__indicator {
+      color: var(--_fg);
+    }
+  }
+
+  .ow-table__indicator > svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .ow-table:where(:not([data-layout="stack"]))
+    .ow-table__table:has(.ow-table__expandable)
+    :is(.ow-table__head, .ow-table__cell):last-child {
+    padding-inline-end: calc(var(--_px) + 24px);
+  }
+
+  /*
+   * A group of rows: its label is a band of the tint across the sheet, a small heading over the
+   * rows it names.
+   */
+  .ow-table__group-label {
+    padding: calc(var(--_py) - 4px) var(--_px);
+    border-block-end: 1px solid var(--_line);
+    border-block-start-color: var(--_line);
+    background-color: var(--_panel);
+    background-image: linear-gradient(var(--_tint), var(--_tint));
+    color: var(--_muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: start;
   }
 
   /*
@@ -131,21 +288,27 @@
 
   /* The sheet's top edge: a hairline under the header that curves down at both ends. */
   .ow-table:where(:not([data-layout="stack"]))
-    :where(.ow-table__header + .ow-table__body > .ow-table__row:first-child)
-    > :is(.ow-table__head, .ow-table__cell) {
+    :where(
+      .ow-table__header + .ow-table__body > :is(.ow-table__row, .ow-table__group-row):first-child
+    )
+    > :is(.ow-table__head, .ow-table__cell, .ow-table__group-label) {
     border-block-start-width: 1px;
     border-block-start-style: solid;
   }
 
   .ow-table:where(:not([data-layout="stack"]))
-    :where(.ow-table__header + .ow-table__body > .ow-table__row:first-child)
-    > :is(.ow-table__head, .ow-table__cell):first-child {
+    :where(
+      .ow-table__header + .ow-table__body > :is(.ow-table__row, .ow-table__group-row):first-child
+    )
+    > :is(.ow-table__head, .ow-table__cell, .ow-table__group-label):first-child {
     border-start-start-radius: var(--_sheet-radius);
   }
 
   .ow-table:where(:not([data-layout="stack"]))
-    :where(.ow-table__header + .ow-table__body > .ow-table__row:first-child)
-    > :is(.ow-table__head, .ow-table__cell):last-child {
+    :where(
+      .ow-table__header + .ow-table__body > :is(.ow-table__row, .ow-table__group-row):first-child
+    )
+    > :is(.ow-table__head, .ow-table__cell, .ow-table__group-label):last-child {
     border-start-end-radius: var(--_sheet-radius);
   }
 
@@ -192,8 +355,56 @@
     border-block-end: 1px solid var(--_line);
   }
 
-  .ow-table:where([data-layout="stack"]) .ow-table__body > .ow-table__row:last-child {
+  .ow-table:where([data-layout="stack"]) .ow-table__body:last-of-type > .ow-table__row:last-child {
     border-block-end: 0;
+  }
+
+  /* Stacked, a row that opens leaves its hairline to the panel's row, as in the table. */
+  .ow-table:where([data-layout="stack"]) .ow-table__expandable > .ow-table__row {
+    border-block-end: 0;
+  }
+
+  .ow-table:where([data-layout="stack"]) :is(.ow-table__panel-row, .ow-table__panel-cell) {
+    display: block;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__panel-row {
+    border-block-end: 1px solid var(--_line);
+  }
+
+  .ow-table:where([data-layout="stack"])
+    .ow-table__body:last-of-type
+    > .ow-table__panel-row:last-child {
+    border-block-end: 0;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__panel-cell {
+    border: 0;
+    background: none;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__panel-content {
+    padding-block-end: calc(var(--_py) + 6px);
+  }
+
+  /* Stacked, the title of a row that opens keeps room for its chevron, on the title's line. */
+  .ow-table:where([data-layout="stack"]) .ow-table__indicator {
+    inset-block-start: calc(var(--_py) + 6px + (1lh - 16px) / 2);
+    inset-inline-end: var(--_px);
+  }
+
+  .ow-table:where([data-layout="stack"])
+    :where(.ow-table__expandable > .ow-table__row)
+    > :is(.ow-table__head, .ow-table__cell):first-child {
+    padding-inline-end: 24px;
+  }
+
+  .ow-table:where([data-layout="stack"]) :is(.ow-table__group-row, .ow-table__group-label) {
+    display: block;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__group-label {
+    padding-block: calc(var(--_py) - 2px);
   }
 
   .ow-table:where([data-layout="stack"]) .ow-table__footer > .ow-table__row {
@@ -253,8 +464,18 @@
 
     .ow-table__head,
     .ow-table__cell,
-    .ow-table:where([data-layout="stack"]) .ow-table__row {
+    .ow-table__group-label,
+    .ow-table__panel-cell,
+    .ow-table:where([data-layout="stack"]) :is(.ow-table__row, .ow-table__panel-row) {
       border-color: CanvasText;
+    }
+
+    .ow-table__trigger:focus-visible::after {
+      outline-color: Highlight;
+    }
+
+    .ow-table__trigger:where([data-disabled]) .ow-table__indicator {
+      color: GrayText;
     }
   }
 }

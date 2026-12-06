@@ -2114,6 +2114,20 @@ import { Table } from "owsem-ui/owsem"; // or "@/components/owsem/table"
 - `layout`: `"auto"` (default, stacks under `stackBelow`, 480 px, measured on the Root), `"table"`,
   or `"stack"`. Stacked: the first cell titles the row, the others show their column's `Head` text,
   and the header row stays for screen readers. `size="sm"` tightens the cells.
+- Rows that open: `Table.Expandable` (a `tbody` of its own, a Collapsible.Root: `open`,
+  `defaultOpen`, `onOpenChange`, `disabled`) in place of `Body`, holding the `Row` with its title
+  inside `Table.ExpandableTrigger` (`<Table.Cell><Table.ExpandableTrigger>INV-001</Table.ExpandableTrigger></Table.Cell>`),
+  then a `Table.ExpandablePanel` (one cell across every column, counted in the browser, so pass
+  `colSpan` when server-rendered; Collapsible's height motion). The trigger reads as text and its
+  `::after` covers the row: a click anywhere toggles it, the hover tint and focus ring are on the
+  row, and a chevron (`aria-hidden`) sits at the row's end, the last column keeping room for it.
+  Links and buttons in other cells stay above the hit area. Never add a column for it (an empty
+  heading). Closed, the rows keep a plain row's pitch; the panel's content never widens the columns.
+- Groups: a `Body` per group, `Table.GroupLabel` first (`<Table.GroupLabel>November 2026</Table.GroupLabel>`):
+  a `th scope="rowgroup"` across every column (`colSpan` as the panel's), a band of the tint with
+  12px muted text. Rows that open cannot be in a group: `Expandable` is a `tbody` of its own.
+- Paging: put the range, a `Select size="sm"` for the rows per page, and `Pagination size="sm"` in
+  one `Table.Cell colSpan={columns}` in `Table.Footer`; go back to page 1 when the page size changes.
 - Reads `--ow-panel`, `--ow-surface-shadow`, `--ow-radius`, `--ow-fg`, `--ow-muted`, `--ow-line`,
   and `--ow-focus`. It does not style `code` in cells; do that in your CSS.
 

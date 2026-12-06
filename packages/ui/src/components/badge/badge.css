@@ -1,0 +1,99 @@
+@import "../status-dot/status-dot.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Badge (Base). A small pill label: a flat tint of its tone with text in the tone, no edge (TK-7).
+ * The tone is never the only signal: the text says what it means. An icon or a Status Dot can
+ * lead the text. It does not move and has no states.
+ */
+@layer owsem.components {
+  .ow-badge {
+    --_bg: color-mix(in oklab, var(--ow-fg) 8%, transparent);
+    /* Muted leans toward the text color: it must read on the tint over any surface. */
+    --_fg: color-mix(in oklab, var(--ow-muted) 70%, var(--ow-fg));
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    min-block-size: 24px;
+    padding-block: 0;
+    padding-inline: 10px;
+    border: 0;
+    /* literal: a pill, whatever the theme's radius */
+    border-radius: 999px;
+    /* Invisible until forced colors draw it as the edge (DP-8). */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_bg);
+    color: var(--_fg);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    vertical-align: middle;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    print-color-adjust: exact;
+  }
+
+  .ow-badge--sm {
+    gap: 4px;
+    min-block-size: 20px;
+    padding-inline: 8px;
+    font-size: 0.75rem;
+  }
+
+  .ow-badge--lg {
+    min-block-size: 28px;
+    padding-inline: 12px;
+    font-size: 0.875rem;
+  }
+
+  /*
+   * A tint of the tone with text in the tone leaning toward the text color, as a selected pill:
+   * 70% of the tone keeps it at 4.5:1 or more on its tint, in both themes.
+   */
+  .ow-badge--accent {
+    --_bg: color-mix(in oklab, var(--ow-accent) 14%, transparent);
+    --_fg: color-mix(in oklab, var(--ow-accent) 70%, var(--ow-fg));
+  }
+
+  .ow-badge--good {
+    --_bg: color-mix(in oklab, var(--ow-good) 14%, transparent);
+    --_fg: color-mix(in oklab, var(--ow-good) 70%, var(--ow-fg));
+  }
+
+  .ow-badge--warning {
+    --_bg: color-mix(in oklab, var(--ow-warning) 14%, transparent);
+    --_fg: color-mix(in oklab, var(--ow-warning) 70%, var(--ow-fg));
+  }
+
+  .ow-badge--critical {
+    --_bg: color-mix(in oklab, var(--ow-critical) 14%, transparent);
+    --_fg: color-mix(in oklab, var(--ow-critical) 70%, var(--ow-fg));
+  }
+
+  /* A leading (or trailing) icon, as tall as the text. */
+  .ow-badge > svg {
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+  }
+
+  /* Rendered as a link or a button: the focus ring, 2px outside the pill. */
+  .ow-badge:focus-visible {
+    outline: 2px solid var(--ow-focus);
+    outline-offset: 2px;
+  }
+
+  /* The tint is gone: the pill keeps its outline as the edge, and the ring is the highlight. */
+  @media (forced-colors: active) {
+    .ow-badge:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

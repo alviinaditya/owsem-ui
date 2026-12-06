@@ -32,6 +32,7 @@ export const PROPS: readonly string[] = [
   "display",
   "position",
   "boxSizing",
+  "caretColor",
   "zIndex",
   "overflow",
   "isolation",

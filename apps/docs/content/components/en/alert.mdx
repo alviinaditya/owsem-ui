@@ -1,0 +1,148 @@
+---
+title: Alert
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `alert` item
+of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Alert } from "owsem-ui/base";
+
+export function DeployFailed() {
+  return (
+    <Alert.Root tone="critical">
+      <Alert.Icon />
+      <Alert.Title>Deploy failed</Alert.Title>
+      <Alert.Description>The build stopped at step 3 of 5.</Alert.Description>
+    </Alert.Root>
+  );
+}
+```
+
+An alert is a message inside the page, beside the content it is about: a flat tint of its tone with
+the tone's icon, a title, a description, and optional actions. Pick the tone by what the message
+means:
+
+- `neutral` (the default): a fact worth knowing, such as an app with no domain yet.
+- `accent`: a suggestion or a first step, such as inviting the team.
+- `good`: a check that passed.
+- `warning`: something that may go wrong, while the person can still go on.
+- `critical`: a problem that needs action, such as a failed deploy.
+
+Use `size="sm"` in a dialog or a compact card. Without a Title, the Description is the whole message
+and sits on the icon's line. To let people dismiss an alert, put a Dismiss button in Actions and
+remove the alert in your own state; for a message that comes and goes by itself, use
+[Toast](/en/toast).
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Every part is a plain element that takes `render` and `ref`.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-alert` | `role="status"`, or `role="alert"` when critical; a grid with the icon beside the text |
+| <Part name="Icon" /> | `span.ow-alert__icon` | The tone's icon, 20px (16px small), `aria-hidden`. Level with the top of the title's capitals when text follows the title; centered on the line otherwise |
+| <Part name="Title" /> | `div.ow-alert__title` | What happened, at weight 600 |
+| <Part name="Description" /> | `div.ow-alert__description` | The detail, or the whole message without a Title |
+| <Part name="Actions" /> | `div.ow-alert__actions` | A wrapping row of buttons, 12px under the text |
+
+## API reference [#api]
+
+### Alert.Root
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `tone` | `"neutral" \| "accent" \| "good" \| "warning" \| "critical"` | `"neutral"` | The tint and the icon |
+| `size` | `"sm" \| "md"` | `"md"` | 12 or 16px padding, 13 or 14px text |
+| `role` | `string` | `"alert"` when critical, else `"status"` | Yours wins, such as `"note"` |
+| `render` | `ReactElement \| (props) => ReactElement` | | Replaces the element |
+
+#### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-tone` | Always; the chosen tone |
+| `data-size` | Always; the chosen size |
+
+### Alert.Icon
+
+Without children it draws the tone's icon: info for neutral and accent, a circled check for good, a
+triangle for warning, an octagon for critical (Lucide). Children replace it. It is always
+`aria-hidden`.
+
+### Alert.Title, Alert.Description, Alert.Actions
+
+Plain `<div>`s that take `className`, `render`, and `ref`. Render the Title as a heading
+(`render={<h2 />}`) where the page needs one. Paragraphs in a Description sit 6px apart.
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-alert` | Root |
+| `ow-alert--sm`, `ow-alert--md` | Root, by `size` |
+| `ow-alert--neutral`, `ow-alert--accent`, `ow-alert--good`, `ow-alert--warning`, `ow-alert--critical` | Root, by `tone` |
+| `ow-alert__icon` | Icon |
+| `ow-alert__title` | Title |
+| `ow-alert__description` | Description |
+| `ow-alert__actions` | Actions |
+
+## Accessibility [#accessibility]
+
+An alert is not focusable; the buttons and links in its Actions are, in the page's order.
+
+- A critical alert has `role="alert"`: screen readers read it out as soon as it appears. Use that
+  tone only for what needs attention now. The others have `role="status"`, read out politely when
+  they appear or change. An alert that is on the page from the start is not announced; pass
+  `role="note"` for one that never changes.
+- The tone is never the only signal: each tone's icon has its own shape, and the title says what
+  happened. The icon is hidden from screen readers, so write the title for them too.
+- The title and the description have 4.5:1 contrast on every tint, in both themes.
+- With `prefers-contrast: more` the alert gets a 1px edge; in forced colors it keeps its outline,
+  and the icon takes the text color.
+
+## Theming [#theming]
+
+Alert reads these theme tokens. Set one on an alert, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The text, and the neutral tint (6%) |
+| `--ow-muted` | The neutral icon, and 70% of the description |
+| `--ow-accent`, `--ow-good`, `--ow-warning`, `--ow-critical` | Each tone's icon and its tint (10%, warning 12%) |
+| `--ow-radius` | The corners |
+| `--ow-edge` | The edge when more contrast is asked for |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Alert's root, so set yours on the alert itself.
+
+</ForMode>
+
+The tint is translucent, so an alert reads on the page and on a card alike. It has no shadow and no
+border: it is a message, not a surface.
+
+## Motion [#motion]
+
+Alert does not move: a change of tone or text changes it at once, and nothing runs at rest.
+`prefers-reduced-motion` changes nothing. To bring an alert in or out with motion, animate its
+container in your page.

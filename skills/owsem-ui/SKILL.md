@@ -172,9 +172,9 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
-**Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
-**Select**, **Separator**, **Slider**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
+**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
+**Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
@@ -1415,6 +1415,190 @@ import { Meter } from "owsem-ui/base"; // or "@/components/owsem/meter"
   an item picks its part (`aria-pressed`) and the other segments fade to 0.38; pressing it again clears it.
   Without a Group the parts render and nothing is active. `Meter.LegendItem` is a Base UI Button (`render`,
   `disabled`).
+
+### Badge
+
+A small pill label for a status or a category. Registry item: `badge` (brings `status-dot`).
+
+```tsx
+import { Badge } from "owsem-ui/base"; // or "@/components/owsem/badge"
+<Badge tone="good">Active</Badge>
+<Badge tone="critical" dot="ping">Incident</Badge>
+```
+
+- Renders `<span class="ow-badge">`: a flat tint of its tone with text in that tone, no edge, a
+  pill whatever `--ow-radius` is. Not focusable. Use it instead of a styled `span` for statuses,
+  categories, and markers such as "Primary".
+- Props: `tone` (`"neutral"` default, `"accent"`, `"good"`, `"warning"`, `"critical"`), `size`
+  (`"sm"`, `"md"` default, `"lg"`: 20, 24, or 28px tall), `dot` (`true` for a Status Dot in the
+  badge's tone before the text, `"ping"` for a live one), `className`, `style`, `render` (e.g.
+  `render={<a href="…" />}`, which gets a focus ring). Other props pass through; the ref goes to
+  the `span`. `badgeVariants({ size, tone })` gives the classes.
+- The tone is never the only signal: the text must say the status. An `svg` child is sized to
+  1em; give it `aria-hidden`. The dot is `aria-hidden`.
+- Reads `--ow-fg` (the neutral tint, and 30% of every tone's text), `--ow-muted`, `--ow-accent`,
+  `--ow-good`, `--ow-warning`, `--ow-critical` (14% tint, 70% of the text), and `--ow-focus`.
+
+### Status Dot
+
+A small round dot for a status, beside its label. Registry item: `status-dot`.
+
+```tsx
+import { StatusDot } from "owsem-ui/base"; // or "@/components/owsem/status-dot"
+<span><StatusDot tone="good" ping /> Healthy</span>
+<StatusDot tone="critical" label="Down" />
+```
+
+- Renders `<span class="ow-status-dot" aria-hidden="true">`: a round dot in `--ow-muted`,
+  `--ow-accent`, `--ow-good`, `--ow-warning`, or `--ow-critical`. Always pair it with text; with
+  nothing beside it, give it `label` (or `aria-label`) and it becomes `role="img"` with that name.
+- Props: `tone` (`"neutral"` default, `"accent"`, `"good"`, `"warning"`, `"critical"`), `size`
+  (`"sm"` 6px, `"md"` 8px default, `"lg"` 10px), `ping` (a wave from the dot for a live state only),
+  `label`, `className`, `style`, `render`. The ref goes to the `span`.
+  `statusDotVariants({ size, tone, ping })` gives the classes.
+- Idle cost is zero without `ping`. With `ping` a `::before` animates transform and opacity
+  (1.4s, `--ow-ease-out`, spread scaled by `--ow-motion-scale`); under `prefers-reduced-motion` the
+  wave is gone. In forced colors the dot is the system text color.
+- Inside a Badge, use `<Badge dot>` rather than a StatusDot child.
+
+### Skeleton
+
+A placeholder in the shape of content that is still loading. Registry item: `skeleton`.
+
+```tsx
+import { Skeleton } from "owsem-ui/base"; // or "@/components/owsem/skeleton"
+<section aria-busy="true" aria-label="Profile">
+  <Skeleton variant="circle" />
+  <Skeleton variant="text" lines={2} />
+  <p role="status">Loading the profile…</p>
+</section>
+```
+
+- Renders `<span class="ow-skeleton" aria-hidden="true">`, an 8% tint of the text color with no edge.
+  It pulses its opacity every 2s and holds still under `prefers-reduced-motion`. Use it for loading
+  states instead of hand-styled gray boxes.
+- `variant`: `"rect"` (default: 40px tall, `--ow-radius` corners), `"circle"` (40px, an avatar), or
+  `"text"`, a stack of `.ow-skeleton__line`s, each one line of the surrounding text tall with a 0.8em
+  bar. `lines` (default 1) sets how many; the last of several is 60% wide.
+- `width` and `height` take a number of pixels or a CSS length. A `circle` given one takes it for
+  both. `className`, `style`, `render`, and `ref` pass through; `data-variant` names the shape.
+- It is hidden from assistive technology: put `aria-busy` on the region that loads, and a
+  `role="status"` text (or a Spinner) that says what loads.
+- Compose cards, tab bars, and table rows from the shapes.
+- Reads `--ow-fg` (the tint) and `--ow-radius`.
+
+### Spinner
+
+Work of unknown length: the ring of a loading Button. Registry item: `spinner`.
+
+```tsx
+import { Spinner } from "owsem-ui/base"; // or "@/components/owsem/spinner"
+<Spinner label="Loading the report" />
+<p role="status"><Spinner aria-hidden /> Saving the draft…</p>
+```
+
+- Renders `<span class="ow-spinner" role="status">` with `svg.ow-spinner__indicator` and a visually
+  hidden `span.ow-spinner__label`. It is the same svg, size (`1em + 2px`), and timing (a turn every
+  0.8s) as Button's `loading` spinner; under reduced motion it pulses opacity instead of turning.
+- `label` (default `"Loading"`) is what screen readers read: translate it. With `aria-hidden` there
+  is no role and no label; use that when a status text beside it says the same.
+- `size`: `"sm"`, `"md"`, or `"lg"`, Button's text sizes (15, 16, or 18px rings), with
+  `data-size`. Without it, the surrounding text sets the size; use `font-size` for any other.
+- The ring is `currentColor` and reads no theme token. There is no overlay component: center it in
+  an absolute layer over the area that loads, and put `aria-busy` on the area.
+- Use Progress for measurable work and Skeleton for content of known shape.
+
+### Card
+
+A wrapper for related content: a panel on the surface shadow with the theme's radius and no edge,
+or a recessed well. Registry item: `card`.
+
+```tsx
+import { Card } from "owsem-ui/base"; // or "@/components/owsem/card"
+<Card.Root>
+  <Card.Header>
+    <Card.Title>Storage</Card.Title>
+    <Card.Description>The disk space the app uses.</Card.Description>
+    <Card.Action><Button size="sm" variant="ghost">View all</Button></Card.Action>
+  </Card.Header>
+  <Card.Content>12 GB of 40 GB used.</Card.Content>
+  <Card.Footer>Checked a minute ago</Card.Footer>
+</Card.Root>
+<Card.Root render={<a href="/apps/wordpress" />}>…</Card.Root> // the whole card is one link
+```
+
+- Parts (ours, no Base UI part): `Root` (`div`), `Header` (`div`, a grid), `Title` (`h3`; `render={<h2 />}`
+  for another level), `Description` (`p`), `Action` (`div`, at the end of the Header, centered on the
+  Title's line), `Content` (`div`), `Footer` (`div`, a wrapping row, muted text). Each takes `className`,
+  `style`, `render`, and a ref.
+- `variant` is `"default"` (panel, `--ow-surface-shadow`) or `"well"` (`--ow-well-bg`, no shadow; put
+  it inside a panel). `size` is `"sm"`, `"md"` (default), or `"lg"`: 16, 20, or 24 px padding. The Root
+  pads top and bottom; Header, Content, and Footer pad their sides, so anything else put directly in
+  the Root (a divided list, an image) runs to the card's sides. `data-variant` and `data-size` are always set.
+- Rendered as an `a` or `button` it looks the same, takes a 2px `--ow-focus` ring, and tints with
+  `--ow-hover` on hover; never an edge. No Action or other controls inside an interactive card;
+  inside a `button`, render every part as `span`.
+- Reads `--ow-panel`, `--ow-surface-shadow`, `--ow-well-bg`, `--ow-radius`, `--ow-fg`, `--ow-muted`,
+  `--ow-hover`, and `--ow-focus`. No motion.
+
+### Empty State
+
+A centered block for nothing yet, nothing found, or a failed load, on a faint 4% tint of the text
+color with the theme's radius (no dashed border). Registry item: `empty-state`.
+
+```tsx
+import { EmptyState } from "owsem-ui/base"; // or "@/components/owsem/empty-state"
+<EmptyState.Root>
+  <EmptyState.Icon><Inbox /></EmptyState.Icon>
+  <EmptyState.Title>No apps yet</EmptyState.Title>
+  <EmptyState.Description>Install one from the catalog.</EmptyState.Description>
+  <EmptyState.Actions><Button size="sm">Open catalog</Button></EmptyState.Actions>
+</EmptyState.Root>
+<EmptyState.Root size="sm"><EmptyState.Title>No history yet</EmptyState.Title></EmptyState.Root>
+```
+
+- Parts (ours): `Root` (`div`), `Icon` (`span`, `aria-hidden`, a tinted tile holding an `svg`),
+  `Title` (`p`; render a heading when it is the page), `Description` (`p`, muted, max 28rem),
+  `Actions` (`div`, a centered wrapping row). Use only the parts you need.
+- `size`: `"sm"` (one-liner in a section, list, or dialog; 32 px tile; with no Description the Title
+  goes muted and regular weight), `"md"` (default, fills a section; 40 px), `"lg"` (stands in for a page;
+  48 px, 16 px title). `tone`: `"default"` or `"critical"` (the Icon takes a 12% `--ow-critical` tint and
+  the Root gets `role="alert"` unless you pass another `role`). Give `role="status"` to one that appears
+  after a search or filter. `data-size` and `data-tone` are always set.
+- Compose it inside a Card's Content for a section that has nothing yet; set
+  `background-color: transparent` on the Root to drop the tint.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-critical`, and `--ow-radius`. No motion.
+
+### Alert
+
+An inline message beside the content it is about. Registry item: `alert`.
+
+```tsx
+import { Alert } from "owsem-ui/base"; // or "@/components/owsem/alert"
+<Alert.Root tone="critical">
+  <Alert.Icon />
+  <Alert.Title>Deploy failed</Alert.Title>
+  <Alert.Description>The build stopped at step 3 of 5.</Alert.Description>
+  <Alert.Actions>
+    <Button size="sm">Retry</Button>
+  </Alert.Actions>
+</Alert.Root>
+```
+
+- `tone`: `"neutral"` (default), `"accent"` (a suggestion, a first step), `"good"`, `"warning"`, or
+  `"critical"` (needs action now); `size`: `"md"` (default, a page) or `"sm"` (a dialog, a compact
+  card). A flat tint of the tone with no edge or shadow, `--ow-radius` corners.
+- `role` is `"alert"` when critical and `"status"` otherwise; a `role` of yours wins (`"note"` for a
+  message that never changes). Keep `critical` for what needs attention now.
+- `Alert.Icon` draws the tone's Lucide icon (info, circle-check, triangle-alert, octagon-alert), each
+  of its own shape, always `aria-hidden`; children replace it. With a Title and more under it, the
+  icon's top is level with the title's capitals; a Title or Description alone is centered on the
+  icon's line. Without a Title the Description is the whole message, on the icon's line. Every part takes `className`, `render`, and `ref`; render
+  the Title as a heading where the page needs one.
+- No close part: to dismiss, put a button in `Alert.Actions` and remove the alert in your state. Use
+  Toast for messages that come and go by themselves.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-good`, `--ow-warning`, `--ow-critical`,
+  `--ow-radius`, and `--ow-edge`. It does not move.
 
 ### Collapsible
 

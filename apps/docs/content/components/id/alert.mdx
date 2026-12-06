@@ -1,0 +1,147 @@
+---
+title: Alert
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `alert` dari
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Alert } from "owsem-ui/base";
+
+export function DeployFailed() {
+  return (
+    <Alert.Root tone="critical">
+      <Alert.Icon />
+      <Alert.Title>Deploy gagal</Alert.Title>
+      <Alert.Description>Build berhenti di langkah 3 dari 5.</Alert.Description>
+    </Alert.Root>
+  );
+}
+```
+
+Alert adalah pesan di dalam halaman, tepat di samping konten yang dibahasnya: tint datar dari
+nadanya, dengan ikon nada, judul, deskripsi, dan aksi bila perlu. Pilih nada sesuai arti pesannya:
+
+- `neutral` (bawaan): fakta yang perlu diketahui, misalnya aplikasi yang belum punya domain.
+- `accent`: saran atau langkah pertama, misalnya mengundang tim.
+- `good`: pemeriksaan yang lolos.
+- `warning`: sesuatu yang mungkin salah, tapi pengguna masih bisa lanjut.
+- `critical`: masalah yang butuh tindakan, misalnya deploy yang gagal.
+
+Pakai `size="sm"` di dialog atau kartu ringkas. Tanpa Title, Description menjadi seluruh pesan dan
+duduk sebaris dengan ikon. Supaya alert bisa ditutup, taruh tombol Tutup di Actions lalu hapus alert
+itu lewat state Anda sendiri; untuk pesan yang datang dan pergi sendiri, pakai [Toast](/id/toast).
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Setiap bagian adalah elemen biasa yang menerima `render` dan `ref`.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-alert` | `role="status"`, atau `role="alert"` bila critical; grid dengan ikon di samping teks |
+| <Part name="Icon" /> | `span.ow-alert__icon` | Ikon nada, 20px (16px kecil), `aria-hidden`. Sejajar puncak huruf kapital judul bila ada teks di bawah judul; selain itu di tengah baris |
+| <Part name="Title" /> | `div.ow-alert__title` | Apa yang terjadi, tebal 600 |
+| <Part name="Description" /> | `div.ow-alert__description` | Detailnya, atau seluruh pesan bila tanpa Title |
+| <Part name="Actions" /> | `div.ow-alert__actions` | Baris tombol yang membungkus, 12px di bawah teks |
+
+## Referensi API [#api]
+
+### Alert.Root
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `tone` | `"neutral" \| "accent" \| "good" \| "warning" \| "critical"` | `"neutral"` | Tint dan ikonnya |
+| `size` | `"sm" \| "md"` | `"md"` | Padding 12 atau 16px, teks 13 atau 14px |
+| `role` | `string` | `"alert"` bila critical, selain itu `"status"` | Milik Anda yang menang, misalnya `"note"` |
+| `render` | `ReactElement \| (props) => ReactElement` | | Mengganti elemennya |
+
+#### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-tone` | Selalu; nada yang dipilih |
+| `data-size` | Selalu; ukuran yang dipilih |
+
+### Alert.Icon
+
+Tanpa children, ia menggambar ikon nada: info untuk neutral dan accent, centang dalam lingkaran
+untuk good, segitiga untuk warning, segi delapan untuk critical (Lucide). Children menggantinya. Ia
+selalu `aria-hidden`.
+
+### Alert.Title, Alert.Description, Alert.Actions
+
+`<div>` biasa yang menerima `className`, `render`, dan `ref`. Render Title sebagai heading
+(`render={<h2 />}`) bila halaman membutuhkannya. Paragraf di dalam Description berjarak 6px.
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-alert` | Root |
+| `ow-alert--sm`, `ow-alert--md` | Root, menurut `size` |
+| `ow-alert--neutral`, `ow-alert--accent`, `ow-alert--good`, `ow-alert--warning`, `ow-alert--critical` | Root, menurut `tone` |
+| `ow-alert__icon` | Icon |
+| `ow-alert__title` | Title |
+| `ow-alert__description` | Description |
+| `ow-alert__actions` | Actions |
+
+## Aksesibilitas [#accessibility]
+
+Alert tidak bisa difokus; tombol dan tautan di Actions-nya bisa, mengikuti urutan halaman.
+
+- Alert critical memakai `role="alert"`: screen reader langsung membacakannya begitu ia muncul.
+  Pakai nada itu hanya untuk hal yang perlu perhatian sekarang. Nada lain memakai `role="status"`,
+  dibacakan dengan sopan saat muncul atau berubah. Alert yang sudah ada sejak halaman dibuka tidak
+  diumumkan; berikan `role="note"` untuk pesan yang tidak pernah berubah.
+- Nada tidak pernah jadi satu-satunya tanda: ikon tiap nada punya bentuk sendiri, dan judul
+  menyebutkan apa yang terjadi. Ikonnya disembunyikan dari screen reader, jadi tulis judul yang juga
+  jelas bagi mereka.
+- Judul dan deskripsi punya kontras 4,5:1 di setiap tint, pada kedua tema.
+- Dengan `prefers-contrast: more` alert mendapat tepi 1px; pada forced colors ia mempertahankan
+  outline-nya, dan ikonnya memakai warna teks.
+
+## Tema [#theming]
+
+Alert membaca token tema ini. Setel salah satunya pada alert, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-fg` | Teks, dan tint neutral (6%) |
+| `--ow-muted` | Ikon neutral, dan 70% warna deskripsi |
+| `--ow-accent`, `--ow-good`, `--ow-warning`, `--ow-critical` | Ikon dan tint tiap nada (10%, warning 12%) |
+| `--ow-radius` | Sudutnya |
+| `--ow-edge` | Tepi saat kontras lebih diminta |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap Alert, jadi setel pada alert-nya sendiri.
+
+</ForMode>
+
+Tint-nya tembus pandang, jadi alert terbaca sama baiknya di halaman maupun di atas kartu. Ia tanpa
+bayangan dan tanpa garis tepi: ia sebuah pesan, bukan permukaan.
+
+## Gerak [#motion]
+
+Alert tidak bergerak: perubahan nada atau teks langsung berlaku, dan tidak ada yang berjalan saat
+diam. `prefers-reduced-motion` tidak mengubah apa pun. Untuk memunculkan atau menghilangkan alert
+dengan gerak, animasikan wadahnya di halaman Anda.

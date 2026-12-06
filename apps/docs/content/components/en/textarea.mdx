@@ -1,0 +1,121 @@
+---
+title: Textarea
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `textarea`
+item of the registry, which installs Input with it.
+
+## Usage [#usage]
+
+```tsx
+import { Textarea } from "owsem-ui/base";
+
+export function NoteField() {
+  return <Textarea aria-label="Note" placeholder="Write what your team needs to know…" />;
+}
+```
+
+Textarea is text over several lines: an [Input](/en/input) that renders a `<textarea>`, so it has
+Input's tint, hover step, focus ring, invalid tint and shake, and sizes. It is three lines tall while
+empty and grows with its text, up to `maxRows` lines if you set it, and then it scrolls. The person
+can still drag its handle to make it taller. It needs a name: a `Field.Label`, a `<label>`, or
+`aria-label`. Inside a [Field](/en/field) it is the Field's control, so Base UI names it, describes
+it, and sets its invalid and disabled states.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+One element: the native `<textarea>`, with Input's classes and its own.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `textarea.ow-input.ow-textarea` | Base UI's Input rendering a textarea; `data-size`, and Base UI's field states (`data-invalid`, `data-disabled`, `data-filled`, …) |
+
+## API reference [#api]
+
+<BaseUiReference />
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Input's type and padding: 13, 14, or 16px text |
+| `minRows` | `number` | `3` | The fewest lines it shows, and its height while empty |
+| `maxRows` | `number` | | The most lines it grows to before it scrolls; no limit without it |
+| `rows` | `number` | `minRows` | The native `rows`, the height in browsers that cannot size a field to its content |
+| `cols`, `wrap` | | | The native attributes |
+| `value`, `defaultValue`, `onValueChange` | | | As on Input: controlled or not |
+
+`ref`, `className`, `style`, and every other prop reach the textarea. `textareaVariants({ size })`
+returns its classes, to style a plain `<textarea>` from a Server Component.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always |
+| `data-invalid`, `data-valid`, `data-disabled`, `data-filled`, `data-focused`, `data-dirty`, `data-touched` | Base UI's field states, as on Input |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-textarea` | Root, beside Input's classes |
+| `ow-input`, `ow-input--sm`, `ow-input--md`, `ow-input--lg` | Root: Input's field, by `size` |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Tab | Moves focus to the field |
+| Enter | Starts a new line; it never submits a form |
+| Everything else | The browser's own text editing |
+
+- It is a native `<textarea>`, so spellcheck, autofill, and dictation work as they always do.
+- Invalid is a tint, a message, and a motion, never color alone. Pair `aria-invalid` with text, as
+  Field's error does.
+- With `prefers-contrast: more` it gets a 1px edge. In forced colors the edge is a 1px system line
+  (2px while invalid), the focus ring is `Highlight`, and disabled is `GrayText`.
+
+## Theming [#theming]
+
+Textarea reads Input's theme tokens. Set one on a textarea, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | Text, and the tint behind it: 6% at rest, 9% on hover |
+| `--ow-critical` | Tint while invalid (14%) |
+| `--ow-muted` | Placeholder |
+| `--ow-radius` | Corners |
+| `--ow-focus` | Focus ring |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Textarea's root, so set yours on the textarea itself.
+
+</ForMode>
+
+A `className` wins over the component's own values with no `!important`, since they sit in a lower
+cascade layer; Tailwind utilities win the same way. `resize-none` (or `resize: none`) takes the
+handle away, and a `min-height` or `max-height` of yours replaces the rows.
+
+## Motion [#motion]
+
+Growing with the text is instant: the height follows each new line with no transition, where the
+browser supports `field-sizing: content`; elsewhere `rows` holds the height and it scrolls. A textarea
+that becomes invalid shakes once, 4px at most, as Input does; with `prefers-reduced-motion` the shake
+becomes a blink to 60% opacity and back.

@@ -1,0 +1,123 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Empty State (Base). A centered block for a place with nothing in it yet, nothing found, or a load
+ * that failed. Its area is a faint tint of the text color with the theme's radius, never a dashed
+ * edge (lines do not draw shapes, TK-7), so it reads on the page, on a card, and in a dialog alike.
+ * The Icon is a tinted tile; the critical tone tints it with the critical color. A small one with
+ * no Description is a quiet one-liner: its Title takes the muted color and the regular weight.
+ * Nothing moves, so nothing animates.
+ */
+@layer owsem.components {
+  .ow-empty-state {
+    /* The theme tokens it reads (TK-9). */
+    --_fg: var(--ow-fg);
+    --_muted: var(--ow-muted);
+    --_radius: var(--ow-radius);
+    --_tint: color-mix(in oklab, var(--_fg) 4%, transparent);
+    --_icon-bg: color-mix(in oklab, var(--_fg) 8%, transparent);
+    --_icon-fg: var(--_muted);
+    --_title-fg: var(--_fg);
+    --_title-weight: 500;
+    --_title-size: 0.875rem;
+    --_py: 48px;
+    --_px: 24px;
+    --_gap: 12px;
+    --_icon: 40px;
+    --_glyph: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: var(--_py) var(--_px);
+    border-radius: var(--_radius);
+    background-color: var(--_tint);
+    color: var(--_fg);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  .ow-empty-state--sm {
+    --_py: 24px;
+    --_px: 20px;
+    --_gap: 8px;
+    --_icon: 32px;
+    --_glyph: 16px;
+  }
+
+  .ow-empty-state--lg {
+    --_title-size: 1rem;
+    --_py: 64px;
+    --_gap: 16px;
+    --_icon: 48px;
+    --_glyph: 24px;
+  }
+
+  /* A one-liner: "Nothing yet" says less than a title. */
+  .ow-empty-state--sm:not(:has(.ow-empty-state__description)) {
+    --_title-fg: var(--_muted);
+    --_title-weight: 400;
+  }
+
+  .ow-empty-state--critical {
+    --_icon-bg: color-mix(in oklab, var(--ow-critical) 12%, transparent);
+    --_icon-fg: var(--ow-critical);
+  }
+
+  /* A tile, three quarters of the theme's radius round. */
+  .ow-empty-state__icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+    margin-block-end: var(--_gap);
+    border-radius: calc(var(--_radius) * 0.75);
+    background-color: var(--_icon-bg);
+    color: var(--_icon-fg);
+  }
+
+  .ow-empty-state__icon > :where(svg) {
+    flex: none;
+    inline-size: var(--_glyph);
+    block-size: var(--_glyph);
+  }
+
+  .ow-empty-state__title {
+    margin: 0;
+    color: var(--_title-fg);
+    font-size: var(--_title-size);
+    font-weight: var(--_title-weight);
+    line-height: 1.5;
+  }
+
+  .ow-empty-state__description {
+    max-inline-size: 28rem;
+    margin: 0;
+    margin-block-start: 4px;
+    color: var(--_muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .ow-empty-state__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-block-start: var(--_gap);
+  }
+
+  /* DP-8: the tint drops out, so an outline draws the area in the system color. */
+  @media (forced-colors: active) {
+    .ow-empty-state {
+      outline: 1px solid transparent;
+      outline-offset: -1px;
+    }
+  }
+}

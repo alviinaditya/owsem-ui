@@ -2,15 +2,20 @@
 
 import {
   Accordion,
+  Alert,
   Autocomplete,
   Avatar,
+  Badge,
+  Breadcrumb,
   Button,
+  Card,
   Checkbox,
   CheckboxGroup,
   Collapsible,
   Combobox,
   Dialog,
   Drawer,
+  EmptyState,
   Field,
   Fieldset,
   Form,
@@ -21,6 +26,7 @@ import {
   NavigationMenu,
   NumberField,
   OTPField,
+  Pagination,
   Popover,
   PreviewCard,
   Progress,
@@ -29,9 +35,13 @@ import {
   ScrollArea,
   Select,
   Separator,
+  Skeleton,
   Slider,
+  Spinner,
+  StatusDot,
   Switch,
   Tabs,
+  Textarea,
   Toast,
   Toggle,
   ToggleGroup,
@@ -43,9 +53,12 @@ import {
   ColorPicker,
   CommandMenu,
   CopyButton,
+  PasswordInput,
+  ProgressSteps,
   Sidebar,
   Table,
   TableOfContents,
+  TagInput,
   TreeRailNav,
 } from "owsem-ui/owsem";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -111,6 +124,20 @@ const TEXT = {
     sounds: "Suara",
     upload: "Mengunggah",
     storage: "Penyimpanan",
+    note: "Catatan",
+    password: "Kata sandi",
+    showPassword: "Tampilkan kata sandi",
+    active: "Aktif",
+    failed: "Gagal",
+    live: "Langsung",
+    tags: "Tag",
+    remove: "Hapus",
+    storageUsed: "12 GB dari 40 GB",
+    noResults: "Tidak ada hasil",
+    alertTitle: "Sertifikat terpasang",
+    stepBuild: "Build",
+    stepRelease: "Rilis",
+    stepCheck: "Verifikasi",
     workWeek: "Minggu kerja",
     focus: "Fokus",
     meetings: "Rapat",
@@ -194,6 +221,20 @@ const TEXT = {
     sounds: "Sounds",
     upload: "Uploading",
     storage: "Storage",
+    note: "Note",
+    password: "Password",
+    showPassword: "Show password",
+    active: "Active",
+    failed: "Failed",
+    live: "Live",
+    tags: "Tags",
+    remove: "Remove",
+    storageUsed: "12 GB of 40 GB",
+    noResults: "No results",
+    alertTitle: "Certificate installed",
+    stepBuild: "Build",
+    stepRelease: "Release",
+    stepCheck: "Verify",
     workWeek: "Working week",
     focus: "Focus",
     meetings: "Meetings",
@@ -1106,6 +1147,129 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       inputs={false}
       eyeDropper={false}
       swatches={false}
+    />
+  ),
+  badge: (t) => (
+    <div className="component-preview-row">
+      <Badge tone="good" dot>
+        {t.active}
+      </Badge>
+      <Badge tone="critical">{t.failed}</Badge>
+    </div>
+  ),
+  "status-dot": (t) => (
+    <div className="component-preview-row">
+      <StatusDot tone="good" ping />
+      {t.live}
+    </div>
+  ),
+  skeleton: () => (
+    <div className="component-preview-row">
+      <Skeleton variant="circle" width={32} />
+      <Skeleton variant="text" lines={2} width={96} />
+    </div>
+  ),
+  spinner: () => <Spinner aria-hidden style={{ fontSize: 28 }} />,
+  card: (t) => (
+    <Card.Root size="sm" className="component-preview-card">
+      <Card.Header>
+        <Card.Title>{t.storage}</Card.Title>
+        <Card.Description>{t.storageUsed}</Card.Description>
+      </Card.Header>
+    </Card.Root>
+  ),
+  "empty-state": (t) => (
+    <EmptyState.Root size="sm" className="component-preview-card">
+      <EmptyState.Icon>
+        <Icon name="search" />
+      </EmptyState.Icon>
+      <EmptyState.Title>{t.noResults}</EmptyState.Title>
+    </EmptyState.Root>
+  ),
+  alert: (t) => (
+    <div className="component-preview-inline-alert">
+      <Alert.Root tone="good" size="sm">
+        <Alert.Icon />
+        <Alert.Title>{t.alertTitle}</Alert.Title>
+      </Alert.Root>
+    </div>
+  ),
+  breadcrumb: (t) => (
+    <Breadcrumb.Root>
+      <Breadcrumb.List>
+        <Breadcrumb.Item>
+          <Breadcrumb.Link href="#">{t.docs}</Breadcrumb.Link>
+        </Breadcrumb.Item>
+        <Breadcrumb.Separator />
+        <Breadcrumb.Item>
+          <Breadcrumb.Ellipsis />
+        </Breadcrumb.Item>
+        <Breadcrumb.Separator />
+        <Breadcrumb.Item>
+          <Breadcrumb.Page>{t.components}</Breadcrumb.Page>
+        </Breadcrumb.Item>
+      </Breadcrumb.List>
+    </Breadcrumb.Root>
+  ),
+  pagination: () => (
+    <Pagination.Root size="sm">
+      <Pagination.List>
+        <Pagination.Item>
+          <Pagination.Previous href="#" iconOnly />
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link href="#">1</Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link href="#" current>
+            2
+          </Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Link href="#">3</Pagination.Link>
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Ellipsis />
+        </Pagination.Item>
+        <Pagination.Item>
+          <Pagination.Next href="#" iconOnly />
+        </Pagination.Item>
+      </Pagination.List>
+    </Pagination.Root>
+  ),
+  "progress-steps": (t) => (
+    <ProgressSteps.Root aria-label={t.stepRelease}>
+      <ProgressSteps.Item status="done">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>{t.stepBuild}</ProgressSteps.Label>
+      </ProgressSteps.Item>
+      <ProgressSteps.Item status="done">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>{t.stepRelease}</ProgressSteps.Label>
+      </ProgressSteps.Item>
+      <ProgressSteps.Item status="pending">
+        <ProgressSteps.Marker />
+        <ProgressSteps.Label>{t.stepCheck}</ProgressSteps.Label>
+      </ProgressSteps.Item>
+    </ProgressSteps.Root>
+  ),
+  "tag-input": (t) => (
+    <div className="component-preview-tags">
+      <TagInput
+        size="sm"
+        aria-label={t.tags}
+        defaultValue={["design", "research"]}
+        labels={{ list: t.tags, remove: (tag) => `${t.remove} ${tag}` }}
+      />
+    </div>
+  ),
+  textarea: (t) => <Textarea size="sm" minRows={2} aria-label={t.note} placeholder={t.note} />,
+  "password-input": (t) => (
+    <PasswordInput
+      size="sm"
+      aria-label={t.password}
+      defaultValue="hunter2"
+      labels={{ show: t.showPassword }}
     />
   ),
 };

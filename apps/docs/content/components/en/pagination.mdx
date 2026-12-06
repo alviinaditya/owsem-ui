@@ -1,0 +1,226 @@
+---
+title: Pagination
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `pagination`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Pagination, paginationRange } from "owsem-ui/base";
+
+export function Pages({ page, pageCount }: { page: number; pageCount: number }) {
+  return (
+    <Pagination.Root>
+      <Pagination.List>
+        <Pagination.Item>
+          <Pagination.Previous href={`?page=${page - 1}`} disabled={page <= 1} />
+        </Pagination.Item>
+        {paginationRange({ page, pageCount }).map((item, i) =>
+          item === "ellipsis" ? (
+            <Pagination.Item key={`ellipsis-${i}`}>
+              <Pagination.Ellipsis />
+            </Pagination.Item>
+          ) : (
+            <Pagination.Item key={item}>
+              <Pagination.Link href={`?page=${item}`} current={item === page}>
+                {item}
+              </Pagination.Link>
+            </Pagination.Item>
+          ),
+        )}
+        <Pagination.Item>
+          <Pagination.Next href={`?page=${page + 1}`} disabled={page >= pageCount} />
+        </Pagination.Item>
+      </Pagination.List>
+    </Pagination.Root>
+  );
+}
+```
+
+Pagination moves through a long list one page at a time. The pages, Previous, and Next are Button's
+ghost, so they press and take focus as Buttons do; the page under the pointer is lit by Glide, and
+the current page is the accent-tint key of Toggle Group's selected item.
+
+The parts draw; `paginationRange` decides what to draw. It returns the page numbers to show, with
+`"ellipsis"` where pages are left out: the first and last `boundaries` (1), and `siblings` (1) on
+each side of the current page. The list always has `2 × boundaries + 2 × siblings + 3` items, so the
+buttons do not jump under the pointer as the page changes, and an ellipsis always stands for two
+pages or more.
+
+### Links or buttons
+
+The pages are links (`href`), which suits a page per URL: they can be opened in a new tab and
+bookmarked. Pass your router's link to `render` (`render={<Link href="?page=2" />}`). For a list
+whose page lives in state, such as a table, render buttons:
+`render={<button type="button" />}` with an `onClick`.
+
+### Range and rows per page
+
+The text "1–20 of 143" and a Select for the rows per page sit outside the `nav`, beside it: they
+describe the list, not the way through it. See the Range and Rows per page examples.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Seven parts, each a plain HTML element that takes `render` and `ref`. The hover highlight is Glide,
+from `owsem-ui/core`.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `nav.ow-pagination` | A landmark named “Pagination”; Glide's container |
+| <Part name="List" /> | `ul.ow-pagination__list` | One row, 4px apart, that wraps |
+| Item | `li.ow-pagination__item` | Holds a Link, Previous, Next, or an Ellipsis |
+| <Part name="Previous" /> | `a.ow-pagination__previous` | Button's ghost: a chevron and its label, or the chevron alone |
+| <Part name="Link" /> | `a.ow-pagination__link` | Button's ghost, at least square; the current one is the accent key |
+| <Part name="Ellipsis" /> | `span.ow-pagination__ellipsis` | Three dots in a page-sized box; `aria-hidden` |
+| <Part name="Next" /> | `a.ow-pagination__next` | As Previous, the chevron at the end |
+
+## API reference [#api]
+
+Pagination is OwsemUI's own, with no Base UI parts. Every part takes `className`, `style`, `render`,
+and `ref`; other props pass through to its element.
+
+### Pagination.Root
+
+Renders a `nav` with `aria-label="Pagination"`. Pass your own `aria-label` in the page's language.
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Button's sizes: the pages are 32, 40, or 48px tall. Every part in it follows |
+
+#### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always; the chosen size |
+
+### Pagination.Link
+
+Renders an `a`; its text is the page number.
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `current` | `boolean` | `false` | This page: `aria-current="page"` and the accent-tint key |
+| `disabled` | `boolean` | `false` | Dimmed, with `aria-disabled`, and goes nowhere: see Previous and Next |
+| `size` | `"sm" \| "md" \| "lg"` | the Root's | Its own size |
+
+### Pagination.Previous and Pagination.Next
+
+Render an `a` with a chevron (Lucide `chevron-left` and `chevron-right`, turned around in
+right-to-left writing) and a label.
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | `"Previous"`, `"Next"` | The text, in the page's language; with `iconOnly`, the accessible name |
+| `iconOnly` | `boolean` | `false` | The chevron alone, in a square |
+| `disabled` | `boolean` | `false` | Set it on the first or last page: dimmed, with `aria-disabled`, and goes nowhere |
+| `size` | `"sm" \| "md" \| "lg"` | the Root's | Its own size |
+
+#### Data attributes
+
+Link, Previous, and Next have these.
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always; the size in use |
+| `data-disabled` | `disabled` is set |
+| `data-icon-only` | `iconOnly` is set (Previous and Next) |
+| `data-glide-active` | Glide lights it |
+
+### Pagination.Ellipsis
+
+Renders a `span` with `aria-hidden` and three dots (Lucide `ellipsis`), the size of a page.
+
+### paginationRange
+
+```ts
+paginationRange({ page, pageCount, siblings = 1, boundaries = 1 }): (number | "ellipsis")[]
+```
+
+`page` is clamped to 1 and `pageCount`; a `pageCount` of 0 gives `[]`. A plain function, so it runs
+in Server Components too.
+
+### CSS classes
+
+Link, Previous, and Next also have Button's classes: `ow-button`, `ow-button--ghost`, and the size.
+
+| CSS class | Part |
+| --- | --- |
+| `ow-pagination` | Root |
+| `ow-pagination--sm`, `ow-pagination--md`, `ow-pagination--lg` | Root, by `size` |
+| `ow-pagination__list` | List |
+| `ow-pagination__item` | Item |
+| `ow-pagination__link` | Link |
+| `ow-pagination__previous` | Previous |
+| `ow-pagination__next` | Next |
+| `ow-pagination__ellipsis` | Ellipsis |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Tab | Moves to the next page, Previous, or Next |
+| Enter | Follows a link; Space or Enter presses a button |
+
+- Root is a `nav` landmark. Name it in your page's language with `aria-label`; pass `label` to
+  Previous and Next too.
+- The current page has `aria-current="page"`, which screen readers announce as “current page”.
+- A disabled page, Previous, or Next is not a Tab stop and goes nowhere. A link becomes an `a`
+  with no `href` or `onClick`: a router link passed to `render` is set aside, since its own `href`
+  would still work. A `button` passed to `render` keeps its element and is `disabled`.
+- The ellipsis is hidden: the page numbers around it say what is left out.
+- The labels keep 4.5:1 on their face, the current page too, in light and dark. In forced colors the
+  current page is filled with `Highlight`.
+
+## Theming [#theming]
+
+Pagination reads these theme tokens. Set one on the Root, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The labels, and the base of the current page's accent text |
+| `--ow-accent` | The current page: a 14% tint over `--ow-raised-bg`, and its text (70%) |
+| `--ow-raised-bg` | What the current page's tint goes over |
+| `--ow-muted` | The ellipsis |
+| `--ow-hover` | The hover highlight (Glide) |
+| `--ow-pressed-bg` | A page held down |
+| `--ow-focus` | Focus ring |
+| `--ow-radius` | The pages' corners, and the highlight's |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each part's root, so set yours on the Pagination itself and on its
+pages.
+
+</ForMode>
+
+The pages are Buttons in all but their hover, so `--py` on a page sets its padding, as on a Button.
+
+## Motion [#motion]
+
+Glide's highlight slides to the page under the pointer on the glide spring and fades out over the
+current page, which goes nowhere. A page presses in to 0.97 while held and settles back on the settle
+spring, as Button does; the current page does not press. Nothing runs at rest. With
+`prefers-reduced-motion` the highlight only fades and nothing presses.

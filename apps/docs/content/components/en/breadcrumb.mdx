@@ -1,0 +1,172 @@
+---
+title: Breadcrumb
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `breadcrumb`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Breadcrumb } from "owsem-ui/base";
+
+export function PageTrail() {
+  return (
+    <Breadcrumb.Root>
+      <Breadcrumb.List>
+        <Breadcrumb.Item>
+          <Breadcrumb.Link href="/">Home</Breadcrumb.Link>
+        </Breadcrumb.Item>
+        <Breadcrumb.Separator />
+        <Breadcrumb.Item>
+          <Breadcrumb.Link href="/docs">Docs</Breadcrumb.Link>
+        </Breadcrumb.Item>
+        <Breadcrumb.Separator />
+        <Breadcrumb.Item>
+          <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+        </Breadcrumb.Item>
+      </Breadcrumb.List>
+    </Breadcrumb.Root>
+  );
+}
+```
+
+A breadcrumb shows where this page sits in the site: muted links from the top down, chevrons between
+them, and this page in the text color. Use it above the title of a detail page, when the page has a
+clear parent. It only draws the trail: building it from your routes, or folding it on a narrow
+screen, is up to your app.
+
+### Router links
+
+`Breadcrumb.Link` renders an `a`. Pass your router's link to `render`, and it gets the class, the
+slot, and the other props:
+
+```tsx
+import Link from "next/link";
+
+<Breadcrumb.Link render={<Link href="/docs" />}>Docs</Breadcrumb.Link>
+```
+
+### Collapsed crumbs
+
+When the trail is too long, fold the crumbs in the middle into a `Breadcrumb.Ellipsis` and make it a
+[Menu](/en/menu)'s trigger with `render={<Menu.Trigger />}`. It then is a focusable 24px button,
+tinted on hover and while its menu is open. Give it an `aria-label`, since it shows only three dots.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Seven parts, each a plain HTML element that takes `render` and `ref`.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `nav.ow-breadcrumb` | A landmark named “Breadcrumb” |
+| <Part name="List" /> | `ol.ow-breadcrumb__list` | One row that wraps when it runs out of room |
+| Item | `li.ow-breadcrumb__item` | One crumb: holds a Link, the Page, or an Ellipsis |
+| <Part name="Link" /> | `a.ow-breadcrumb__link` | A page above; cut with an ellipsis at 12rem |
+| <Part name="Separator" /> | `li.ow-breadcrumb__separator` | `role="presentation"` and `aria-hidden`; a chevron, or your children |
+| <Part name="Ellipsis" /> | `span.ow-breadcrumb__ellipsis` | Three dots; a `button` as a Menu's trigger |
+| <Part name="Page" /> | `span.ow-breadcrumb__page` | This page, with `aria-current="page"` |
+
+## API reference [#api]
+
+Breadcrumb is OwsemUI's own, with no Base UI parts. Every part takes `className`, `style`, `render`,
+and `ref`; other props pass through to its element.
+
+### Breadcrumb.Root
+
+Renders a `nav` with `aria-label="Breadcrumb"`. Pass your own `aria-label` in the page's language.
+
+### Breadcrumb.Link
+
+Renders an `a`. Pass a router link to `render`.
+
+### Breadcrumb.Page
+
+Renders a `span` with `aria-current="page"`. It is not a link: this page goes nowhere.
+
+### Breadcrumb.Separator
+
+Renders an `li` with `role="presentation"` and `aria-hidden`. Without `children` it holds a chevron
+(Lucide `chevron-right`) that turns around in right-to-left writing; `children` replace it, such as
+`/`.
+
+### Breadcrumb.Ellipsis
+
+Renders a `span` with three dots (Lucide `ellipsis`). With `render={<Menu.Trigger />}` or
+`render={<button type="button" />}` it is a button: give it an `aria-label`.
+
+#### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-popup-open` | From Base UI, while the Menu it triggers is open |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-breadcrumb` | Root |
+| `ow-breadcrumb__list` | List |
+| `ow-breadcrumb__item` | Item |
+| `ow-breadcrumb__link` | Link |
+| `ow-breadcrumb__page` | Page |
+| `ow-breadcrumb__separator` | Separator |
+| `ow-breadcrumb__ellipsis` | Ellipsis |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Tab | Moves to the next link, and to the Ellipsis when it is a button |
+| Enter | Follows a link; on the Ellipsis, opens its menu |
+
+- Root is a `nav` landmark. Name it in your page's language with `aria-label`.
+- The ordered list tells how many crumbs there are and where each sits. The separators are hidden,
+  so the chevrons are not read.
+- This page has `aria-current="page"` and takes no focus.
+- A cut label is still read in full. If labels are often cut, add a `title` so the whole text shows
+  on hover.
+- An Ellipsis that is a button needs an `aria-label`; it is 24px, the WCAG 2.5.8 minimum target.
+- Keyboard focus draws a 2px ring. In forced colors the system colors the links and the ring is
+  `Highlight`.
+
+## Theming [#theming]
+
+Breadcrumb reads these theme tokens. Set one on the Root, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-muted` | The links and the dots; the chevrons take 70% of it |
+| `--ow-fg` | This page, and a hovered link or dots button |
+| `--ow-hover` | The dots button's tint on hover and while its menu is open |
+| `--ow-focus` | Focus ring |
+| `--ow-radius` | The corners of a link's focus ring (a quarter) and of the dots button (half) |
+| `--ow-ease-out` | The color change |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Breadcrumb's root, so set yours on the Breadcrumb itself.
+
+</ForMode>
+
+The text is 0.875rem. Change a label's maximum width with `max-inline-size` on its Link or Page.
+
+## Motion [#motion]
+
+A link's color and the dots button's tint change in 150ms with `--ow-ease-out`. Nothing moves, and
+nothing runs at rest. With `prefers-reduced-motion` the colors change at once.

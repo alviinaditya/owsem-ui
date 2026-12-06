@@ -62,9 +62,9 @@ test("a component page links the components before and after it, as Buttons", as
   await tools(page).getByRole("button", { name: "Docs", exact: true }).click();
   const nav = page.getByRole("navigation", { name: "Component" });
   await nav.scrollIntoViewIfNeeded();
-  // Base components by title: Switch, Tabs, Toast.
+  // Base components by title: Switch, Tabs, Textarea.
   await expect(nav.getByRole("link", { name: "Previous: Switch" })).toHaveAttribute("rel", "prev");
-  await expect(nav.getByRole("link", { name: "Next: Toast" })).toHaveAttribute("rel", "next");
+  await expect(nav.getByRole("link", { name: "Next: Textarea" })).toHaveAttribute("rel", "next");
   for (const link of await nav.getByRole("link").all()) {
     await expect(link).toHaveClass(/\bow-button\b/);
     await expect(link).toHaveClass(/\bow-button--secondary\b/);

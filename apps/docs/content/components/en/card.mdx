@@ -1,0 +1,153 @@
+---
+title: Card
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `card` item of
+the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Card } from "owsem-ui/base";
+
+export function StorageCard() {
+  return (
+    <Card.Root>
+      <Card.Header>
+        <Card.Title>Storage</Card.Title>
+        <Card.Description>The disk space the app uses.</Card.Description>
+      </Card.Header>
+      <Card.Content>12 GB of 40 GB used.</Card.Content>
+      <Card.Footer>Checked a minute ago</Card.Footer>
+    </Card.Root>
+  );
+}
+```
+
+Card is a wrapper: a panel on the surface shadow, with the theme's radius and no edge, that groups
+related content. The Root pads the top and the bottom and spaces its parts; the Header, Content,
+and Footer pad their own sides. Anything else you put directly in the Root, such as a list with
+dividers or a picture, runs to the card's sides.
+
+`variant="well"` makes it a recessed well, `--ow-well-bg` with no shadow, for content that sits
+back. Render the Root as a link (`render={<a href="…" />}`) to make the whole card one target.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Each part is a plain element; the Title is an `h3`.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-card` | The panel; pads the top and the bottom and spaces its parts |
+| <Part name="Header" /> | `div.ow-card__header` | A grid: the Title and Description, and a column for the Action when there is one |
+| <Part name="Title" /> | `h3.ow-card__title` | The card's name |
+| <Part name="Description" /> | `p.ow-card__description` | Muted, 4px under the Title |
+| <Part name="Action" /> | `div.ow-card__action` | At the end of the Header, centered on the Title's line |
+| <Part name="Content" /> | `div.ow-card__content` | The body |
+| <Part name="Footer" /> | `div.ow-card__footer` | A row of buttons or a muted note |
+
+## API reference [#api]
+
+### Card.Root
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `variant` | `"default" \| "well"` | `"default"` | A panel on the surface shadow, or a recessed well with no shadow |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | The padding: 16, 20, or 24px |
+| `className`, `style` | `string`, `CSSProperties` | | On the card |
+| `render` | `ReactElement \| (props) => ReactElement` | | Replaces the `div`: an `a` or a `button` makes the card interactive |
+
+#### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-variant` | Always; the variant in use |
+| `data-size` | Always; the size in use |
+
+### The other parts
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| `Card.Header` | `div` | Holds the Title, the Description, and the Action |
+| `Card.Title` | `h3` | `render={<h2 />}` changes the level to fit the page's outline |
+| `Card.Description` | `p` | |
+| `Card.Action` | `div` | A button or a link, centered on the Title's line |
+| `Card.Content` | `div` | |
+| `Card.Footer` | `div` | A flex row that wraps, 8px between items |
+
+Every part takes `className`, `style`, `render`, and a `ref` to its element; other props pass
+through as they are.
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-card` | Root |
+| `ow-card--default`, `ow-card--well` | Root, by `variant` |
+| `ow-card--sm`, `ow-card--md`, `ow-card--lg` | Root, by `size` |
+| `ow-card__header`, `ow-card__title`, `ow-card__description`, `ow-card__action` | The Header and what is in it |
+| `ow-card__content`, `ow-card__footer` | Content and Footer |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Tab | Moves focus to a card rendered as a link or a button, and to the controls inside a plain card |
+
+- A plain card is not focusable and has no role: it only groups content. Its Title is a heading, so
+  people can jump between cards with a screen reader. Pick the level that fits the page with
+  `render`, so the outline has no gaps.
+- Rendered as a link or a button, the card takes focus and shows a 2px focus ring outside it. Its
+  text is its name, so keep it short: the Title and a line of Description.
+- An interactive card cannot hold other interactive content: leave out the Action and any buttons
+  or links inside, since a link inside a link is invalid and unreachable. A `button` holds phrasing
+  content only, so inside one render every part as a `span` (`render={<span />}`); prefer a link
+  card where you can.
+- In forced colors the card keeps an outline in the system color, and the focus ring is the
+  highlight color.
+
+## Theming [#theming]
+
+Card reads these theme tokens. Set one on a card, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-panel` | The fill of the default variant |
+| `--ow-surface-shadow` | The shadow of the default variant |
+| `--ow-well-bg` | The fill of the well variant |
+| `--ow-radius` | The corners |
+| `--ow-fg` | The text and the Title |
+| `--ow-muted` | The Description and the Footer |
+| `--ow-hover` | The tone over an interactive card under the pointer |
+| `--ow-focus` | The focus ring of an interactive card |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each card's root, so set yours on the card itself.
+
+</ForMode>
+
+The padding is a private value of the root, set by `size`; set `padding-block` on the Root and
+`padding-inline` on a part with plain CSS for another.
+
+## Motion [#motion]
+
+Card does not move. An interactive card changes its tone on hover at once, with no transition, so
+`prefers-reduced-motion` changes nothing, and nothing runs while it is idle.

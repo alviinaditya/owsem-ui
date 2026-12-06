@@ -43,6 +43,15 @@
 @import "./components/toggle-group/toggle-group.css";
 @import "./components/toolbar/toolbar.css";
 @import "./components/tooltip/tooltip.css";
+@import "./components/badge/badge.css";
+@import "./components/status-dot/status-dot.css";
+@import "./components/skeleton/skeleton.css";
+@import "./components/spinner/spinner.css";
+@import "./components/card/card.css";
+@import "./components/empty-state/empty-state.css";
+@import "./components/alert/alert.css";
+@import "./components/breadcrumb/breadcrumb.css";
+@import "./components/pagination/pagination.css";
 @import "./components/code-block/code-block.css";
 @import "./components/command-menu/command-menu.css";
 @import "./components/copy-button/copy-button.css";

@@ -1,0 +1,121 @@
+---
+title: Status Dot
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `status-dot`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { StatusDot } from "owsem-ui/base";
+
+export function ServerHealth() {
+  return (
+    <span>
+      <StatusDot tone="good" ping /> Healthy
+    </span>
+  );
+}
+```
+
+Status Dot is the one shape for a status: a small round dot in a tone, beside a label that says the
+status. Use it where a whole Badge would be too loud, such as in a sidebar, a list row, or next to a
+name. `ping` adds a wave that spreads from the dot and fades, for a state that is live right now
+(streaming logs, a healthy server being watched, an incident in progress); leave it off for anything
+that is merely current. For a status with a pill around it, use Badge with `dot`.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+A single part: a `<span>` with the `ow-status-dot` class. The wave of `ping` is its `::before`.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-status-dot` | The dot: 6, 8, or 10px, round |
+
+## API reference [#api]
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `tone` | `"neutral" \| "accent" \| "good" \| "warning" \| "critical"` | `"neutral"` | The dot's color |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | 6, 8, or 10px |
+| `ping` | `boolean` | `false` | A wave for a live state; none when motion is reduced |
+| `label` | `string` | | Names the dot when nothing beside it does: it gets `role="img"` and this name |
+| `className` | `string` | | Added to the root's classes |
+| `render` | `ReactElement \| (props) => ReactElement` | | Replaces the element |
+
+The ref goes to the `span`; other props pass through to it as they are. An `aria-label` works as
+`label` does.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always; the size picked |
+| `data-tone` | Always; the tone picked |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-status-dot` | Root |
+| `ow-status-dot--sm`, `ow-status-dot--md`, `ow-status-dot--lg` | Root, by size |
+| `ow-status-dot--neutral`, `ow-status-dot--accent`, `ow-status-dot--good`, `ow-status-dot--warning`, `ow-status-dot--critical` | Root, by tone |
+| `ow-status-dot--ping` | Root, with `ping` |
+
+`statusDotVariants({ size, tone, ping })` returns the root's classes.
+
+## Accessibility [#accessibility]
+
+- By default the dot is `aria-hidden`: the label beside it carries the meaning, and the tone is
+  never the only signal. Write the status as text next to it.
+- When nothing beside it names the status, give it a `label` (or an `aria-label`): it becomes an
+  image with that name, read in place.
+- Every tone has at least 3:1 against the page in light and dark, as a graphic needs. In forced
+  colors the dot and its wave are the system's text color.
+- Not focusable, with no keyboard interaction.
+
+## Theming [#theming]
+
+Status Dot reads these theme tokens. Set one on a dot, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-muted` | The `neutral` dot |
+| `--ow-accent` | The `accent` dot |
+| `--ow-good` | The `good` dot |
+| `--ow-warning` | The `warning` dot |
+| `--ow-critical` | The `critical` dot |
+| `--ow-ease-out` | The wave's easing |
+| `--ow-motion-scale` | How far the wave spreads: 2.5 times the dot at 1, none at 0 |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Status Dot's root, so set yours on the dot itself.
+
+</ForMode>
+
+## Motion [#motion]
+
+Without `ping` nothing moves, and an idle page runs no animation. With `ping`, a copy of the dot
+grows to 2.5 times its size and fades from 60% to nothing in 1.4s, over and over. It animates
+`transform` and `opacity` only, on its own layer, so it never lays the page out again. With
+`prefers-reduced-motion` the wave is gone and the dot stays still; the label still says the state is
+live.

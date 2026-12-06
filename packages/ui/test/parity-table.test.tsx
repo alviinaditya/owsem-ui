@@ -88,6 +88,9 @@ interface TableProps {
   empty?: boolean;
   /** Two columns, which never stack in `auto`. */
   columns?: 2 | 3;
+  /** No header row. */
+  headless?: boolean;
+  dir?: "rtl";
   className?: string;
 }
 
@@ -102,17 +105,20 @@ function Data({ kit, ...table }: TableProps): ReactElement {
       className={table.className}
       style={{ inlineSize: table.width ?? 336 }}
       tableProps={table.wide ? { style: { minInlineSize: table.wide } } : undefined}
+      dir={table.dir}
     >
       {table.caption ? (
         <Table.Caption visuallyHidden={table.caption === "hidden"}>Team</Table.Caption>
       ) : null}
-      <Table.Header>
-        <Table.Row>
-          <Table.Head>{table.rowHeadings ? "Member" : "Name"}</Table.Head>
-          <Table.Head>Role</Table.Head>
-          {three ? <Table.Head>Status</Table.Head> : null}
-        </Table.Row>
-      </Table.Header>
+      {table.headless ? null : (
+        <Table.Header>
+          <Table.Row>
+            <Table.Head>{table.rowHeadings ? "Member" : "Name"}</Table.Head>
+            <Table.Head>Role</Table.Head>
+            {three ? <Table.Head>Status</Table.Head> : null}
+          </Table.Row>
+        </Table.Header>
+      )}
       <Table.Body>
         {[
           ["Ada", "Engineer", "Active"],
@@ -152,6 +158,9 @@ const cases: Case[] = [
   make("table with a hidden caption", { layout: "table", caption: "hidden" }),
   make("table with row headings", { layout: "table", rowHeadings: true, footer: true }),
   make("table with an empty cell", { layout: "table", empty: true }),
+  make("table with no header", { layout: "table", headless: true, footer: true }),
+  make("table, right to left", { layout: "table", dir: "rtl", footer: true }),
+  make("stack with no header", { layout: "stack", headless: true }),
   make("stack", { layout: "stack" }),
   make("stack, sm", { layout: "stack", size: "sm" }),
   make("stack with a footer", { layout: "stack", footer: true, caption: "shown" }),

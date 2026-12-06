@@ -11,16 +11,19 @@ export interface TableVariantProps {
   size?: TableSize | undefined;
 }
 
-// A card with a quiet header row, hairlines between rows, and no vertical lines. Nothing moves, so
-// nothing animates.
+// A card with a quiet header on a faint tint, and below it the body, a sheet of the panel color whose
+// top corners curve away from the header under a hairline. Rows are split by hairlines, with no
+// vertical lines. Nothing moves, so nothing animates.
 const root = [
   "group/ow-table",
   // The theme tokens it reads.
   "[--_panel:var(--ow-panel)] [--_shadow:var(--ow-surface-shadow)] [--_fg:var(--ow-fg)]",
   "[--_muted:var(--ow-muted)] [--_line:var(--ow-line)] [--_focus:var(--ow-focus)]",
   "[--_radius:var(--ow-radius)]",
-  // The header and footer: a faint tint of the text color.
+  // The header, and a stacked footer: a faint tint of the text color.
   "[--_tint:color-mix(in_oklab,var(--_fg)_4%,transparent)]",
+  // The body's top corners: the card's radius less a 4px inset.
+  "[--_sheet-radius:max(0px,calc(var(--\\_radius)_-_4px))]",
   // Stacked: the width of the headings that lead the values.
   "[--_label:5.5rem]",
   // Box.
@@ -57,6 +60,10 @@ const scroll = ["overscroll-x-contain"];
 
 const table = [
   "w-full border-separate border-spacing-0 tabular-nums",
+  // With a header, the table takes the tint and the header row lets it through; the body and the
+  // footer are a sheet of the panel color on it. On the table rather than the card, so where a wide
+  // table fades at its sides it fades into the card's panel, header and body alike.
+  "group-not-data-[layout=stack]/ow-table:has-[>[data-slot=table-header]]:bg-(color:--_tint)",
   // Stacked: the display types are overridden, so the table roles are stated again.
   "group-data-[layout=stack]/ow-table:block",
 ];
@@ -105,11 +112,17 @@ const row = [
 const cell = [
   // One line to a cell, so a table wider than the card scrolls instead of squeezing.
   "group-data-nowrap/ow-table:group-not-data-[layout=stack]/ow-table:whitespace-nowrap",
-  "py-(--_py) px-(--_px) border-b border-b-(color:--_line) text-start align-top",
+  "py-(--_py) px-(--_px) border-b border-b-(color:--_line) border-t-(color:--_line) text-start align-top",
   // No hairline after the last row of the body.
   "[[data-slot=table-body]>[data-slot=table-row]:last-child>&]:border-b-0",
-  // The header and footer rows: a faint tint; the footer has its hairline above.
-  "in-data-[slot=table-header]:bg-(color:--_tint) in-data-[slot=table-footer]:bg-(color:--_tint)",
+  // The header lets the table's tint through; the body and the footer are the sheet.
+  "in-data-[slot=table-header]:border-b-0",
+  "in-data-[slot=table-body]:bg-(color:--_panel) in-data-[slot=table-footer]:bg-(color:--_panel)",
+  // The sheet's top edge: a hairline under the header that curves down at both ends.
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+[data-slot=table-body]>[data-slot=table-row]:first-child>&]:border-t",
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+[data-slot=table-body]>[data-slot=table-row]:first-child>&]:first:rounded-ss-(--_sheet-radius)",
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+[data-slot=table-body]>[data-slot=table-row]:first-child>&]:last:rounded-se-(--_sheet-radius)",
+  // The footer is in the sheet, under a hairline.
   "in-data-[slot=table-footer]:border-b-0 in-data-[slot=table-footer]:border-t",
   "in-data-[slot=table-footer]:border-t-(color:--_line)",
   // Stacked: each is a grid of the row's columns, a heading beside its value.
@@ -125,7 +138,7 @@ const cell = [
   "group-data-[layout=stack]/ow-table:first:block",
   "group-data-[layout=stack]/ow-table:first:pb-[4px]",
   "group-data-[layout=stack]/ow-table:first:font-semibold",
-  "forced-colors:border-b-[CanvasText]",
+  "forced-colors:border-b-[CanvasText] forced-colors:border-t-[CanvasText]",
   "forced-colors:group-data-[layout=stack]/ow-table:border-[CanvasText]",
 ];
 

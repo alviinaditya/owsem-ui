@@ -161,8 +161,8 @@ export const tableDefinition = defineComponent({
       id: "default",
       title: { id: "Dasar", en: "Default" },
       description: {
-        id: "Kartu dengan baris judul yang tenang dan garis tipis di antara baris; tanpa garis vertikal.",
-        en: "A card with a quiet heading row and hairlines between rows, with no vertical lines.",
+        id: "Kartu dengan baris judul yang tenang, body berupa lembaran yang sudut atasnya melengkung di bawahnya, dan garis tipis di antara baris; tanpa garis vertikal.",
+        en: "A card with a quiet heading row, the body a sheet whose top corners curve under it, and hairlines between rows, with no vertical lines.",
       },
       uses: ["Table"],
       demo: (lang) => (
@@ -361,8 +361,8 @@ export const tableDefinition = defineComponent({
       name: "Header",
       selector: ".ow-table__header",
       note: {
-        id: "Baris judul kolom: tint 4% dari warna teks dengan garis tipis di bawahnya. Bertumpuk, ia tetap ada untuk pembaca layar.",
-        en: "The column headings: a 4% tint of the text color over a hairline. Stacked, it stays for screen readers.",
+        id: "Baris judul kolom, di atas tint 4% dari warna teks milik tabel. Bertumpuk, ia tetap ada untuk pembaca layar.",
+        en: "The column headings, on the table's 4% tint of the text color. Stacked, it stays for screen readers.",
       },
       tokens: { "--ow-line": "--_line" },
     },
@@ -379,8 +379,8 @@ export const tableDefinition = defineComponent({
       name: "Body",
       selector: ".ow-table__body",
       note: {
-        id: "Baris data, dipisah garis tipis kecuali setelah baris terakhir.",
-        en: "The data rows, split by hairlines except after the last.",
+        id: "Baris data, lembaran berwarna panel: baris pertamanya punya garis tipis di atas yang melengkung di kedua ujung (radius kartu dikurangi 4px), dan baris dipisah garis tipis kecuali setelah yang terakhir.",
+        en: "The data rows, a sheet of the panel color: its first row has a hairline above that curves down at both ends (the card's radius less 4px), and rows are split by hairlines except after the last.",
       },
     },
     {
@@ -403,8 +403,8 @@ export const tableDefinition = defineComponent({
       name: "Footer",
       selector: ".ow-table__footer",
       note: {
-        id: "Baris penutup seperti total, dengan tint yang sama dengan Header dan garis tipis di atasnya.",
-        en: "Closing rows such as a total, with the Header's tint and a hairline above.",
+        id: "Baris penutup seperti total, di dalam lembaran dengan garis tipis di atasnya.",
+        en: "Closing rows such as a total, in the sheet with a hairline above.",
       },
     },
   ],

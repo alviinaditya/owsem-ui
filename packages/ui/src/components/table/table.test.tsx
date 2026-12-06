@@ -25,18 +25,23 @@ function Plain({
   caption?: ReactNode;
   style?: CSSProperties;
   tableProps?: Record<string, unknown>;
+  dir?: "ltr" | "rtl";
+  /** Leaves the header row out. */
+  headless?: boolean;
 }) {
-  const { caption, style, ...props } = rest;
+  const { caption, style, headless, ...props } = rest;
   return (
     <Table.Root {...props} style={{ inlineSize: width, ...style }}>
       {caption ? <Table.Caption>{caption}</Table.Caption> : null}
-      <Table.Header>
-        <Table.Row>
-          {COLUMNS.map((name) => (
-            <Table.Head key={name}>{name}</Table.Head>
-          ))}
-        </Table.Row>
-      </Table.Header>
+      {headless ? null : (
+        <Table.Header>
+          <Table.Row>
+            {COLUMNS.map((name) => (
+              <Table.Head key={name}>{name}</Table.Head>
+            ))}
+          </Table.Row>
+        </Table.Header>
+      )}
       <Table.Body>
         {ROWS.map((row) => (
           <Table.Row key={row[0]}>
@@ -247,26 +252,81 @@ describe("Table", () => {
     expect(getComputedStyle(scroller()).borderTopLeftRadius).toBe(card.borderTopLeftRadius);
   });
 
-  test("the header is muted on a faint tint under a hairline; body rows are split by hairlines, none after the last", async () => {
+  test("the header is muted on the table's faint tint; body rows are split by hairlines, none after the last", async () => {
     await render(<Plain />);
+    const tint = resolve("background-color", "color-mix(in oklab, var(--ow-fg) 4%, transparent)");
+    const panel = resolve("background-color", "var(--ow-panel)");
+    // The tint is on the table, under the header row, which lets it through.
+    expect(getComputedStyle(q(".ow-table__table")).backgroundColor).toBe(tint);
     const head = getComputedStyle(q("thead th"));
     expect(head.color).toBe(resolve("color", "var(--ow-muted)"));
     expect(head.fontWeight).toBe("500");
     expect(head.textTransform).toBe("none");
-    expect(head.backgroundColor).toBe(
-      resolve("background-color", "color-mix(in oklab, var(--ow-fg) 4%, transparent)"),
-    );
-    expect(head.borderBottomWidth).toBe("1px");
-    expect(head.borderBottomColor).toBe(resolve("color", "var(--ow-line)"));
+    expect(head.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(head.borderBottomWidth).toBe("0px");
     expect(head.borderLeftWidth).toBe("0px");
     const rows = [...document.querySelectorAll("tbody tr")];
     const border = (row: Element) => getComputedStyle(q("td", row)).borderBottomWidth;
     expect(rows.map(border)).toEqual(["1px", "0px"]);
     const cell = getComputedStyle(q("tbody td"));
     expect(cell.color).toBe(resolve("color", "var(--ow-fg)"));
+    expect(cell.backgroundColor).toBe(panel);
     expect(cell.verticalAlign).toBe("top");
     expect([cell.paddingTop, cell.paddingLeft]).toEqual(["10px", "14px"]);
-    expect(getComputedStyle(q("tfoot td")).borderTopWidth).toBe("1px");
+    // The footer is in the sheet, under a hairline.
+    const foot = getComputedStyle(q("tfoot td"));
+    expect(foot.borderTopWidth).toBe("1px");
+    expect(foot.backgroundColor).toBe(panel);
+  });
+
+  test("the body is a sheet: a hairline under the header that curves down at both ends", async () => {
+    await render(<Plain />);
+    const first = [...document.querySelectorAll<HTMLElement>("tbody tr:first-child td")];
+    const inner = `${Number.parseFloat(resolve("border-radius", "var(--ow-radius)")) - 4}px`;
+    for (const cell of first) {
+      expect(getComputedStyle(cell).borderTopWidth).toBe("1px");
+      expect(getComputedStyle(cell).borderTopColor).toBe(resolve("color", "var(--ow-line)"));
+    }
+    const radii = (cell: Element) => {
+      const style = getComputedStyle(cell);
+      return [style.borderTopLeftRadius, style.borderTopRightRadius];
+    };
+    expect(first.map(radii)).toEqual([
+      [inner, "0px"],
+      ["0px", "0px"],
+      ["0px", "0px"],
+      ["0px", inner],
+    ]);
+    // Only the first row: the others are split by the hairlines below them.
+    expect(getComputedStyle(q("tbody tr:nth-child(2) td")).borderTopWidth).toBe("0px");
+    // The curve shows the header's tint: the corner's pixel is not the cell's own.
+    const corner = first[0] as HTMLElement;
+    expect(getComputedStyle(corner.closest("table") as Element).backgroundColor).not.toBe(
+      getComputedStyle(corner).backgroundColor,
+    );
+  });
+
+  test("the sheet's curves follow the writing direction", async () => {
+    await render(<Plain dir="rtl" />);
+    const first = [...document.querySelectorAll<HTMLElement>("tbody tr:first-child td")];
+    const inner = `${Number.parseFloat(resolve("border-radius", "var(--ow-radius)")) - 4}px`;
+    // In RTL the first cell is at the right.
+    expect(getComputedStyle(first[0] as Element).borderTopRightRadius).toBe(inner);
+    expect(getComputedStyle(first[0] as Element).borderTopLeftRadius).toBe("0px");
+    expect(getComputedStyle(first[3] as Element).borderTopLeftRadius).toBe(inner);
+  });
+
+  test("a radius under 4px leaves the sheet square, never negative", async () => {
+    await render(<Plain style={{ "--ow-radius": "2px" } as CSSProperties} />);
+    expect(getComputedStyle(q("tbody td")).borderTopLeftRadius).toBe("0px");
+  });
+
+  test("with no header there is no tint and no sheet edge", async () => {
+    await render(<Plain headless />);
+    expect(getComputedStyle(q(".ow-table__table")).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    const cell = getComputedStyle(q("tbody td"));
+    expect(cell.borderTopWidth).toBe("0px");
+    expect(cell.borderTopLeftRadius).toBe("0px");
   });
 
   test("size sm tightens the cells", async () => {
@@ -569,8 +629,11 @@ describe("Table theming", () => {
       expect(getComputedStyle(q("thead th")).color, theme).toBe(
         resolve("color", "var(--ow-muted)"),
       );
-      expect(getComputedStyle(q("thead th")).borderBottomColor, theme).toBe(
+      expect(getComputedStyle(q("tbody td")).borderTopColor, theme).toBe(
         resolve("color", "var(--ow-line)"),
+      );
+      expect(getComputedStyle(q("tbody td")).backgroundColor, theme).toBe(
+        resolve("background-color", "var(--ow-panel)"),
       );
     }
   });
@@ -593,8 +656,9 @@ describe("Table theming", () => {
     await commands.setForcedColors("active");
     await settle();
     const text = resolve("color", "CanvasText");
-    expect(getComputedStyle(q("thead th")).borderBottomColor).toBe(text);
+    expect(getComputedStyle(q("tbody td")).borderTopColor).toBe(text);
     expect(getComputedStyle(q("tbody td")).borderBottomColor).toBe(text);
+    expect(getComputedStyle(q("tfoot td")).borderTopColor).toBe(text);
     expect(getComputedStyle(q(".ow-table")).outlineStyle).toBe("solid");
   });
 

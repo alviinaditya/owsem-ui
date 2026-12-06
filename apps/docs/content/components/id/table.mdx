@@ -39,7 +39,8 @@ export function Plans() {
 ```
 
 Table adalah tabel HTML biasa yang digambar sebagai kartu yang tenang: judul muted di atas tint
-tipis, garis tipis antarbaris, tanpa garis vertikal. Tulis tabelnya di dalam `Table.Root`, dengan
+tipis, dan di bawahnya body, lembaran berwarna panel yang sudut atasnya melengkung menjauhi header di
+bawah garis tipis. Garis tipis memisahkan baris, tanpa garis vertikal. Tulis tabelnya di dalam `Table.Root`, dengan
 `Caption`, `Header` berisi sel `Head`, `Body` berisi `Row` dan `Cell`, serta `Footer` bila perlu.
 Root memuat scroller (sebuah [Scroll Area](/id/scroll-area)) dan `<table>`, jadi `tableProps` adalah jalan ke `<table>` itu sendiri.
 
@@ -61,12 +62,12 @@ di atas kartu.
 | --- | --- | --- |
 | <Part name="Root" /> | `div.ow-table` | Kartunya; memuat `div.ow-table__scroll` dan `table.ow-table__table`. `data-layout` dan `data-size` |
 | <Part name="Caption" /> | `caption.ow-table__caption` | Judul kecil di atas kartu, satu baris |
-| <Part name="Header" /> | `thead.ow-table__header` | Judul kolom, di atas tint tipis |
+| <Part name="Header" /> | `thead.ow-table__header` | Judul kolom, di atas tint tipis tabel |
 | <Part name="Head" /> | `th.ow-table__head` | Sel judul; `scope="col"` di header, `"row"` di tempat lain |
 | <Part name="Body" /> | `tbody.ow-table__body` | Baris data |
 | <Part name="Row" /> | `tr.ow-table__row` | Sebuah baris |
 | <Part name="Cell" /> | `td.ow-table__cell` | Sel data, rata atas |
-| <Part name="Footer" /> | `tfoot.ow-table__footer` | Baris penutup, seperti total |
+| <Part name="Footer" /> | `tfoot.ow-table__footer` | Baris penutup, seperti total, di dalam lembaran di bawah garis tipis |
 
 ## Referensi API [#api]
 
@@ -148,7 +149,7 @@ Table membaca token tema ini. Atur satu pada sebuah tabel, atau pada apa pun di 
 | `--ow-panel` | Isian kartu |
 | `--ow-surface-shadow` | Bayangan kartu |
 | `--ow-radius` | Sudut kartu |
-| `--ow-fg` | Teks sel, dan tint 4% untuk header dan footer |
+| `--ow-fg` | Teks sel, dan tint 4% untuk header (dan footer yang bertumpuk) |
 | `--ow-muted` | Judul kolom dan Caption |
 | `--ow-line` | Garis tipis |
 | `--ow-focus` | Cincin fokus tabel yang menggulir |

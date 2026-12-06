@@ -38,8 +38,9 @@ export function Plans() {
 }
 ```
 
-Table is a plain HTML table drawn as a quiet card: muted headings on a faint tint, hairlines between
-rows, no vertical lines. Write the table inside `Table.Root`, with a `Caption`, a `Header` of
+Table is a plain HTML table drawn as a quiet card: muted headings on a faint tint, and below them the
+body, a sheet of the panel color whose top corners curve away from the header under a hairline.
+Hairlines split the rows, with no vertical lines. Write the table inside `Table.Root`, with a `Caption`, a `Header` of
 `Head` cells, a `Body` of `Row`s and `Cell`s, and a `Footer` if you need one. The Root holds a
 scroller (a [Scroll Area](/en/scroll-area)) and the `<table>`, so `tableProps` is how you reach the `<table>` itself.
 
@@ -61,12 +62,12 @@ drawn above the card.
 | --- | --- | --- |
 | <Part name="Root" /> | `div.ow-table` | The card; holds `div.ow-table__scroll` and `table.ow-table__table`. `data-layout` and `data-size` |
 | <Part name="Caption" /> | `caption.ow-table__caption` | A small title above the card, one line |
-| <Part name="Header" /> | `thead.ow-table__header` | The headings, on a faint tint |
+| <Part name="Header" /> | `thead.ow-table__header` | The headings, on the table's faint tint |
 | <Part name="Head" /> | `th.ow-table__head` | A heading cell; `scope="col"` in the header, `"row"` elsewhere |
 | <Part name="Body" /> | `tbody.ow-table__body` | The data rows |
 | <Part name="Row" /> | `tr.ow-table__row` | A row |
 | <Part name="Cell" /> | `td.ow-table__cell` | A data cell, top-aligned |
-| <Part name="Footer" /> | `tfoot.ow-table__footer` | Closing rows, such as a total |
+| <Part name="Footer" /> | `tfoot.ow-table__footer` | Closing rows, such as a total, in the sheet under a hairline |
 
 ## API reference [#api]
 
@@ -148,7 +149,7 @@ Table reads these theme tokens. Set one on a table, or on anything around it.
 | `--ow-panel` | The card's fill |
 | `--ow-surface-shadow` | The card's shadow |
 | `--ow-radius` | The card's corners |
-| `--ow-fg` | Cell text, and a 4% tint for the header and footer |
+| `--ow-fg` | Cell text, and a 4% tint for the header (and a stacked footer) |
 | `--ow-muted` | The headings and the Caption |
 | `--ow-line` | The hairlines |
 | `--ow-focus` | The focus ring of a scrolling table |

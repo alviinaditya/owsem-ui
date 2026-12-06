@@ -2079,8 +2079,10 @@ import { Sidebar } from "owsem-ui/owsem"; // or "@/components/owsem/sidebar"
 
 ### Table
 
-A clean card for tabular data: muted header row on a faint tint, hairlines between rows, no vertical
-lines. Registry item: `table`.
+A clean card for tabular data: muted header row on a faint tint; below it the body (and footer) is a
+sheet of the panel color whose top corners curve away from the header under a hairline (radius
+`--ow-radius` less 4px; only with a `Header`, and not when stacked). Hairlines between rows, no
+vertical lines. Registry item: `table`.
 
 ```tsx
 import { Table } from "owsem-ui/owsem"; // or "@/components/owsem/table"

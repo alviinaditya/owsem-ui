@@ -1,0 +1,158 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Breadcrumb: the way down to this page, as a row of muted links with chevrons between them and
+ * the current page in the text color. A link's text turns to the text color under the pointer;
+ * a long label ends in an ellipsis at 12rem. Collapsed crumbs are three dots, which can open a
+ * Menu: then they are a small quiet button (FR-10b), tinted on hover and while the menu is open.
+ */
+@layer owsem.components {
+  .ow-breadcrumb {
+    min-inline-size: 0;
+  }
+
+  .ow-breadcrumb__list {
+    --_muted: var(--ow-muted);
+    --_fg: var(--ow-fg);
+    --_focus: var(--ow-focus);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25em 0.375em;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    color: var(--_muted);
+    font-size: 0.875rem;
+    line-height: 1.25;
+    list-style: none;
+  }
+
+  .ow-breadcrumb__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    min-inline-size: 0;
+  }
+
+  /* The labels: one line, cut with an ellipsis. Inline blocks, since a flex box cuts no text. */
+  .ow-breadcrumb__link,
+  .ow-breadcrumb__page {
+    display: inline-block;
+    max-inline-size: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+
+  .ow-breadcrumb__link {
+    /* The focus ring's corners: small, as a link in text. */
+    --_radius: calc(var(--ow-radius) / 4);
+    border-radius: var(--_radius);
+    color: inherit;
+    text-decoration: none;
+    transition: color 150ms var(--ow-ease-out);
+  }
+
+  .ow-breadcrumb__page {
+    color: var(--_fg);
+    font-weight: 500;
+  }
+
+  /* The chevron: the size of the text, a step quieter than the links. */
+  .ow-breadcrumb__separator {
+    --_line: color-mix(in oklab, var(--ow-muted) 70%, transparent);
+    display: inline-flex;
+    flex: none;
+    color: var(--_line);
+  }
+
+  .ow-breadcrumb__separator > svg {
+    display: block;
+    inline-size: 1em;
+    block-size: 1em;
+  }
+
+  /* It points the way down the trail, so it turns around in right-to-left writing. */
+  .ow-breadcrumb__separator > svg:dir(rtl) {
+    scale: -1 1;
+  }
+
+  .ow-breadcrumb__ellipsis {
+    --_radius: calc(var(--ow-radius) / 2);
+    --_hover: var(--ow-hover);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    /* A 24px target (WCAG 2.5.8) when it opens a Menu. */
+    inline-size: 24px;
+    block-size: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--_radius);
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    transition:
+      background-color 150ms var(--ow-ease-out),
+      color 150ms var(--ow-ease-out);
+  }
+
+  .ow-breadcrumb__ellipsis > svg {
+    display: block;
+    inline-size: calc(1em + 2px);
+    block-size: calc(1em + 2px);
+  }
+
+  /* A Menu's trigger: a quiet button. Its edge is invisible until forced colors draw it (DP-8). */
+  .ow-breadcrumb__ellipsis:is(button, a) {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* While its menu is open: tinted, as under the pointer. */
+  .ow-breadcrumb__ellipsis[data-popup-open] {
+    background-color: var(--_hover);
+    color: var(--_fg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-breadcrumb__link:hover {
+      color: var(--_fg);
+    }
+
+    .ow-breadcrumb__ellipsis:is(button, a):hover {
+      background-color: var(--_hover);
+      color: var(--_fg);
+    }
+  }
+
+  /* FR-13: 2px outside the label. */
+  .ow-breadcrumb__link:focus-visible,
+  .ow-breadcrumb__ellipsis:focus-visible {
+    outline: 2px solid var(--_focus);
+    outline-offset: 2px;
+  }
+
+  /* FR-20: the tone still changes, at once. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-breadcrumb__link,
+    .ow-breadcrumb__ellipsis {
+      transition: none;
+    }
+  }
+
+  /* DP-8: the system colors the links; the focus ring takes its highlight. */
+  @media (forced-colors: active) {
+    .ow-breadcrumb__link:focus-visible,
+    .ow-breadcrumb__ellipsis:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

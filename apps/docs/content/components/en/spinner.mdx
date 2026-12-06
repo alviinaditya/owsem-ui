@@ -1,0 +1,109 @@
+---
+title: Spinner
+---
+
+import { Examples, Install, InspectButton, Part } from "@/components/component-page/docs";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `spinner`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Spinner } from "owsem-ui/base";
+
+export function Loading() {
+  return <Spinner label="Loading" />;
+}
+```
+
+Spinner shows work whose length is unknown. It is the ring a loading [Button](/en/button) shows,
+drawn and timed the same: a faint full ring and a quarter arc in the current text color, the size of
+the text around it plus 2px. `size` gives it Button's text sizes, so a Spinner beside a loading
+Button of the same size matches it exactly. For work you can measure, use
+[Progress](/en/progress); for content whose shape you know, a [Skeleton](/en/skeleton).
+
+There is no overlay component: to cover an area that loads, put the Spinner in an absolute layer
+centered over it, as the Over an area example does, and mark the area with `aria-busy`.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+A `<span>` with `role="status"`, holding the ring and a visually hidden label.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-spinner` | `role="status"`; the font size plus 2px, square |
+| <Part name="Indicator" /> | `svg.ow-spinner__indicator` | The ring and the arc, in `currentColor`; `aria-hidden` |
+| Label | `span.ow-spinner__label` | The label, read by screen readers and never drawn; left out with `aria-hidden` |
+
+## API reference [#api]
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | | Button's text size: 13, 14, or 16px, for a 15, 16, or 18px ring. Without it, the text around it sets the size |
+| `label` | `string` | `"Loading"` | What screen readers read. Translate it |
+| `aria-hidden` | `boolean` | | Decoration only: no role and no label, for when a text beside it says the same |
+| `className` | `string` | | Added to the root's classes |
+| `render` | `ReactElement \| (props) => ReactElement` | | Replaces the element |
+
+For another size, set `font-size` on the Spinner or around it: the ring is `1em + 2px`. For another
+color, set `color`. The ref goes to the root; other props pass through to it.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | `size` is set |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-spinner` | Root |
+| `ow-spinner--sm`, `ow-spinner--md`, `ow-spinner--lg` | Root, by `size` |
+| `ow-spinner__indicator` | Indicator |
+| `ow-spinner__label` | Label |
+
+## Accessibility [#accessibility]
+
+Spinner is a status region (`role="status"`) whose text is its `label`, visually hidden. A status
+added to the page with its text already in it is not announced by every screen reader, so for a
+change that must be heard, keep a status on the page and change its text, or put an `aria-hidden`
+Spinner beside a status text that is already there.
+
+- Write the label in the page's language; the default is English "Loading". Say what loads when it
+  helps: "Loading the report".
+- When a text beside it already says it ("Saving the draft…"), give the Spinner `aria-hidden` and put
+  `role="status"` on the text, so it is announced once.
+- Mark the area that loads with `aria-busy="true"` while it loads.
+- It is not focusable and has no keyboard interaction. Its ring is in the text color, so it keeps the
+  text's contrast, and in forced colors it takes the system's text color.
+
+## Theming [#theming]
+
+Spinner reads no theme token: the ring is `currentColor`, so it takes the color of the text it sits
+in, on any surface and in both themes. Set `color` on it, or around it, for another one, such as
+`var(--ow-accent)`.
+
+Its size is `1em + 2px`: set `font-size` for a size outside `sm`, `md`, and `lg`.
+
+## Motion [#motion]
+
+The ring turns once every 0.8 seconds, linearly, with one CSS animation of `transform` on its own
+layer and no script, exactly as a loading Button's does. It is shown only while something loads,
+and turning is what it is for, so it animates at rest.
+
+With `prefers-reduced-motion` it does not turn: the ring pulses in place instead, its opacity going
+to 0.4 and back, 0.8 seconds each way, as a loading Button's does.

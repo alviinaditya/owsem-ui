@@ -1,0 +1,141 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Alert (Base). An inline message: a flat tint of its tone with no edge (TK-7), the outer radius,
+ * and the tone's icon at the start of the first line. The title, the description, and the actions
+ * stack beside the icon; without a title, the description sits on the icon's line. The tone is
+ * never the only signal: each tone has an icon of its own shape, and the text says what happened.
+ */
+@layer owsem.components {
+  .ow-alert {
+    --_tone: var(--ow-muted);
+    --_tint: color-mix(in oklab, var(--ow-fg) 6%, transparent);
+    /* Muted leans toward the text color: it must read on every tint. */
+    --_soft: color-mix(in oklab, var(--ow-muted) 70%, var(--ow-fg));
+    --_icon: 20px;
+    --_line: 1.25rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 4px;
+    align-items: start;
+    box-sizing: border-box;
+    padding: 16px;
+    border-radius: var(--ow-radius);
+    /* Invisible until forced colors draw it as the edge (DP-8). */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_tint);
+    color: var(--ow-fg);
+    font-size: 0.875rem;
+    line-height: var(--_line);
+    overflow-wrap: anywhere;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    print-color-adjust: exact;
+  }
+
+  .ow-alert--sm {
+    --_icon: 16px;
+    --_line: 1.125rem;
+    row-gap: 2px;
+    padding: 12px;
+    font-size: 0.8125rem;
+  }
+
+  .ow-alert--accent {
+    --_tone: var(--ow-accent);
+    --_tint: color-mix(in oklab, var(--ow-accent) 10%, transparent);
+  }
+
+  .ow-alert--good {
+    --_tone: var(--ow-good);
+    --_tint: color-mix(in oklab, var(--ow-good) 10%, transparent);
+  }
+
+  .ow-alert--warning {
+    --_tone: var(--ow-warning);
+    --_tint: color-mix(in oklab, var(--ow-warning) 12%, transparent);
+  }
+
+  .ow-alert--critical {
+    --_tone: var(--ow-critical);
+    --_tint: color-mix(in oklab, var(--ow-critical) 10%, transparent);
+  }
+
+  /* As tall as a line of text, so the icon sits on the middle of the first line; with a title and
+     more under it, it lifts to the top of the title's capitals (below). */
+  .ow-alert__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    grid-area: 1 / 1;
+    inline-size: var(--_icon);
+    block-size: var(--_line);
+    margin-inline-end: 12px;
+    color: var(--_tone);
+  }
+
+  .ow-alert--sm .ow-alert__icon {
+    margin-inline-end: 10px;
+  }
+
+  .ow-alert__icon > :where(svg) {
+    display: block;
+    flex: none;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+  }
+
+  /*
+   * With a title and more under it, the icon's top meets the top of the title's capitals, which sit
+   * in the middle of the line (Lucide draws 2 of its 24 units in from the edge). A title or a
+   * description alone keeps the icon centered on its line.
+   */
+  .ow-alert:has(> .ow-alert__title ~ *) > .ow-alert__icon > :where(svg) {
+    translate: 0 calc((var(--_line) - 1cap) / 2 - var(--_icon) / 12);
+  }
+
+  .ow-alert__title {
+    grid-column: 2;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .ow-alert__description {
+    grid-column: 2;
+    margin: 0;
+    color: var(--_soft);
+  }
+
+  /* Paragraphs inside keep a small gap between them. */
+  .ow-alert__description > :where(p) {
+    margin: 0;
+  }
+
+  .ow-alert__description > :where(p + p) {
+    margin-block-start: 6px;
+  }
+
+  /* With the row gap, 12px under the text (10px small). */
+  .ow-alert__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    grid-column: 2;
+    margin-block-start: 8px;
+  }
+
+  /* More contrast asked for: the edge comes back at 3:1. */
+  @media (prefers-contrast: more) {
+    .ow-alert {
+      outline-color: var(--ow-edge);
+    }
+  }
+
+  /* The tint is gone; the outline is the edge, and the icon is the text color. */
+  @media (forced-colors: active) {
+    .ow-alert__icon {
+      color: CanvasText;
+    }
+  }
+}

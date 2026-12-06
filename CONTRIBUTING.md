@@ -165,7 +165,7 @@ To build one, use Separator as the reference:
 The docs are the components' first real app, so where a docs feature needs a component, it uses
 the library's: Sidebar is the docs sidebar, Table of Contents is the pages' "On this page", Color
 Picker opens from the Token setup's color choices, Copy Button is every Copy, Code Block is every
-code block, and Toggle Group, Tabs, Scroll Area, Popover, Menu, and Tooltip build the page toolbars.
+code block, Badge is the changelog's bumps and the Coming soon label, and Toggle Group, Tabs, Scroll Area, Popover, Menu, and Tooltip build the page toolbars.
 If a docs feature needs one that does not exist yet, build it by hand in the same materials and
 delete its CSS from `apps/docs/app/globals.css` when the component lands.
 

@@ -26,4 +26,13 @@ export const tableSlots = {
   head: "ow-table__head",
   cell: "ow-table__cell",
   value: "ow-table__value",
+  expandable: "ow-table__expandable",
+  trigger: "ow-table__trigger",
+  indicator: "ow-table__indicator",
+  groupRow: "ow-table__group-row",
+  groupLabel: "ow-table__group-label",
+  panelRow: "ow-table__panel-row",
+  panelCell: "ow-table__panel-cell",
+  panel: "ow-table__panel",
+  panelContent: "ow-table__panel-content",
 } as const;

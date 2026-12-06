@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-react";
 import { Table as CssTable } from "../src/components/table/index";
+import { collapsibleSlots } from "../src/tailwind/collapsible/collapsible-variants";
 import { cn } from "../src/tailwind/lib/cn";
 import { scrollAreaSlots } from "../src/tailwind/scroll-area/scroll-area-variants";
 import { Table as TwTable } from "../src/tailwind/table/index";
@@ -30,6 +31,8 @@ const tw = tailwindParity(
     ...Object.values(tableSlots),
     // The scroller is a Scroll Area, with its scrollbar.
     ...Object.values(scrollAreaSlots),
+    // An expandable row's panel and chevron are Collapsible's.
+    ...Object.values(collapsibleSlots),
     tableVariants({ size: "default" }),
     tableVariants({ size: "sm" }),
     OVERRIDES,
@@ -88,8 +91,23 @@ interface TableProps {
   empty?: boolean;
   /** Two columns, which never stack in `auto`. */
   columns?: 2 | 3;
+  /** No header row. */
+  headless?: boolean;
+  /** Each row opens; the rows at these indexes are open. */
+  expandable?: number[];
+  /** A plain Body of one row before the rows that open. */
+  plainFirst?: boolean;
+  /** Two bodies, each with a GroupLabel first. */
+  groups?: boolean;
+  dir?: "rtl";
   className?: string;
 }
+
+const PEOPLE = [
+  ["Ada", "Engineer", "Active"],
+  ["Grace", "Admiral", "Away"],
+  ["Linus", "Maintainer", "Active"],
+] as const;
 
 function Data({ kit, ...table }: TableProps): ReactElement {
   const { Table } = kit;
@@ -102,30 +120,72 @@ function Data({ kit, ...table }: TableProps): ReactElement {
       className={table.className}
       style={{ inlineSize: table.width ?? 336 }}
       tableProps={table.wide ? { style: { minInlineSize: table.wide } } : undefined}
+      dir={table.dir}
     >
       {table.caption ? (
         <Table.Caption visuallyHidden={table.caption === "hidden"}>Team</Table.Caption>
       ) : null}
-      <Table.Header>
-        <Table.Row>
-          <Table.Head>{table.rowHeadings ? "Member" : "Name"}</Table.Head>
-          <Table.Head>Role</Table.Head>
-          {three ? <Table.Head>Status</Table.Head> : null}
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {[
-          ["Ada", "Engineer", "Active"],
-          ["Grace", "Admiral", "Away"],
-          ["Linus", table.empty ? "" : "Maintainer", "Active"],
-        ].map(([name, role, status]) => (
-          <Table.Row key={name}>
-            {table.rowHeadings ? <Table.Head>{name}</Table.Head> : <Table.Cell>{name}</Table.Cell>}
-            <Table.Cell>{role}</Table.Cell>
-            {three ? <Table.Cell>{status}</Table.Cell> : null}
+      {table.headless ? null : (
+        <Table.Header>
+          <Table.Row>
+            <Table.Head>{table.rowHeadings ? "Member" : "Name"}</Table.Head>
+            <Table.Head>Role</Table.Head>
+            {three ? <Table.Head>Status</Table.Head> : null}
           </Table.Row>
-        ))}
-      </Table.Body>
+        </Table.Header>
+      )}
+      {table.expandable ? (
+        <>
+          {table.plainFirst ? (
+            <Table.Body>
+              <Table.Row>
+                <Table.Cell>Alan</Table.Cell>
+                <Table.Cell>Logician</Table.Cell>
+                {three ? <Table.Cell>Away</Table.Cell> : null}
+              </Table.Row>
+            </Table.Body>
+          ) : null}
+          {PEOPLE.map(([name, role, status], i) => (
+            <Table.Expandable key={name} defaultOpen={table.expandable?.includes(i)}>
+              <Table.Row>
+                <Table.Cell>
+                  <Table.ExpandableTrigger>{name}</Table.ExpandableTrigger>
+                </Table.Cell>
+                <Table.Cell>{role}</Table.Cell>
+                {three ? <Table.Cell>{status}</Table.Cell> : null}
+              </Table.Row>
+              <Table.ExpandablePanel>{name} joined in 1950.</Table.ExpandablePanel>
+            </Table.Expandable>
+          ))}
+        </>
+      ) : table.groups ? (
+        [PEOPLE.slice(0, 2), PEOPLE.slice(2)].map((people, i) => (
+          <Table.Body key={people[0]?.[0]}>
+            <Table.GroupLabel>{i ? "Retired" : "Staff"}</Table.GroupLabel>
+            {people.map(([name, role, status]) => (
+              <Table.Row key={name}>
+                <Table.Cell>{name}</Table.Cell>
+                <Table.Cell>{role}</Table.Cell>
+                {three ? <Table.Cell>{status}</Table.Cell> : null}
+              </Table.Row>
+            ))}
+          </Table.Body>
+        ))
+      ) : (
+        <Table.Body>
+          {PEOPLE.map(([name, role, status]) => (
+            <Table.Row key={name}>
+              {table.rowHeadings ? (
+                <Table.Head>{name}</Table.Head>
+              ) : (
+                <Table.Cell>{name}</Table.Cell>
+              )}
+              <Table.Cell>{table.empty && name === "Linus" ? "" : role}</Table.Cell>
+              {three ? <Table.Cell>{status}</Table.Cell> : null}
+            </Table.Row>
+          ))}
+        </Table.Body>
+      )}
       {table.footer ? (
         <Table.Footer>
           <Table.Row>
@@ -152,6 +212,23 @@ const cases: Case[] = [
   make("table with a hidden caption", { layout: "table", caption: "hidden" }),
   make("table with row headings", { layout: "table", rowHeadings: true, footer: true }),
   make("table with an empty cell", { layout: "table", empty: true }),
+  make("table with no header", { layout: "table", headless: true, footer: true }),
+  make("table, right to left", { layout: "table", dir: "rtl", footer: true }),
+  make("stack with no header", { layout: "stack", headless: true }),
+  make("expandable, all closed", { layout: "table", expandable: [] }),
+  make("expandable, the first open", { layout: "table", expandable: [0] }),
+  make("expandable, the last open, with a footer", {
+    layout: "table",
+    expandable: [2],
+    footer: true,
+  }),
+  make("expandable after a plain body", { layout: "table", expandable: [1], plainFirst: true }),
+  make("expandable, sm", { layout: "table", size: "sm", expandable: [0] }),
+  make("expandable, stacked", { layout: "stack", expandable: [0, 2] }),
+  make("groups", { layout: "table", groups: true, footer: true }),
+  make("groups, sm", { layout: "table", size: "sm", groups: true }),
+  make("groups, no header", { layout: "table", groups: true, headless: true }),
+  make("groups, stacked", { layout: "stack", groups: true }),
   make("stack", { layout: "stack" }),
   make("stack, sm", { layout: "stack", size: "sm" }),
   make("stack with a footer", { layout: "stack", footer: true, caption: "shown" }),
@@ -234,6 +311,18 @@ describe("Table states, with real input, in Tailwind CSS v4", () => {
 
   test("keyboard focus in the dark theme", async () => {
     await tw.states(cases, "wide", "focus", { ...scroller, theme: "dark" });
+  });
+
+  const trigger = { target: "[data-slot=table-expandable-trigger]", props, pseudo };
+
+  test("an expandable row's trigger on hover, held, and with keyboard focus", async () => {
+    for (const state of ["hover", "held", "focus"] as const) {
+      await tw.states(cases, "expandable, all closed", state, trigger);
+    }
+  });
+
+  test("the trigger of an open row with keyboard focus, in the dark theme", async () => {
+    await tw.states(cases, "expandable, the first open", "focus", { ...trigger, theme: "dark" });
   });
 
   test("keyboard focus with forced colors", async () => {

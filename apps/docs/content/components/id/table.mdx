@@ -39,12 +39,21 @@ export function Plans() {
 ```
 
 Table adalah tabel HTML biasa yang digambar sebagai kartu yang tenang: judul muted di atas tint
-tipis, garis tipis antarbaris, tanpa garis vertikal. Tulis tabelnya di dalam `Table.Root`, dengan
+tipis, dan di bawahnya body, lembaran berwarna panel yang sudut atasnya melengkung menjauhi header di
+bawah garis tipis. Garis tipis memisahkan baris, tanpa garis vertikal. Tulis tabelnya di dalam `Table.Root`, dengan
 `Caption`, `Header` berisi sel `Head`, `Body` berisi `Row` dan `Cell`, serta `Footer` bila perlu.
 Root memuat scroller (sebuah [Scroll Area](/id/scroll-area)) dan `<table>`, jadi `tableProps` adalah jalan ke `<table>` itu sendiri.
 
 Beri `Caption` atau judul sebelum tiap tabel. Caption berada di atas kartu, jadi dua tabel berurutan
 terbaca sebagai dua.
+
+Untuk baris yang bisa dibuka, taruh tiap baris di `Table.Expandable` alih-alih `Body`: barisnya,
+dengan judulnya di dalam `Table.ExpandableTrigger`, lalu `Table.ExpandablePanel` berisi rinciannya.
+Klik di mana pun pada baris membukanya. Untuk baris berkelompok, beri tiap kelompok `Body` sendiri
+dengan `Table.GroupLabel` di awalnya.
+Tabel yang tampil per halaman menaruh pager-nya di `Footer`, dalam satu `Cell` dengan `colSpan`
+selebar semua kolom; contoh "Dengan halaman" memakai [Pagination](/id/pagination) dan
+[Select](/id/select) untuk baris per halaman.
 
 ## Contoh [#examples]
 
@@ -61,12 +70,16 @@ di atas kartu.
 | --- | --- | --- |
 | <Part name="Root" /> | `div.ow-table` | Kartunya; memuat `div.ow-table__scroll` dan `table.ow-table__table`. `data-layout` dan `data-size` |
 | <Part name="Caption" /> | `caption.ow-table__caption` | Judul kecil di atas kartu, satu baris |
-| <Part name="Header" /> | `thead.ow-table__header` | Judul kolom, di atas tint tipis |
+| <Part name="Header" /> | `thead.ow-table__header` | Judul kolom, di atas tint tipis tabel |
 | <Part name="Head" /> | `th.ow-table__head` | Sel judul; `scope="col"` di header, `"row"` di tempat lain |
 | <Part name="Body" /> | `tbody.ow-table__body` | Baris data |
 | <Part name="Row" /> | `tr.ow-table__row` | Sebuah baris |
 | <Part name="Cell" /> | `td.ow-table__cell` | Sel data, rata atas |
-| <Part name="Footer" /> | `tfoot.ow-table__footer` | Baris penutup, seperti total |
+| <Part name="Expandable" /> | `tbody.ow-table__body.ow-table__expandable` | `Table.Expandable`: baris yang bisa dibuka: kelompok baris sendiri, berisi baris dan panelnya |
+| <Part name="Trigger" /> | `button.ow-table__trigger` | `Table.ExpandableTrigger`: judul baris sebagai tombol yang area kliknya menutupi baris, dengan `span.ow-table__indicator`, chevron di ujung baris |
+| <Part name="Panel" /> | `tr.ow-table__panel-row > td.ow-table__panel-cell` | `Table.ExpandablePanel`: satu sel selebar semua kolom; di dalamnya `div.ow-table__panel`, yang tingginya bergerak, dan `div.ow-table__panel-content` |
+| <Part name="GroupLabel" /> | `tr.ow-table__group-row > th.ow-table__group-label` | `Table.GroupLabel`: baris pertama sebuah `Body`, satu judul selebar semua kolom yang menamai kelompoknya |
+| <Part name="Footer" /> | `tfoot.ow-table__footer` | Baris penutup, seperti total, di dalam lembaran di bawah garis tipis |
 
 ## Referensi API [#api]
 
@@ -103,9 +116,23 @@ di atas kartu.
 | `Table.Caption` | `caption` | `visuallyHidden`: menyembunyikannya dari pandangan dan tetap jadi nama |
 | `Table.Head` | `th` | `scope`: `"col"` di header, `"row"` di tempat lain |
 | `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Cell` | `thead`, `tbody`, `tfoot`, `tr`, `td` | Tidak ada |
+| `Table.Expandable` | `tbody` | Milik Collapsible.Root: `open`, `defaultOpen`, `onOpenChange`, `disabled`. Tanpa `render`: selalu sebuah `tbody` |
+| `Table.ExpandableTrigger` | `button` | Milik Collapsible.Trigger. Children-nya adalah judul baris, yang menjadi namanya; tanpa children ia bernama "Details" |
+| `Table.GroupLabel` | `tr > th` | `colSpan`, bawaannya semua kolom, dihitung di browser seperti milik panel. `ref`, `render`, dan prop lain diteruskan ke `th` |
+| `Table.ExpandablePanel` | `tr > td > div` | Milik Collapsible.Panel (`keepMounted`, `hiddenUntilFound`), pada `div`; `colSpan` mengatur jumlah kolom yang dicakup, bawaannya dihitung dari baris pertama tabel. Hitungan itu berjalan di browser, jadi berikan `colSpan` bila tabel dirender di server, agar tampilan pertamanya tidak hanya selebar satu kolom |
 
 Setiap bagian menerima `className`, `style`, `render`, dan `ref` ke elemennya; prop lain diteruskan
-apa adanya.
+apa adanya. Tiga bagian Expandable menerima `className` dan `ref` (pada `tbody`, `button`, dan
+`div` panel).
+
+#### Data attribute baris yang bisa dibuka
+
+| Atribut | Ada saat |
+| --- | --- |
+| `data-panel-open` | Di ExpandableTrigger, selama panelnya terbuka |
+| `data-open`, `data-closed` | Di `div.ow-table__panel`, sesuai keadaannya |
+| `data-starting-style`, `data-ending-style` | Di `div.ow-table__panel`, selama ia membuka dan menutup |
+| `data-disabled` | Di ExpandableTrigger, dengan `disabled` |
 
 ### Kelas CSS
 
@@ -119,6 +146,10 @@ apa adanya.
 | `ow-table__row` | Row |
 | `ow-table__head`, `ow-table__cell` | Head dan Cell |
 | `ow-table__value` | Nilai di dalam Cell |
+| `ow-table__expandable` | Expandable, bersama `ow-table__body` |
+| `ow-table__trigger`, `ow-table__indicator` | ExpandableTrigger dan chevronnya |
+| `ow-table__group-row`, `ow-table__group-label` | GroupLabel: barisnya dan `th`-nya |
+| `ow-table__panel-row`, `ow-table__panel-cell`, `ow-table__panel`, `ow-table__panel-content` | ExpandablePanel: barisnya, selnya, kotak yang bergerak (bersama `ow-collapsible__panel`), dan isinya |
 
 ## Aksesibilitas [#accessibility]
 
@@ -135,7 +166,16 @@ Ini tabel sungguhan, jadi teknologi bantu mendapat baris, kolom, dan judulnya.
 - Scrollbar-nya milik Scroll Area: overlay tipis yang tampil saat hover, saat fokus keyboard, dan
   selama menggulir, tanpa tombol panah. Roda mouse menggulirnya ke samping dengan Shift atau roda
   menyamping, atau seret scrollbar-nya.
-- Pada forced colors, garis tipis dan tepi kartu memakai warna teks sistem.
+- Baris yang bisa dibuka adalah Collapsible: trigger-nya `button` dengan `aria-expanded` dan
+  `aria-controls`, dan Enter atau Spasi membukanya. Ia adalah judul baris, jadi namanya dari judul
+  itu dan tombol tiap baris bisa dibedakan; area kliknya menutupi baris untuk pointer, dan cincin
+  fokusnya mengelilingi baris. Link atau tombol di sel lain pada baris tetap di atas area itu dan
+  menerima kliknya sendiri. Chevron disembunyikan dari pembaca layar. Saat tertutup, isi panel tidak
+  ada di halaman, jadi tidak dibaca dan tidak masuk urutan tab.
+- GroupLabel adalah `th` dengan `scope="rowgroup"`, jadi tiap sel di kelompoknya dibacakan bersama
+  nama kelompok itu.
+- Pada forced colors, garis tipis dan tepi kartu memakai warna teks sistem, dan cincin fokus
+  trigger memakai warna Highlight.
 
 ## Tema [#theming]
 
@@ -148,7 +188,7 @@ Table membaca token tema ini. Atur satu pada sebuah tabel, atau pada apa pun di 
 | `--ow-panel` | Isian kartu |
 | `--ow-surface-shadow` | Bayangan kartu |
 | `--ow-radius` | Sudut kartu |
-| `--ow-fg` | Teks sel, dan tint 4% untuk header dan footer |
+| `--ow-fg` | Teks sel, dan tint 4% untuk header (dan footer yang bertumpuk) |
 | `--ow-muted` | Judul kolom dan Caption |
 | `--ow-line` | Garis tipis |
 | `--ow-focus` | Cincin fokus tabel yang menggulir |
@@ -165,5 +205,11 @@ Table tidak menata `code` atau isi lain di sel; lakukan di CSS Anda sendiri. Jar
 ## Gerak [#motion]
 
 Part Table sendiri tidak bergerak: pudarnya adalah gradien statis. Scrollbar memudar masuk dan keluar
-seperti di [Scroll Area](/id/scroll-area), dan hanya opasitasnya yang bergerak, jadi
-`prefers-reduced-motion` tidak mengubah apa-apa.
+seperti di [Scroll Area](/id/scroll-area), dan hanya opasitasnya yang bergerak.
+
+Baris yang bisa dibuka bergerak seperti [Collapsible](/id/collapsible): tinggi panel membuka dan
+menutup dalam 300ms memakai `--ow-ease-drawer` sementara isinya memudar, dan chevron trigger berbalik
+dari bawah ke atas dengan pegas Core. Saat di-hover dan ditekan, baris mendapat tint tipis. Saat menutup, garis
+tipis di bawah panel ikut naik dan mendarat di tempat garis baris itu sendiri. Lebar kolom tidak
+pernah berubah saat baris dibuka. Dengan `prefers-reduced-motion`, panel langsung terbuka dengan
+pudar singkat, dan chevron langsung berganti.

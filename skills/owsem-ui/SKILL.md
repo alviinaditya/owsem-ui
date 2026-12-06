@@ -172,11 +172,11 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Button**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
-**Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
-**Select**, **Separator**, **Slider**, **Switch**, **Tabs**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
-and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
-**Sidebar**, **Table**, **Table of Contents**, and **Tree Rail Nav** (Owsem, from
+**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
+**Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
+and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**, **Password Input**, **Progress Steps**, **Search Input**,
+**Sidebar**, **Table**, **Table of Contents**, **Tag Input**, and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
 part, such as Kbd; Owsem components are OwsemUI's own. No component has a `flavor` prop.
@@ -1416,6 +1416,301 @@ import { Meter } from "owsem-ui/base"; // or "@/components/owsem/meter"
   Without a Group the parts render and nothing is active. `Meter.LegendItem` is a Base UI Button (`render`,
   `disabled`).
 
+### Badge
+
+A small pill label for a status or a category. Registry item: `badge` (brings `status-dot`).
+
+```tsx
+import { Badge } from "owsem-ui/base"; // or "@/components/owsem/badge"
+<Badge tone="good">Active</Badge>
+<Badge tone="critical" dot="ping">Incident</Badge>
+```
+
+- Renders `<span class="ow-badge">`: a flat tint of its tone with text in that tone, no edge, a
+  pill whatever `--ow-radius` is. Not focusable. Use it instead of a styled `span` for statuses,
+  categories, and markers such as "Primary".
+- Props: `tone` (`"neutral"` default, `"accent"`, `"good"`, `"warning"`, `"critical"`), `size`
+  (`"sm"`, `"md"` default, `"lg"`: 20, 24, or 28px tall), `dot` (`true` for a Status Dot in the
+  badge's tone before the text, `"ping"` for a live one), `className`, `style`, `render` (e.g.
+  `render={<a href="…" />}`, which gets a focus ring). Other props pass through; the ref goes to
+  the `span`. `badgeVariants({ size, tone })` gives the classes.
+- The tone is never the only signal: the text must say the status. An `svg` child is sized to
+  1em; give it `aria-hidden`. The dot is `aria-hidden`.
+- Reads `--ow-fg` (the neutral tint, and 30% of every tone's text), `--ow-muted`, `--ow-accent`,
+  `--ow-good`, `--ow-warning`, `--ow-critical` (14% tint, 70% of the text), and `--ow-focus`.
+
+### Status Dot
+
+A small round dot for a status, beside its label. Registry item: `status-dot`.
+
+```tsx
+import { StatusDot } from "owsem-ui/base"; // or "@/components/owsem/status-dot"
+<span><StatusDot tone="good" ping /> Healthy</span>
+<StatusDot tone="critical" label="Down" />
+```
+
+- Renders `<span class="ow-status-dot" aria-hidden="true">`: a round dot in `--ow-muted`,
+  `--ow-accent`, `--ow-good`, `--ow-warning`, or `--ow-critical`. Always pair it with text; with
+  nothing beside it, give it `label` (or `aria-label`) and it becomes `role="img"` with that name.
+- Props: `tone` (`"neutral"` default, `"accent"`, `"good"`, `"warning"`, `"critical"`), `size`
+  (`"sm"` 6px, `"md"` 8px default, `"lg"` 10px), `ping` (a wave from the dot for a live state only),
+  `label`, `className`, `style`, `render`. The ref goes to the `span`.
+  `statusDotVariants({ size, tone, ping })` gives the classes.
+- Idle cost is zero without `ping`. With `ping` a `::before` animates transform and opacity
+  (1.4s, `--ow-ease-out`, spread scaled by `--ow-motion-scale`); under `prefers-reduced-motion` the
+  wave is gone. In forced colors the dot is the system text color.
+- Inside a Badge, use `<Badge dot>` rather than a StatusDot child.
+
+### Skeleton
+
+A placeholder in the shape of content that is still loading. Registry item: `skeleton`.
+
+```tsx
+import { Skeleton } from "owsem-ui/base"; // or "@/components/owsem/skeleton"
+<section aria-busy="true" aria-label="Profile">
+  <Skeleton variant="circle" />
+  <Skeleton variant="text" lines={2} />
+  <p role="status">Loading the profile…</p>
+</section>
+```
+
+- Renders `<span class="ow-skeleton" aria-hidden="true">`, an 8% tint of the text color with no edge.
+  It pulses its opacity every 2s and holds still under `prefers-reduced-motion`. Use it for loading
+  states instead of hand-styled gray boxes.
+- `variant`: `"rect"` (default: 40px tall, `--ow-radius` corners), `"circle"` (40px, an avatar), or
+  `"text"`, a stack of `.ow-skeleton__line`s, each one line of the surrounding text tall with a 0.8em
+  bar. `lines` (default 1) sets how many; the last of several is 60% wide.
+- `width` and `height` take a number of pixels or a CSS length. A `circle` given one takes it for
+  both. `className`, `style`, `render`, and `ref` pass through; `data-variant` names the shape.
+- It is hidden from assistive technology: put `aria-busy` on the region that loads, and a
+  `role="status"` text (or a Spinner) that says what loads.
+- Compose cards, tab bars, and table rows from the shapes.
+- Reads `--ow-fg` (the tint) and `--ow-radius`.
+
+### Spinner
+
+Work of unknown length: the ring of a loading Button. Registry item: `spinner`.
+
+```tsx
+import { Spinner } from "owsem-ui/base"; // or "@/components/owsem/spinner"
+<Spinner label="Loading the report" />
+<p role="status"><Spinner aria-hidden /> Saving the draft…</p>
+```
+
+- Renders `<span class="ow-spinner" role="status">` with `svg.ow-spinner__indicator` and a visually
+  hidden `span.ow-spinner__label`. It is the same svg, size (`1em + 2px`), and timing (a turn every
+  0.8s) as Button's `loading` spinner; under reduced motion it pulses opacity instead of turning.
+- `label` (default `"Loading"`) is what screen readers read: translate it. With `aria-hidden` there
+  is no role and no label; use that when a status text beside it says the same.
+- `size`: `"sm"`, `"md"`, or `"lg"`, Button's text sizes (15, 16, or 18px rings), with
+  `data-size`. Without it, the surrounding text sets the size; use `font-size` for any other.
+- The ring is `currentColor` and reads no theme token. There is no overlay component: center it in
+  an absolute layer over the area that loads, and put `aria-busy` on the area.
+- Use Progress for measurable work and Skeleton for content of known shape.
+
+### Card
+
+A wrapper for related content: a panel on the surface shadow with the theme's radius and no edge,
+or a recessed well. Registry item: `card`.
+
+```tsx
+import { Card } from "owsem-ui/base"; // or "@/components/owsem/card"
+<Card.Root>
+  <Card.Header>
+    <Card.Title>Storage</Card.Title>
+    <Card.Description>The disk space the app uses.</Card.Description>
+    <Card.Action><Button size="sm" variant="ghost">View all</Button></Card.Action>
+  </Card.Header>
+  <Card.Content>12 GB of 40 GB used.</Card.Content>
+  <Card.Footer>Checked a minute ago</Card.Footer>
+</Card.Root>
+<Card.Root render={<a href="/apps/wordpress" />}>…</Card.Root> // the whole card is one link
+```
+
+- Parts (ours, no Base UI part): `Root` (`div`), `Header` (`div`, a grid), `Title` (`h3`; `render={<h2 />}`
+  for another level), `Description` (`p`), `Action` (`div`, at the end of the Header, centered on the
+  Title's line), `Content` (`div`), `Footer` (`div`, a wrapping row, muted text). Each takes `className`,
+  `style`, `render`, and a ref.
+- `variant` is `"default"` (panel, `--ow-surface-shadow`) or `"well"` (`--ow-well-bg`, no shadow; put
+  it inside a panel). `size` is `"sm"`, `"md"` (default), or `"lg"`: 16, 20, or 24 px padding. The Root
+  pads top and bottom; Header, Content, and Footer pad their sides, so anything else put directly in
+  the Root (a divided list, an image) runs to the card's sides. `data-variant` and `data-size` are always set.
+- Rendered as an `a` or `button` it looks the same, takes a 2px `--ow-focus` ring, and tints with
+  `--ow-hover` on hover; never an edge. No Action or other controls inside an interactive card;
+  inside a `button`, render every part as `span`.
+- Reads `--ow-panel`, `--ow-surface-shadow`, `--ow-well-bg`, `--ow-radius`, `--ow-fg`, `--ow-muted`,
+  `--ow-hover`, and `--ow-focus`. No motion.
+
+### Empty State
+
+A centered block for nothing yet, nothing found, or a failed load, on a faint 4% tint of the text
+color with the theme's radius (no dashed border). Registry item: `empty-state`.
+
+```tsx
+import { EmptyState } from "owsem-ui/base"; // or "@/components/owsem/empty-state"
+<EmptyState.Root>
+  <EmptyState.Icon><Inbox /></EmptyState.Icon>
+  <EmptyState.Title>No apps yet</EmptyState.Title>
+  <EmptyState.Description>Install one from the catalog.</EmptyState.Description>
+  <EmptyState.Actions><Button size="sm">Open catalog</Button></EmptyState.Actions>
+</EmptyState.Root>
+<EmptyState.Root size="sm"><EmptyState.Title>No history yet</EmptyState.Title></EmptyState.Root>
+```
+
+- Parts (ours): `Root` (`div`), `Icon` (`span`, `aria-hidden`, a tinted tile holding an `svg`),
+  `Title` (`p`; render a heading when it is the page), `Description` (`p`, muted, max 28rem),
+  `Actions` (`div`, a centered wrapping row). Use only the parts you need.
+- `size`: `"sm"` (one-liner in a section, list, or dialog; 32 px tile; with no Description the Title
+  goes muted and regular weight), `"md"` (default, fills a section; 40 px), `"lg"` (stands in for a page;
+  48 px, 16 px title). `tone`: `"default"` or `"critical"` (the Icon takes a 12% `--ow-critical` tint and
+  the Root gets `role="alert"` unless you pass another `role`). Give `role="status"` to one that appears
+  after a search or filter. `data-size` and `data-tone` are always set.
+- Compose it inside a Card's Content for a section that has nothing yet; set
+  `background-color: transparent` on the Root to drop the tint.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-critical`, and `--ow-radius`. No motion.
+
+### Alert
+
+An inline message beside the content it is about. Registry item: `alert`.
+
+```tsx
+import { Alert } from "owsem-ui/base"; // or "@/components/owsem/alert"
+<Alert.Root tone="critical">
+  <Alert.Icon />
+  <Alert.Title>Deploy failed</Alert.Title>
+  <Alert.Description>The build stopped at step 3 of 5.</Alert.Description>
+  <Alert.Actions>
+    <Button size="sm">Retry</Button>
+  </Alert.Actions>
+</Alert.Root>
+```
+
+- `tone`: `"neutral"` (default), `"accent"` (a suggestion, a first step), `"good"`, `"warning"`, or
+  `"critical"` (needs action now); `size`: `"md"` (default, a page) or `"sm"` (a dialog, a compact
+  card). A flat tint of the tone with no edge or shadow, `--ow-radius` corners.
+- `role` is `"alert"` when critical and `"status"` otherwise; a `role` of yours wins (`"note"` for a
+  message that never changes). Keep `critical` for what needs attention now.
+- `Alert.Icon` draws the tone's Lucide icon (info, circle-check, triangle-alert, octagon-alert), each
+  of its own shape, always `aria-hidden`; children replace it. With a Title and more under it, the
+  icon's top is level with the title's capitals; a Title or Description alone is centered on the
+  icon's line. Without a Title the Description is the whole message, on the icon's line. Every part takes `className`, `render`, and `ref`; render
+  the Title as a heading where the page needs one.
+- No close part: to dismiss, put a button in `Alert.Actions` and remove the alert in your state. Use
+  Toast for messages that come and go by themselves.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-good`, `--ow-warning`, `--ow-critical`,
+  `--ow-radius`, and `--ow-edge`. It does not move.
+
+### Breadcrumb
+
+Where this page sits in the site: muted links from the top down, chevrons between them, and this
+page in the text color. Registry item: `breadcrumb`.
+
+```tsx
+import { Breadcrumb, Menu } from "owsem-ui/base"; // or "@/components/owsem/breadcrumb" and ".../menu"
+<Breadcrumb.Root aria-label="Breadcrumb">
+  <Breadcrumb.List>
+    <Breadcrumb.Item>
+      <Breadcrumb.Link render={<Link href="/" />}>Home</Breadcrumb.Link>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Menu.Root>
+        <Breadcrumb.Ellipsis render={<Menu.Trigger />} aria-label="Show path" />
+        <Menu.Portal>
+          <Menu.Positioner align="start">
+            <Menu.Popup>
+              <Menu.LinkItem href="/docs">Docs</Menu.LinkItem>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+    </Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item>
+      <Breadcrumb.Page>Breadcrumb</Breadcrumb.Page>
+    </Breadcrumb.Item>
+  </Breadcrumb.List>
+</Breadcrumb.Root>
+```
+
+- Every part is a plain element with `render`, `ref`, and `className`: Root `nav` (named
+  "Breadcrumb"; pass `aria-label` in the page's language), List `ol`, Item `li`, Link `a` (a router
+  link goes in `render`), Page `span` with `aria-current="page"` (not a link), Separator `li`
+  (`role="presentation"`, `aria-hidden`; a chevron that flips in right-to-left writing, or your
+  children such as `/`), Ellipsis `span` of three dots.
+- Put a Separator between Items, not inside them. Do not add `aria-current` or a link to the Page.
+- Folded crumbs: `<Breadcrumb.Ellipsis render={<Menu.Trigger />} aria-label="…" />` makes a 24px
+  quiet button, tinted on hover and while the menu is open. It needs the `aria-label`.
+- Labels are one line, cut with an ellipsis at 12rem; change it with `max-inline-size` on a Link or
+  Page. The list wraps when it runs out of room. Text is 0.875rem.
+- Reads `--ow-muted` (links, dots; the chevron at 70%), `--ow-fg` (the page, hover), `--ow-hover`
+  (the dots button), `--ow-focus`, `--ow-radius`, and `--ow-ease-out`.
+
+### Pagination
+
+A long list one page at a time: pages, Previous, and Next as Button's ghost, the page under the
+pointer lit by Glide, the current page Toggle Group's accent-tint key. Registry item: `pagination`.
+
+```tsx
+import { Pagination, paginationRange } from "owsem-ui/base"; // or "@/components/owsem/pagination"
+<Pagination.Root aria-label="Pagination" size="md">
+  <Pagination.List>
+    <Pagination.Item>
+      <Pagination.Previous href={`?page=${page - 1}`} label="Previous" disabled={page <= 1} />
+    </Pagination.Item>
+    {paginationRange({ page, pageCount }).map((item, i) =>
+      item === "ellipsis" ? (
+        <Pagination.Item key={`ellipsis-${i}`}><Pagination.Ellipsis /></Pagination.Item>
+      ) : (
+        <Pagination.Item key={item}>
+          <Pagination.Link href={`?page=${item}`} current={item === page}>{item}</Pagination.Link>
+        </Pagination.Item>
+      ),
+    )}
+    <Pagination.Item>
+      <Pagination.Next href={`?page=${page + 1}`} label="Next" disabled={page >= pageCount} />
+    </Pagination.Item>
+  </Pagination.List>
+</Pagination.Root>
+```
+
+- `paginationRange({ page, pageCount, siblings = 1, boundaries = 1 })` returns numbers and
+  `"ellipsis"`: always `2 × boundaries + 2 × siblings + 3` items, so nothing shifts, and an ellipsis
+  stands for two pages or more. Do not write your own page-window logic.
+- Root renders `nav` (named "Pagination"; pass `aria-label`), with `size` `"sm"`, `"md"` (default),
+  or `"lg"`: 32, 40, 48px tall, for every part. List is `ul`, Item `li`.
+- Link, Previous, and Next render `a` by default (pages per URL; a router link goes in `render`). For a
+  page kept in state, `render={<button type="button" />}` with `onClick`. `current` on a Link sets
+  `aria-current="page"` and the accent key. Previous/Next take `label` (localize it; default
+  "Previous"/"Next") and `iconOnly` (chevron alone, `label` becomes the name).
+- `disabled` (first or last page): dimmed, `aria-disabled`, not a Tab stop, goes nowhere. A link loses
+  its `href`; a router link in `render` is set aside; a `<button>` in `render` gets `disabled`.
+- Ellipsis is a page-sized `span` of three dots with `aria-hidden`.
+- Range text ("1–20 of 143") and a rows-per-page Select go outside the `nav`, beside it.
+- Reads `--ow-fg`, `--ow-accent` and `--ow-raised-bg` (the current page), `--ow-muted` (ellipsis),
+  `--ow-hover` (Glide), `--ow-pressed-bg`, `--ow-focus`, and `--ow-radius`.
+
+### Textarea
+
+Text over several lines: an Input that renders a `<textarea>`, with Input's tint, hover, ring,
+invalid shake, and sizes, that grows with its text. Registry item: `textarea` (installs Input too).
+
+```tsx
+import { Textarea } from "owsem-ui/base"; // or "@/components/owsem/textarea"
+<Textarea aria-label="Note" />
+<Textarea aria-label="Message" minRows={2} maxRows={6} value={text} onValueChange={setText} />
+<Field.Root><Field.Label>Bio</Field.Label><Textarea /><Field.Error /></Field.Root>
+```
+
+- Renders `textarea.ow-input.ow-textarea` with `data-size` and Base UI's field states. It is a Field
+  control itself: put it straight in `Field.Root`; never `Field.Control render={<Textarea />}`.
+- Props: `size` (`sm`, `md` default, `lg`: Input's type and padding), `minRows` (3: the floor and the
+  empty height), `maxRows` (a ceiling, then it scrolls), `rows` (defaults to `minRows`, for browsers
+  without `field-sizing`), `cols`, `wrap`, and Input's `value`/`defaultValue`/`onValueChange`.
+  `ref`, `className`, and `style` reach the textarea. It resizes vertically; `resize-none` stops it.
+- `textareaVariants({ size })` styles a plain `<textarea>` from a Server Component.
+- Reads Input's tokens: `--ow-fg`, `--ow-critical`, `--ow-muted`, `--ow-radius`, `--ow-focus`, `--ow-edge`.
+
 ### Collapsible
 
 One panel that opens and closes: a quiet trigger (a ghost Button's look) with its label at the start and
@@ -1784,8 +2079,10 @@ import { Sidebar } from "owsem-ui/owsem"; // or "@/components/owsem/sidebar"
 
 ### Table
 
-A clean card for tabular data: muted header row on a faint tint, hairlines between rows, no vertical
-lines. Registry item: `table`.
+A clean card for tabular data: muted header row on a faint tint; below it the body (and footer) is a
+sheet of the panel color whose top corners curve away from the header under a hairline (radius
+`--ow-radius` less 4px; only with a `Header`, and not when stacked). Hairlines between rows, no
+vertical lines. Registry item: `table`.
 
 ```tsx
 import { Table } from "owsem-ui/owsem"; // or "@/components/owsem/table"
@@ -1817,6 +2114,20 @@ import { Table } from "owsem-ui/owsem"; // or "@/components/owsem/table"
 - `layout`: `"auto"` (default, stacks under `stackBelow`, 480 px, measured on the Root), `"table"`,
   or `"stack"`. Stacked: the first cell titles the row, the others show their column's `Head` text,
   and the header row stays for screen readers. `size="sm"` tightens the cells.
+- Rows that open: `Table.Expandable` (a `tbody` of its own, a Collapsible.Root: `open`,
+  `defaultOpen`, `onOpenChange`, `disabled`) in place of `Body`, holding the `Row` with its title
+  inside `Table.ExpandableTrigger` (`<Table.Cell><Table.ExpandableTrigger>INV-001</Table.ExpandableTrigger></Table.Cell>`),
+  then a `Table.ExpandablePanel` (one cell across every column, counted in the browser, so pass
+  `colSpan` when server-rendered; Collapsible's height motion). The trigger reads as text and its
+  `::after` covers the row: a click anywhere toggles it, the hover tint and focus ring are on the
+  row, and a chevron (`aria-hidden`) sits at the row's end, the last column keeping room for it.
+  Links and buttons in other cells stay above the hit area. Never add a column for it (an empty
+  heading). Closed, the rows keep a plain row's pitch; the panel's content never widens the columns.
+- Groups: a `Body` per group, `Table.GroupLabel` first (`<Table.GroupLabel>November 2026</Table.GroupLabel>`):
+  a `th scope="rowgroup"` across every column (`colSpan` as the panel's), a band of the tint with
+  12px muted text. Rows that open cannot be in a group: `Expandable` is a `tbody` of its own.
+- Paging: put the range, a `Select size="sm"` for the rows per page, and `Pagination size="sm"` in
+  one `Table.Cell colSpan={columns}` in `Table.Footer`; go back to page 1 when the page size changes.
 - Reads `--ow-panel`, `--ow-surface-shadow`, `--ow-radius`, `--ow-fg`, `--ow-muted`, `--ow-line`,
   and `--ow-focus`. It does not style `code` in cells; do that in your CSS.
 
@@ -1966,6 +2277,150 @@ import { IconMorph } from "owsem-ui/owsem"; // or "@/components/owsem/icon-morph
   `--ow-spring-settle-duration` (the swap), and `--ow-ease-out` (the crossfade under reduced
   motion). Set them on `.ow-icon-morph` itself, or use `duration`: the settle spring also times
   button presses.
+
+### Progress Steps
+
+The steps of a long-running job (an install, a deploy) as an ordered list, top to bottom or side by
+side. Registry item: `progress-steps`.
+
+```tsx
+import { ProgressSteps } from "owsem-ui/owsem"; // or "@/components/owsem/progress-steps"
+<ProgressSteps.Root aria-label="WordPress install" statusLabels={{ done: "Selesai" }}>
+  <ProgressSteps.Item status="done">
+    <ProgressSteps.Marker />
+    <ProgressSteps.Label>Preparing the server</ProgressSteps.Label>
+  </ProgressSteps.Item>
+  <ProgressSteps.Item status="active">
+    <ProgressSteps.Marker />
+    <ProgressSteps.Label>Pulling the image</ProgressSteps.Label>
+    <ProgressSteps.Description>38 of 120 MB</ProgressSteps.Description>
+    <ProgressSteps.Status />
+  </ProgressSteps.Item>
+</ProgressSteps.Root>
+<ProgressSteps.Root aria-label="Deploy" orientation="horizontal">…</ProgressSteps.Root>
+```
+
+- `ProgressSteps.Root` `orientation`: `"vertical"` (default) or `"horizontal"`. Horizontal sets the
+  steps side by side at equal widths: each marker on one row joined by the hairline, the label,
+  description, and Status centered under it and wrapping within the step (Status becomes the last
+  line). It suits 3 to 6 short steps; in a narrow container switch to vertical yourself. Sets
+  `data-orientation` on the Root and on each Item; there is no modifier class.
+- `ProgressSteps.Item` `status`: `"pending"` (default), `"active"`, `"done"`, `"failed"`, or
+  `"skipped"`; sets `data-status`, and `aria-current="step"` on the active one (yours wins). The
+  statuses come from your data: the list never advances by itself. One active step at a time.
+- `ProgressSteps.Label` appends a visually hidden ", <status word>" for screen readers; the words come
+  from Root's `statusLabels` (partial; English defaults Pending, In progress, Done, Failed,
+  Skipped). Always include a Label and pass the page's language. `ProgressSteps.Status` shows the
+  same word at the end of the first line, or as the last line when horizontal (`aria-hidden`;
+  children replace it, such as a time).
+- `ProgressSteps.Marker` (`aria-hidden`, no children) stacks a glyph per status: a dot, a turning
+  quarter arc, a check in `--ow-good`, a cross in `--ow-critical`, and a dash. A change of status
+  cross-fades them from 0.95 over 200ms on `--ow-ease-out`. The active arc's spin is the only
+  animation at rest, and reduced motion stops it. A hairline in `--ow-line` (a border) joins the
+  markers, mirrored in right-to-left pages.
+- Not a live region: announce a finished or failed job with a Toast or a status Alert.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-good`, `--ow-critical`, `--ow-line`, and
+  `--ow-ease-out`.
+
+### Tag Input
+
+A field of free-text tags: chips and a text input in Input's look and sizes. Registry item: `tag-input`.
+
+```tsx
+import { TagInput } from "owsem-ui/owsem"; // or "@/components/owsem/tag-input"
+<Field.Root>
+  <Field.Label>Topics</Field.Label>
+  <TagInput name="topics" defaultValue={["design"]} placeholder="Add a topic" />
+</Field.Root>
+<TagInput aria-label="Labels" maxTags={5} normalize={(t) => t.trim().toLowerCase()}
+  validate={(tag) => (/^[a-z0-9-]+$/.test(tag) ? null : "Letters, digits, hyphens")} />
+```
+
+- One component, not parts. `value`/`defaultValue`/`onValueChange(value, { reason: "add" | "remove", tags })`,
+  `delimiters` (single characters, default `[","]`; Enter always commits), `validate(tag, tags)` (a
+  string rejects with that message, `false` with `labels.invalid`, anything else accepts), `maxTags`,
+  `allowDuplicates` (default false; a twin, compared without case, is not added and its chip shakes),
+  `normalize` (replaces the default trim and space collapse), `addOnBlur` (default true), `onReject`,
+  `name`, `size` (`sm`/`md`/`lg`), `disabled`, `readOnly` (no remove buttons), `invalid`, `labels`
+  (`list`, the grid's name, "Tags"; and `remove`, `added`, `removed`, `duplicate`, `limit`, `invalid`,
+  each a function; translate them).
+- A paste is split at the delimiters and at line breaks and tabs. A refused tag stays in the input;
+  the field gets `data-invalid`, shakes (blinks under reduced motion), and shows
+  `p.ow-tag-input__error` after it, linked by `aria-describedby`. Both clear when the text changes.
+- `name` submits one hidden input per tag (`formData.getAll(name)`). Put `name` on TagInput, not on
+  `Field.Root`. Inside a Field, Base UI's invalid and disabled reach the field.
+- `ref` and input props go to the text input; `className`/`style` go to the field (`div.ow-tag-input`).
+- The field is a `role="grid"` of one column named by `labels.list`: a `row` per chip (named by its
+  tag, the element that takes focus) whose one `gridcell` holds the tag and the remove button, then
+  a last row whose cell holds the input. A touch screen reader reaches the remove buttons by swiping.
+- Keys: Backspace in an empty input selects the last chip and again removes it; Delete removes the
+  selected chip; the arrows move between chips and follow `dir`; Home/End; Escape or typing returns
+  to the input. Adds, removals, twins and refusals are announced by a hidden `role="status"`. A new
+  chip's text shows at once, where it was typed, while its fill, shadow, and remove button fade in
+  (`data-starting-style`, then `data-entering` while it fades; no transition on a chip otherwise);
+  a removed one goes at once, with no exit fade, so the input closes up in the same frame.
+- Reads `--ow-fg`, `--ow-muted`, `--ow-critical`, `--ow-focus`, `--ow-radius`, `--ow-raised-bg`,
+  `--ow-surface-shadow`, `--ow-accent`, `--ow-hover`, `--ow-pressed-bg`, `--ow-edge`, `--ow-ease-out`,
+  `--ow-motion-scale`.
+
+### Password Input
+
+An Input with a ghost IconButton over its end that shows and hides the password, a separate
+strength meter, and a requirements checklist. Registry item: `password-input` (installs Input,
+Button, Icon Morph, and Meter).
+
+```tsx
+import { meetsPasswordRules, PasswordInput, PasswordRequirements, PasswordStrength, passwordRules } from "owsem-ui/owsem"; // or "@/components/owsem/password-input"
+<PasswordInput aria-label="Password" autoComplete="current-password" />
+<PasswordInput value={pw} onValueChange={setPw} labels={{ show: "Tampilkan sandi" }} />
+<PasswordStrength strength={score(pw)} />  {/* 0–4, "very-weak"…"strong", or null */}
+const rules = passwordRules({ minLength: 8, labels: { minLength: (n) => `Minimal ${n} karakter` } });
+<PasswordRequirements value={pw} requirements={rules} invalid={left} labels={{ name: "Syarat kata sandi", met: "terpenuhi", unmet: "belum terpenuhi" }} />
+<Field.Root validate={(v) => (meetsPasswordRules(String(v ?? ""), rules) ? null : "…")}>…</Field.Root>
+```
+
+- Always set `autoComplete` (`current-password` or `new-password`). Props: `size`, `revealed` /
+  `defaultRevealed` / `onRevealedChange`, `revealPending` (spinner, presses ignored), `labels.show`
+  ("Show password"), `startIcon`; everything else, with `ref`, `className`, and `style`, reaches the
+  input. A disabled input (prop or Field) disables the toggle; read-only keeps it.
+- The toggle keeps one name and says its state with `aria-pressed`; a press keeps focus and caret in
+  the input. Spellcheck and autocapitalize are off.
+- `PasswordStrength` does not score: pass your scorer's level (ideally the server's). It fills a fifth
+  per level, critical (0–1), warning (2), good (3–4), shows the level's word, sets `aria-valuetext`,
+  and a polite status region says each new level. `labels` translates `name` and each level; `size`
+  is the Meter's (`sm` default).
+- `PasswordRequirements` takes `value` and `requirements` (`{ id, label: ReactNode, test(value) }[]`):
+  a list named `labels.name` ("Password requirements"), each rule a circle that cross-fades into a
+  check when met (`data-met`), with hidden ", met" / ", not met" (`labels.met` / `labels.unmet`). An
+  empty value keeps every rule neutral. `invalid` (set after blur or a failed submit, not while
+  typing) turns unmet rules critical (`data-invalid`), never while empty. A polite status says only
+  rules that change.
+- `passwordRules({ minLength = 8, labels })` gives `min-length`, `uppercase`, `lowercase`, `number`,
+  `symbol` (Unicode letters and numbers; a symbol is anything but a letter, number, or space; length
+  in code points) with English labels; `labels.minLength` may be `(min) => ReactNode`. It has no
+  "use client", so `meetsPasswordRules(value, rules)` works in a Field's `validate` and on the server.
+- Reads Input's and Button's tokens, plus `--ow-critical`, `--ow-warning`, and `--ow-good` (met rule
+  icon; its text is 70% `--ow-good` mixed with `--ow-fg`) and `--ow-motion-scale`.
+
+### Search Input
+
+An Input of type `search` with a search icon, a clear button while it has text, Escape to clear,
+and an optional shortcut hint. Registry item: `search-input` (installs Input, Button, and Kbd).
+
+```tsx
+import { SearchInput } from "owsem-ui/owsem"; // or "@/components/owsem/search-input"
+<SearchInput aria-label="Search" value={q} onValueChange={setQ} />
+<SearchInput aria-label="Search" shortcut="⌘K" aria-keyshortcuts="Meta+K" labels={{ clear: "Hapus" }} />
+```
+
+- Controlled (`value` + `onValueChange`) or uncontrolled (`defaultValue`). The clear button and
+  Escape call `onValueChange("")` with Base UI's details and keep the focus in the field; with text,
+  Escape stops there, and once empty it reaches a Dialog around it. `onKeyDown` runs first, and
+  `preventDefault()` keeps the text.
+- `shortcut` shows a Kbd while it is empty, `aria-hidden`: bind the key yourself and name it with
+  `aria-keyshortcuts`. `startIcon` replaces the icon (`null` hides it). `labels.clear` ("Clear search").
+  No clear button while disabled (prop or Field) or read-only. The browser's own clear button is hidden.
+- `ref`, `className`, `style`, and every other prop reach the input. Reads Input's, Button's, and Kbd's tokens.
 
 ## Rules
 

@@ -12,16 +12,19 @@ export interface TableVariantProps {
   size?: TableSize | undefined;
 }
 
-// A card with a quiet header row, hairlines between rows, and no vertical lines. Nothing moves, so
-// nothing animates.
+// A card with a quiet header on a faint tint, and below it the body, a sheet of the panel color whose
+// top corners curve away from the header under a hairline. Rows are split by hairlines, with no
+// vertical lines. Nothing moves, so nothing animates.
 const root = [
   "group/ow-table",
   // The theme tokens it reads.
   "[--_panel:var(--ow-panel)] [--_shadow:var(--ow-surface-shadow)] [--_fg:var(--ow-fg)]",
   "[--_muted:var(--ow-muted)] [--_line:var(--ow-line)] [--_focus:var(--ow-focus)]",
   "[--_radius:var(--ow-radius)]",
-  // The header and footer: a faint tint of the text color.
+  // The header, and a stacked footer: a faint tint of the text color.
   "[--_tint:color-mix(in_oklab,var(--_fg)_4%,transparent)]",
+  // The body's top corners: the card's radius less a 4px inset.
+  "[--_sheet-radius:max(0px,calc(var(--\\_radius)_-_4px))]",
   // Stacked: the width of the headings that lead the values.
   "[--_label:5.5rem]",
   // Box.
@@ -58,6 +61,10 @@ const scroll = ["overscroll-x-contain"];
 
 const table = [
   "w-full border-separate border-spacing-0 tabular-nums",
+  // With a header, the table takes the tint and the header row lets it through; the body and the
+  // footer are a sheet of the panel color on it. On the table rather than the card, so where a wide
+  // table fades at its sides it fades into the card's panel, header and body alike.
+  "group-not-data-[layout=stack]/ow-table:has-[>[data-slot=table-header]]:bg-(color:--_tint)",
   // Stacked: the display types are overridden, so the table roles are stated again.
   "group-data-[layout=stack]/ow-table:block",
 ];
@@ -96,9 +103,15 @@ const row = [
   "group-data-[layout=stack]/ow-table:px-(--_px)",
   "group-data-[layout=stack]/ow-table:border-b",
   "group-data-[layout=stack]/ow-table:border-b-(color:--_line)",
-  "group-data-[layout=stack]/ow-table:[[data-slot=table-body]>&]:last:border-b-0",
+  "group-data-[layout=stack]/ow-table:[:is([data-slot=table-body],[data-slot=table-expandable]):last-of-type>&]:last:border-b-0",
+  // A row that opens leaves its hairline to the panel's row.
+  "group-data-[layout=stack]/ow-table:[[data-slot=table-expandable]>&]:border-b-0",
   "group-data-[layout=stack]/ow-table:[[data-slot=table-footer]>&]:border-b-0",
   "group-data-[layout=stack]/ow-table:[[data-slot=table-footer]>&]:bg-(color:--_tint)",
+  // A row that opens is the box of its trigger's hit area; what else in it takes a click sits over it.
+  "[[data-slot=table-expandable]>&]:relative",
+  "[[data-slot=table-expandable]>&_:where(a[href],button,input,select,textarea,[tabindex]):not([data-slot=table-expandable-trigger])]:relative",
+  "[[data-slot=table-expandable]>&_:where(a[href],button,input,select,textarea,[tabindex]):not([data-slot=table-expandable-trigger])]:z-1",
   "forced-colors:border-b-[CanvasText]",
 ];
 
@@ -106,11 +119,22 @@ const row = [
 const cell = [
   // One line to a cell, so a table wider than the card scrolls instead of squeezing.
   "group-data-nowrap/ow-table:group-not-data-[layout=stack]/ow-table:whitespace-nowrap",
-  "py-(--_py) px-(--_px) border-b border-b-(color:--_line) text-start align-top",
+  "py-(--_py) px-(--_px) border-b border-b-(color:--_line) border-t-(color:--_line) text-start align-top",
   // No hairline after the last row of the body.
-  "[[data-slot=table-body]>[data-slot=table-row]:last-child>&]:border-b-0",
-  // The header and footer rows: a faint tint; the footer has its hairline above.
-  "in-data-[slot=table-header]:bg-(color:--_tint) in-data-[slot=table-footer]:bg-(color:--_tint)",
+  "[:is([data-slot=table-body],[data-slot=table-expandable]):last-of-type>[data-slot=table-row]:last-child>&]:border-b-0",
+  // A row that opens: its hairline is drawn by the panel's cell under it.
+  "[[data-slot=table-expandable]>[data-slot=table-row]>&]:border-b-0",
+  // The header lets the table's tint through; the body and the footer are the sheet.
+  "in-data-[slot=table-header]:border-b-0",
+  "in-[:is([data-slot=table-body],[data-slot=table-expandable])]:bg-(color:--_panel)",
+  "in-data-[slot=table-footer]:bg-(color:--_panel)",
+  // The sheet's top edge: a hairline under the header that curves down at both ends.
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+:is([data-slot=table-body],[data-slot=table-expandable])>[data-slot=table-row]:first-child>&]:border-t",
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+:is([data-slot=table-body],[data-slot=table-expandable])>[data-slot=table-row]:first-child>&]:first:rounded-ss-(--_sheet-radius)",
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+:is([data-slot=table-body],[data-slot=table-expandable])>[data-slot=table-row]:first-child>&]:last:rounded-se-(--_sheet-radius)",
+  // With rows that open, the last column keeps room for their chevron.
+  "group-not-data-[layout=stack]/ow-table:in-[table:has([data-slot=table-expandable])]:last:pe-[calc(var(--\\_px)_+_24px)]",
+  // The footer is in the sheet, under a hairline.
   "in-data-[slot=table-footer]:border-b-0 in-data-[slot=table-footer]:border-t",
   "in-data-[slot=table-footer]:border-t-(color:--_line)",
   // Stacked: each is a grid of the row's columns, a heading beside its value.
@@ -126,7 +150,9 @@ const cell = [
   "group-data-[layout=stack]/ow-table:first:block",
   "group-data-[layout=stack]/ow-table:first:pb-[4px]",
   "group-data-[layout=stack]/ow-table:first:font-semibold",
-  "forced-colors:border-b-[CanvasText]",
+  // A row that opens keeps room on its title's line for the chevron.
+  "group-data-[layout=stack]/ow-table:[[data-slot=table-expandable]>[data-slot=table-row]>&]:first:pe-[24px]",
+  "forced-colors:border-b-[CanvasText] forced-colors:border-t-[CanvasText]",
   "forced-colors:group-data-[layout=stack]/ow-table:border-[CanvasText]",
 ];
 
@@ -134,7 +160,7 @@ const cell = [
 const head = [
   ...cell,
   "text-(color:--_muted) text-[0.8125rem] font-medium",
-  "in-data-[slot=table-body]:text-(color:--_fg)",
+  "in-[:is([data-slot=table-body],[data-slot=table-expandable])]:text-(color:--_fg)",
 ];
 
 const dataCell = [
@@ -155,6 +181,88 @@ const value = [
   "group-data-[layout=stack]/ow-table:block group-data-[layout=stack]/ow-table:min-w-0 group-data-[layout=stack]/ow-table:wrap-break-word",
 ];
 
+// A row that opens is a row group of its own; it looks as a body does.
+const expandable: string[] = [];
+
+// The trigger is the row's title, a button that reads as text; its ::after stretches over the whole
+// row, so a click anywhere on it toggles the panel, and that is where the hover, the press, and the
+// focus ring show.
+const trigger = [
+  "group/ow-table-trigger m-0 p-0 border-0 bg-transparent text-inherit [font:inherit]",
+  "tracking-[inherit] [text-align:inherit] cursor-pointer touch-manipulation",
+  "[-webkit-tap-highlight-color:transparent]",
+  "after:absolute after:inset-0 after:content-['']",
+  // Under the header's curve, the row's top corners curve with the sheet.
+  "[[data-slot=table-header]+[data-slot=table-expandable]>[data-slot=table-row]:first-child_&]:after:rounded-ss-(--_sheet-radius)",
+  "[[data-slot=table-header]+[data-slot=table-expandable]>[data-slot=table-row]:first-child_&]:after:rounded-se-(--_sheet-radius)",
+  "pointer-fine:hover:not-active:not-data-disabled:after:bg-(color:--ow-hover)",
+  "active:not-data-disabled:after:bg-[color-mix(in_oklab,var(--\\_fg)_8%,transparent)]",
+  "focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2",
+  "focus-visible:after:outline-(color:--_focus)",
+  "data-disabled:after:cursor-default",
+  "forced-colors:focus-visible:after:outline-[Highlight]",
+];
+
+// The chevron, for the eye only: at the row's end, on its first line, Collapsible's two strokes
+// turning from down to up as the panel opens.
+const indicator = [
+  "absolute top-[calc(var(--\\_py)_+_(1lh_-_16px)_/_2)] end-[calc(var(--\\_px)_-_2px)] size-[16px]",
+  "text-(color:--_muted) pointer-events-none [--_flip:0]",
+  "group-data-panel-open/ow-table-trigger:[--_flip:1]",
+  "group-data-disabled/ow-table-trigger:opacity-50",
+  "pointer-fine:group-hover/ow-table-trigger:group-not-data-disabled/ow-table-trigger:text-(color:--_fg)",
+  "[&>svg]:block [&>svg]:size-full",
+  // Under the header's curve, the row's cells are 1px lower: the sheet's hairline is above them.
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+[data-slot=table-expandable]>[data-slot=table-row]:first-child_&]:top-[calc(var(--\\_py)_+_1px_+_(1lh_-_16px)_/_2)]",
+  // Stacked, on the title's line.
+  "group-data-[layout=stack]/ow-table:top-[calc(var(--\\_py)_+_6px_+_(1lh_-_16px)_/_2)]",
+  "group-data-[layout=stack]/ow-table:end-(--_px)",
+  "forced-colors:group-data-disabled/ow-table-trigger:text-[GrayText]",
+];
+
+// A group of rows: its label is a band of the tint across the sheet, a small heading over the rows
+// it names.
+const groupRow = ["group-data-[layout=stack]/ow-table:block"];
+
+const groupLabel = [
+  "py-[calc(var(--\\_py)_-_4px)] px-(--_px) border-b border-b-(color:--_line) border-t-(color:--_line)",
+  "bg-(color:--_panel) bg-[linear-gradient(var(--\\_tint),var(--\\_tint))]",
+  "text-(color:--_muted) text-[0.75rem] font-medium text-start",
+  // The sheet's top edge, when the group opens the body under the header.
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+[data-slot=table-body]>[data-slot=table-group-row]:first-child>&]:border-t",
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+[data-slot=table-body]>[data-slot=table-group-row]:first-child>&]:rounded-ss-(--_sheet-radius)",
+  "group-not-data-[layout=stack]/ow-table:[[data-slot=table-header]+[data-slot=table-body]>[data-slot=table-group-row]:first-child>&]:rounded-se-(--_sheet-radius)",
+  "group-data-[layout=stack]/ow-table:block",
+  "group-data-[layout=stack]/ow-table:py-[calc(var(--\\_py)_-_2px)]",
+  "forced-colors:border-b-[CanvasText] forced-colors:border-t-[CanvasText]",
+];
+
+// The panel's row: stacked, a block with the hairline that the row above leaves to it.
+const panelRow = [
+  "group-data-[layout=stack]/ow-table:block",
+  "group-data-[layout=stack]/ow-table:border-b group-data-[layout=stack]/ow-table:border-b-(color:--_line)",
+  "group-data-[layout=stack]/ow-table:[:is([data-slot=table-body],[data-slot=table-expandable]):last-of-type>&]:last:border-b-0",
+  "forced-colors:border-b-[CanvasText]",
+];
+
+// The panel's cell: empty and only a hairline while closed, so the rows keep their pitch.
+const panelCell = [
+  "p-0 border-b border-b-(color:--_line) bg-(color:--_panel)",
+  "[:is([data-slot=table-body],[data-slot=table-expandable]):last-of-type>[data-slot=table-panel-row]:last-child>&]:border-b-0",
+  "group-data-[layout=stack]/ow-table:block group-data-[layout=stack]/ow-table:border-0",
+  "group-data-[layout=stack]/ow-table:bg-transparent",
+  "forced-colors:border-b-[CanvasText]",
+];
+
+// The box that moves is Collapsible's.
+const panel: string[] = [];
+
+// The content never widens the columns.
+const panelContent = [
+  "[contain:inline-size] pt-0 px-(--_px) pb-[calc(var(--\\_py)_+_4px)]",
+  "group-data-[layout=stack]/ow-table:pb-[calc(var(--\\_py)_+_6px)]",
+];
+
 /** The classes of the other parts. */
 export const tableSlots: Record<
   | "scroller"
@@ -167,7 +275,16 @@ export const tableSlots: Record<
   | "row"
   | "head"
   | "cell"
-  | "value",
+  | "value"
+  | "expandable"
+  | "trigger"
+  | "indicator"
+  | "groupRow"
+  | "groupLabel"
+  | "panelRow"
+  | "panelCell"
+  | "panel"
+  | "panelContent",
   string
 > = {
   scroller: scroller.join(" "),
@@ -181,4 +298,13 @@ export const tableSlots: Record<
   head: head.join(" "),
   cell: dataCell.join(" "),
   value: value.join(" "),
+  expandable: expandable.join(" "),
+  trigger: trigger.join(" "),
+  indicator: indicator.join(" "),
+  groupRow: groupRow.join(" "),
+  groupLabel: groupLabel.join(" "),
+  panelRow: panelRow.join(" "),
+  panelCell: panelCell.join(" "),
+  panel: panel.join(" "),
+  panelContent: panelContent.join(" "),
 };

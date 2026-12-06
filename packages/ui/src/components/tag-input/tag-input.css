@@ -1,0 +1,332 @@
+@import "../input/input.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * A field of tags. The root is the field, drawn as Input is: a 6% tint of the text color, 9% on
+ * hover, a ring while anything in it has keyboard focus, critical when invalid (and one shake, with
+ * Input's keyframes), dim when disabled. It is as tall as an Input of the size on one line and
+ * grows by rows as the chips wrap. Each chip is a pill on the field, Combobox's: the raised fill
+ * with the surface shadow, and a remove button at its end. A chip that has focus takes the accent
+ * tint. A new chip's text is there at once, where it was typed, while its fill, shadow, and remove
+ * button fade in around it; a removed one goes at once, so the input closes up in the same frame. A
+ * duplicate shakes its twin.
+ */
+@layer owsem.components {
+  .ow-tag-input {
+    --py: 0.8036em;
+    --_bg: color-mix(in oklab, var(--ow-fg) 6%, transparent);
+    --_fg: var(--ow-fg);
+    --_focus: var(--ow-focus);
+    --_radius: var(--ow-radius);
+    --_py: max(var(--py), (24px - 1lh) / 2);
+    --px: calc(var(--_py) + (1lh - 1cap) / 2);
+    --_inset: 4px;
+    /* Input's height; a row inside is that less the inset on both sides. */
+    --_height: calc(2 * var(--_py) + 1lh);
+    --_row: calc(var(--_height) - 2 * var(--_inset));
+    /* 24px in sm and md, 32px in lg: a remove target never under 24px (WCAG 2.5.8). */
+    --_chip: max(24px, var(--_row) - 8px);
+    --_chip-radius: max(0px, var(--_radius) - var(--_inset));
+    /* Holds the status region. */
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--_height);
+    padding: var(--_inset);
+    border-radius: var(--_radius);
+    /* Invisible until forced colors draw it as the edge. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_bg);
+    color: var(--_fg);
+    font-size: 0.875rem;
+    line-height: 1.25;
+    cursor: text;
+  }
+
+  .ow-tag-input--sm {
+    --py: 0.6058em;
+    font-size: 0.8125rem;
+  }
+
+  .ow-tag-input--lg {
+    --py: 0.875em;
+    font-size: 1rem;
+  }
+
+  /* The tint deepens on hover, unless the field only shows its value. */
+  @media (hover: hover) and (pointer: fine) {
+    .ow-tag-input:where(:hover):where(:not([data-disabled], [data-readonly])) {
+      --_bg: color-mix(in oklab, var(--ow-fg) 9%, transparent);
+    }
+  }
+
+  .ow-tag-input:where([data-invalid]) {
+    --_bg: color-mix(in oklab, var(--ow-critical) 14%, transparent);
+  }
+
+  /*
+   * Rejects once when it becomes invalid, as Input does (its keyframes). data-armed is set once it
+   * has been valid, so a field invalid from the start stays still; a rejected tag while it is
+   * already invalid, or a Form's failed submit, replays it with data-shake="off".
+   */
+  .ow-tag-input:where([data-invalid])[data-armed]:not([data-shake="off"]) {
+    will-change: transform;
+    animation: ow-input-shake 320ms var(--ow-ease-out);
+  }
+
+  /* The ring is the field's, while the input or a chip has keyboard focus. */
+  .ow-tag-input:where(:has(:focus-visible)) {
+    outline: 2px solid var(--_focus);
+    outline-offset: 2px;
+  }
+
+  .ow-tag-input:where([data-disabled]) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* The input's row of the grid takes what is left of the field's row, then wraps. */
+  .ow-tag-input__entry,
+  .ow-tag-input__entry-cell {
+    display: flex;
+    min-inline-size: 0;
+  }
+
+  .ow-tag-input__entry {
+    flex: 1 1 5em;
+    min-inline-size: 5em;
+  }
+
+  .ow-tag-input__entry-cell {
+    flex: 1 1 0;
+  }
+
+  /* The field draws the box, so the input is bare, as wide as its row. */
+  .ow-tag-input__input {
+    --_muted: var(--ow-muted);
+    flex: 1 1 0;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    block-size: var(--_row);
+    margin: 0;
+    padding: 0 calc(var(--px) - var(--_inset));
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-overflow: ellipsis;
+    /* The field draws the ring. */
+    outline: none;
+  }
+
+  .ow-tag-input__input::placeholder {
+    color: var(--_muted);
+    opacity: 1;
+  }
+
+  .ow-tag-input__input:where(:disabled) {
+    cursor: not-allowed;
+    /* Chrome's caret browsing still draws a caret in a disabled input it is clicked into. */
+    caret-color: transparent;
+  }
+
+  .ow-tag-input__chip {
+    --_bg: var(--ow-raised-bg);
+    --_fg: var(--ow-fg);
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    block-size: var(--_chip);
+    padding-inline: 0.75em;
+    border-radius: var(--_chip-radius);
+    /* Invisible until forced colors draw it as the edge. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_bg);
+    box-shadow: var(--ow-surface-shadow);
+    color: var(--_fg);
+    white-space: nowrap;
+    cursor: default;
+    will-change: transform;
+  }
+
+  /* The remove button ends the chip, flush with its edge. */
+  .ow-tag-input__chip:where(:has(.ow-tag-input__chip-remove)) {
+    padding-inline-end: 0;
+  }
+
+  /* Reached with the arrow keys or Backspace from the input, or by a click: the accent tint. */
+  .ow-tag-input__chip:where(:focus) {
+    --_bg: color-mix(in oklab, var(--ow-accent) 14%, var(--ow-raised-bg));
+    --_fg: color-mix(in oklab, var(--ow-accent) 70%, var(--ow-fg));
+    outline-color: transparent;
+  }
+
+  /* A tag typed again: its twin shakes, in the accent tint while it does. */
+  .ow-tag-input__chip:where([data-duplicate]) {
+    --_bg: color-mix(in oklab, var(--ow-accent) 14%, var(--ow-raised-bg));
+    animation: ow-input-shake 320ms var(--ow-ease-out);
+  }
+
+  /*
+   * Entering: the text stays where it was typed, so it never blinks; the pill fades in around it.
+   * Only then, so a change of focus or theme later is not drawn out.
+   */
+  .ow-tag-input__chip:where([data-entering]) {
+    transition:
+      background-color 150ms var(--ow-ease-out),
+      box-shadow 150ms var(--ow-ease-out);
+  }
+
+  .ow-tag-input__chip:where([data-starting-style]) {
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  /* The chip's one cell: the tag, then the remove button. */
+  .ow-tag-input__chip-cell {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .ow-tag-input__chip-label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ow-tag-input__chip-remove {
+    --_muted: var(--ow-muted);
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: var(--_chip);
+    block-size: var(--_chip);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--_chip-radius);
+    /* Invisible until forced colors draw it as the edge. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: transparent;
+    color: var(--_muted);
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-tag-input__chip-remove:where(:hover):where(:not(:disabled)) {
+      background-color: var(--ow-hover);
+      color: var(--ow-fg);
+    }
+  }
+
+  .ow-tag-input__chip-remove:where(:active):where(:not(:disabled)) {
+    background-color: var(--ow-pressed-bg);
+    color: var(--ow-fg);
+  }
+
+  .ow-tag-input__chip-remove:where(:disabled) {
+    cursor: not-allowed;
+  }
+
+  .ow-tag-input__chip-remove > :where(svg) {
+    inline-size: 0.875em;
+    block-size: 0.875em;
+    /* A heavier stroke for the small ×, so it weighs as the others (about 1.5px). */
+    stroke-width: 3;
+  }
+
+  /* Entering, the remove button fades in with the pill. */
+  .ow-tag-input__chip:where([data-entering]) .ow-tag-input__chip-remove {
+    transition: opacity 150ms var(--ow-ease-out);
+  }
+
+  .ow-tag-input__chip:where([data-starting-style]) .ow-tag-input__chip-remove {
+    opacity: 0;
+  }
+
+  /* The message under the field; in a Field's column, the column's gap spaces it. */
+  .ow-tag-input__error {
+    --_critical: var(--ow-critical);
+    margin: 0;
+    margin-block-start: 0.5em;
+    color: var(--_critical);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .ow-tag-input__error:where([data-slot="field"] > *) {
+    margin-block-start: 0;
+  }
+
+  /* Read out, never seen. */
+  .ow-tag-input__status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ow-tag-input:where([data-invalid])[data-armed]:not([data-shake="off"]) {
+      animation: ow-input-blink 160ms var(--ow-ease-out);
+    }
+
+    .ow-tag-input__chip:where([data-duplicate]) {
+      animation: ow-input-blink 160ms var(--ow-ease-out);
+    }
+  }
+
+  /* More contrast asked for: the field's and each chip's edge come back at 3:1. */
+  @media (prefers-contrast: more) {
+    .ow-tag-input,
+    .ow-tag-input__chip {
+      box-shadow: inset 0 0 0 1px var(--ow-edge);
+    }
+  }
+
+  /* The transparent outline is the edge; invalid thickens it, since its color is gone. */
+  @media (forced-colors: active) {
+    .ow-tag-input:where([data-invalid]) {
+      outline-width: 2px;
+      outline-offset: -2px;
+    }
+
+    .ow-tag-input:where(:has(:focus-visible)) {
+      outline-color: Highlight;
+      outline-offset: 2px;
+    }
+
+    /* The tint is gone, so the chip with focus keeps a ring of its own. */
+    .ow-tag-input__chip:where(:focus) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .ow-tag-input:where([data-disabled]) {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    .ow-tag-input:where([data-disabled]) .ow-tag-input__chip {
+      color: GrayText;
+    }
+  }
+}

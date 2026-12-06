@@ -38,13 +38,22 @@ export function Plans() {
 }
 ```
 
-Table is a plain HTML table drawn as a quiet card: muted headings on a faint tint, hairlines between
-rows, no vertical lines. Write the table inside `Table.Root`, with a `Caption`, a `Header` of
+Table is a plain HTML table drawn as a quiet card: muted headings on a faint tint, and below them the
+body, a sheet of the panel color whose top corners curve away from the header under a hairline.
+Hairlines split the rows, with no vertical lines. Write the table inside `Table.Root`, with a `Caption`, a `Header` of
 `Head` cells, a `Body` of `Row`s and `Cell`s, and a `Footer` if you need one. The Root holds a
 scroller (a [Scroll Area](/en/scroll-area)) and the `<table>`, so `tableProps` is how you reach the `<table>` itself.
 
 Put a `Caption` or a heading before each table. The Caption sits above the card, so two tables in a
 row read as two.
+
+For rows that open, put each in a `Table.Expandable` instead of a `Body`: the row, with its title
+inside a `Table.ExpandableTrigger`, then a `Table.ExpandablePanel` with what it shows. A click
+anywhere on the row opens it. For groups of rows, give each group a `Body` of its own with a
+`Table.GroupLabel` first. A
+table a page at a time keeps its pager in the `Footer`, in one `Cell` with `colSpan` across every
+column; the "With pages" example does it with [Pagination](/en/pagination) and a
+[Select](/en/select) for the rows per page.
 
 ## Examples [#examples]
 
@@ -61,12 +70,16 @@ drawn above the card.
 | --- | --- | --- |
 | <Part name="Root" /> | `div.ow-table` | The card; holds `div.ow-table__scroll` and `table.ow-table__table`. `data-layout` and `data-size` |
 | <Part name="Caption" /> | `caption.ow-table__caption` | A small title above the card, one line |
-| <Part name="Header" /> | `thead.ow-table__header` | The headings, on a faint tint |
+| <Part name="Header" /> | `thead.ow-table__header` | The headings, on the table's faint tint |
 | <Part name="Head" /> | `th.ow-table__head` | A heading cell; `scope="col"` in the header, `"row"` elsewhere |
 | <Part name="Body" /> | `tbody.ow-table__body` | The data rows |
 | <Part name="Row" /> | `tr.ow-table__row` | A row |
 | <Part name="Cell" /> | `td.ow-table__cell` | A data cell, top-aligned |
-| <Part name="Footer" /> | `tfoot.ow-table__footer` | Closing rows, such as a total |
+| <Part name="Expandable" /> | `tbody.ow-table__body.ow-table__expandable` | `Table.Expandable`: a row that opens: a row group of its own, holding the row and its panel |
+| <Part name="Trigger" /> | `button.ow-table__trigger` | `Table.ExpandableTrigger`: the row's title as a button whose hit area covers the row, with `span.ow-table__indicator`, the chevron at the row's end |
+| <Part name="Panel" /> | `tr.ow-table__panel-row > td.ow-table__panel-cell` | `Table.ExpandablePanel`: one cell across every column; inside it `div.ow-table__panel`, whose height moves, and `div.ow-table__panel-content` |
+| <Part name="GroupLabel" /> | `tr.ow-table__group-row > th.ow-table__group-label` | `Table.GroupLabel`: the first row of a `Body`, one heading across every column that names its group |
+| <Part name="Footer" /> | `tfoot.ow-table__footer` | Closing rows, such as a total, in the sheet under a hairline |
 
 ## API reference [#api]
 
@@ -103,9 +116,23 @@ drawn above the card.
 | `Table.Caption` | `caption` | `visuallyHidden`: hides it from sight and keeps the name |
 | `Table.Head` | `th` | `scope`: `"col"` in the header, `"row"` elsewhere |
 | `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Cell` | `thead`, `tbody`, `tfoot`, `tr`, `td` | None |
+| `Table.Expandable` | `tbody` | Collapsible.Root's: `open`, `defaultOpen`, `onOpenChange`, `disabled`. No `render`: it is always a `tbody` |
+| `Table.ExpandableTrigger` | `button` | Collapsible.Trigger's. Its children are the row's title, which names it; with no children it is named "Details" |
+| `Table.GroupLabel` | `tr > th` | `colSpan`, by default every column, counted in the browser as the panel's is. `ref`, `render`, and other props go to the `th` |
+| `Table.ExpandablePanel` | `tr > td > div` | Collapsible.Panel's (`keepMounted`, `hiddenUntilFound`), on the `div`; `colSpan` sets the columns it spans, counted from the table's first row by default. That count runs in the browser, so pass `colSpan` when the table is rendered on the server, or its first paint spans one column |
 
 Every part takes `className`, `style`, `render`, and a `ref` to its element; other props pass
-through as they are.
+through as they are. The three Expandable parts take `className` and a `ref` (on the `tbody`, the
+`button`, and the panel's `div`).
+
+#### Data attributes of a row that opens
+
+| Attribute | Present when |
+| --- | --- |
+| `data-panel-open` | On the ExpandableTrigger, while its panel is open |
+| `data-open`, `data-closed` | On `div.ow-table__panel`, by its state |
+| `data-starting-style`, `data-ending-style` | On `div.ow-table__panel`, while it opens and closes |
+| `data-disabled` | On the ExpandableTrigger, with `disabled` |
 
 ### CSS classes
 
@@ -119,6 +146,10 @@ through as they are.
 | `ow-table__row` | Row |
 | `ow-table__head`, `ow-table__cell` | Head and Cell |
 | `ow-table__value` | The value inside a Cell |
+| `ow-table__expandable` | Expandable, with `ow-table__body` |
+| `ow-table__trigger`, `ow-table__indicator` | ExpandableTrigger and its chevron |
+| `ow-table__group-row`, `ow-table__group-label` | GroupLabel: its row and its `th` |
+| `ow-table__panel-row`, `ow-table__panel-cell`, `ow-table__panel`, `ow-table__panel-content` | ExpandablePanel: its row, its cell, the box that moves (with `ow-collapsible__panel`), and the content |
 
 ## Accessibility [#accessibility]
 
@@ -135,7 +166,16 @@ It is a real table, so assistive technology gets its rows, columns, and headings
 - The scrollbar is Scroll Area's: a thin overlay that shows on hover, on keyboard focus, and while
   it scrolls, with no arrow buttons. A mouse wheel scrolls it sideways with Shift or a sideways
   wheel, or you drag the scrollbar.
-- In forced colors, the hairlines and the card's edge take the system text color.
+- A row that opens is a Collapsible: its trigger is a `button` with `aria-expanded` and
+  `aria-controls`, and Enter or Space opens it. It is the row's title, so it is named by it and
+  each row's button can be told apart; its hit area covers the row for a pointer, and its focus ring
+  goes around the row. A link or a button in another cell of the row stays above that area and
+  keeps its own click. The chevron is hidden from screen readers. Closed, the panel's content is not
+  in the page, so it is neither read nor in the tab order.
+- A GroupLabel is a `th` with `scope="rowgroup"`, so each cell of its group is read with the
+  group's name.
+- In forced colors, the hairlines and the card's edge take the system text color, and the trigger's
+  focus ring is the Highlight color.
 
 ## Theming [#theming]
 
@@ -148,7 +188,7 @@ Table reads these theme tokens. Set one on a table, or on anything around it.
 | `--ow-panel` | The card's fill |
 | `--ow-surface-shadow` | The card's shadow |
 | `--ow-radius` | The card's corners |
-| `--ow-fg` | Cell text, and a 4% tint for the header and footer |
+| `--ow-fg` | Cell text, and a 4% tint for the header (and a stacked footer) |
 | `--ow-muted` | The headings and the Caption |
 | `--ow-line` | The hairlines |
 | `--ow-focus` | The focus ring of a scrolling table |
@@ -165,4 +205,10 @@ Table does not style `code` or other content in cells; do that in your own CSS. 
 ## Motion [#motion]
 
 Table's own parts do not move: its fades are static gradients. The scrollbar fades in and out as in
-[Scroll Area](/en/scroll-area), and only its opacity moves, so `prefers-reduced-motion` changes nothing.
+[Scroll Area](/en/scroll-area), and only its opacity moves.
+
+A row that opens moves as a [Collapsible](/en/collapsible): the panel's height opens and closes in
+300ms on `--ow-ease-drawer` while its content fades, and the trigger's chevron turns from down to
+up on the Core spring. Hovered and held, the row takes a faint tint. Closing, the hairline under the panel rises
+with it and lands where the row's own would be. The columns never change width as a row opens. With
+`prefers-reduced-motion` the panel opens at once with a short fade, and the chevron changes at once.

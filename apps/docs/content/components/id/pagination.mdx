@@ -1,0 +1,239 @@
+---
+title: Pagination
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `pagination`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Pagination, paginationRange } from "owsem-ui/base";
+
+export function Pages({ page, pageCount }: { page: number; pageCount: number }) {
+  return (
+    <Pagination.Root aria-label="Halaman">
+      <Pagination.List>
+        <Pagination.Item>
+          <Pagination.Previous
+            href={`?page=${page - 1}`}
+            label="Sebelumnya"
+            disabled={page <= 1}
+          />
+        </Pagination.Item>
+        {paginationRange({ page, pageCount }).map((item, i) =>
+          item === "ellipsis" ? (
+            <Pagination.Item key={`ellipsis-${i}`}>
+              <Pagination.Ellipsis />
+            </Pagination.Item>
+          ) : (
+            <Pagination.Item key={item}>
+              <Pagination.Link href={`?page=${item}`} current={item === page}>
+                {item}
+              </Pagination.Link>
+            </Pagination.Item>
+          ),
+        )}
+        <Pagination.Item>
+          <Pagination.Next
+            href={`?page=${page + 1}`}
+            label="Berikutnya"
+            disabled={page >= pageCount}
+          />
+        </Pagination.Item>
+      </Pagination.List>
+    </Pagination.Root>
+  );
+}
+```
+
+Pagination membawa pengguna melewati daftar panjang, satu halaman setiap kali. Halaman, Sebelumnya,
+dan Berikutnya adalah ghost Button, jadi ditekan dan difokus seperti Button; halaman di bawah pointer
+disorot Glide, dan halaman yang sedang dibuka tampil sebagai kunci tint aksen, sama seperti item
+terpilih di Toggle Group.
+
+Bagian-bagiannya hanya menggambar; `paginationRange` yang menentukan apa yang digambar. Fungsi ini
+mengembalikan nomor halaman yang ditampilkan, dengan `"ellipsis"` di tempat halaman yang dilewati:
+`boundaries` (1) halaman pertama dan terakhir, serta `siblings` (1) di kiri dan kanan halaman ini.
+Panjang daftarnya selalu `2 × boundaries + 2 × siblings + 3`, sehingga tombol tidak bergeser di bawah
+pointer saat halaman berganti, dan satu elipsis selalu mewakili dua halaman atau lebih.
+
+### Tautan atau tombol
+
+Halamannya berupa tautan (`href`), cocok bila tiap halaman punya URL sendiri: bisa dibuka di tab baru
+dan disimpan sebagai bookmark. Berikan tautan router Anda lewat `render`
+(`render={<Link href="?page=2" />}`). Untuk daftar yang halamannya disimpan di state, seperti tabel,
+render tombol: `render={<button type="button" />}` dengan `onClick`.
+
+### Rentang dan baris per halaman
+
+Teks “1–20 dari 143” dan Select untuk jumlah baris per halaman diletakkan di luar `nav`, di
+sampingnya: keduanya menjelaskan daftarnya, bukan cara menelusurinya. Lihat contoh Rentang dan Baris
+per halaman.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tujuh bagian, semuanya elemen HTML biasa yang menerima `render` dan `ref`. Highlight hover adalah
+Glide, dari `owsem-ui/core`.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `nav.ow-pagination` | Landmark bernama “Pagination”; wadah Glide |
+| <Part name="List" /> | `ul.ow-pagination__list` | Satu baris berjarak 4px yang membungkus |
+| Item | `li.ow-pagination__item` | Memuat Link, Previous, Next, atau Ellipsis |
+| <Part name="Previous" /> | `a.ow-pagination__previous` | Ghost Button: chevron dan labelnya, atau chevron saja |
+| <Part name="Link" /> | `a.ow-pagination__link` | Ghost Button, minimal persegi; halaman ini kunci aksen |
+| <Part name="Ellipsis" /> | `span.ow-pagination__ellipsis` | Titik tiga seukuran halaman; `aria-hidden` |
+| <Part name="Next" /> | `a.ow-pagination__next` | Seperti Previous, chevron-nya di akhir |
+
+## Referensi API [#api]
+
+Pagination milik OwsemUI sendiri, tanpa bagian Base UI. Setiap bagian menerima `className`, `style`,
+`render`, dan `ref`; prop lain diteruskan ke elemennya.
+
+### Pagination.Root
+
+Merender `nav` dengan `aria-label="Pagination"`. Berikan `aria-label` Anda sendiri dalam bahasa
+halaman.
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Ukuran Button: halamannya setinggi 32, 40, atau 48px. Semua bagian di dalamnya ikut |
+
+#### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | Selalu; ukuran yang dipilih |
+
+### Pagination.Link
+
+Merender `a`; teksnya nomor halaman.
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `current` | `boolean` | `false` | Halaman ini: `aria-current="page"` dan kunci tint aksen |
+| `disabled` | `boolean` | `false` | Diredupkan, dengan `aria-disabled`, dan tidak menuju ke mana pun: lihat Previous dan Next |
+| `size` | `"sm" \| "md" \| "lg"` | milik Root | Ukurannya sendiri |
+
+### Pagination.Previous dan Pagination.Next
+
+Merender `a` berisi chevron (Lucide `chevron-left` dan `chevron-right`, berbalik arah pada tulisan
+kanan-ke-kiri) dan label.
+
+#### Props
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `label` | `string` | `"Previous"`, `"Next"` | Teksnya, dalam bahasa halaman; dengan `iconOnly`, menjadi nama aksesibelnya |
+| `iconOnly` | `boolean` | `false` | Chevron saja, dalam persegi |
+| `disabled` | `boolean` | `false` | Setel di halaman pertama atau terakhir: diredupkan, dengan `aria-disabled`, dan tidak menuju ke mana pun |
+| `size` | `"sm" \| "md" \| "lg"` | milik Root | Ukurannya sendiri |
+
+#### Atribut data
+
+Link, Previous, dan Next memilikinya.
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-size` | Selalu; ukuran yang dipakai |
+| `data-disabled` | `disabled` diatur |
+| `data-icon-only` | `iconOnly` diatur (Previous dan Next) |
+| `data-glide-active` | Disorot Glide |
+
+### Pagination.Ellipsis
+
+Merender `span` dengan `aria-hidden` berisi titik tiga (Lucide `ellipsis`), seukuran satu halaman.
+
+### paginationRange
+
+```ts
+paginationRange({ page, pageCount, siblings = 1, boundaries = 1 }): (number | "ellipsis")[]
+```
+
+`page` dibatasi antara 1 dan `pageCount`; `pageCount` 0 menghasilkan `[]`. Fungsi biasa, jadi bisa
+dipakai di Server Components.
+
+### Kelas CSS
+
+Link, Previous, dan Next juga punya kelas Button: `ow-button`, `ow-button--ghost`, dan ukurannya.
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-pagination` | Root |
+| `ow-pagination--sm`, `ow-pagination--md`, `ow-pagination--lg` | Root, menurut `size` |
+| `ow-pagination__list` | List |
+| `ow-pagination__item` | Item |
+| `ow-pagination__link` | Link |
+| `ow-pagination__previous` | Previous |
+| `ow-pagination__next` | Next |
+| `ow-pagination__ellipsis` | Ellipsis |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab | Ke halaman, Previous, atau Next berikutnya |
+| Enter | Membuka tautan; Space atau Enter menekan tombol |
+
+- Root adalah landmark `nav`. Namai dalam bahasa halaman Anda dengan `aria-label`, dan berikan
+  `label` pada Previous dan Next.
+- Halaman ini punya `aria-current="page"`, yang dibacakan pembaca layar sebagai “halaman saat ini”.
+- Halaman, Previous, atau Next yang nonaktif bukan perhentian Tab dan tidak menuju ke mana pun.
+  Tautan menjadi `a` tanpa `href` maupun `onClick`: tautan router yang diberikan lewat `render`
+  dikesampingkan, karena `href` miliknya sendiri masih akan berfungsi. `button` yang diberikan lewat
+  `render` tetap dipakai dan diberi `disabled`.
+- Elipsis disembunyikan: nomor halaman di sekitarnya sudah menunjukkan apa yang dilewati.
+- Label menjaga 4,5:1 di atas isiannya, termasuk halaman ini, di tema terang dan gelap. Pada forced
+  colors, halaman ini diisi `Highlight`.
+
+## Tema [#theming]
+
+Pagination membaca token tema ini. Setel salah satunya pada Root, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Fungsi |
+| --- | --- |
+| `--ow-fg` | Label, dan dasar teks aksen halaman ini |
+| `--ow-accent` | Halaman ini: tint 14% di atas `--ow-raised-bg`, dan teksnya (70%) |
+| `--ow-raised-bg` | Yang diberi tint oleh halaman ini |
+| `--ow-muted` | Elipsis |
+| `--ow-hover` | Highlight hover (Glide) |
+| `--ow-pressed-bg` | Halaman yang sedang ditahan |
+| `--ow-focus` | Cincin fokus |
+| `--ow-radius` | Sudut halaman dan highlight |
+
+<ForMode mode="isolated">
+
+Pada mode isolated, nilainya ada di root tiap bagian, jadi setel pada Pagination-nya sendiri dan pada
+halamannya.
+
+</ForMode>
+
+Halamannya adalah Button kecuali hover-nya, jadi `--py` pada halaman mengatur padding-nya, seperti
+pada Button.
+
+## Gerak [#motion]
+
+Highlight Glide meluncur ke halaman di bawah pointer dengan spring glide, dan memudar di atas halaman
+ini, yang tidak menuju ke mana pun. Halaman menyusut ke 0,97 saat ditahan dan kembali dengan spring
+settle, seperti Button; halaman ini tidak menyusut. Tidak ada yang berjalan saat diam. Dengan
+`prefers-reduced-motion`, highlight hanya memudar dan tidak ada yang menyusut.

@@ -1,0 +1,145 @@
+---
+title: Empty State
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `empty-state`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Button, EmptyState } from "owsem-ui/base";
+import { Inbox } from "lucide-react";
+
+export function NoApps() {
+  return (
+    <EmptyState.Root>
+      <EmptyState.Icon>
+        <Inbox />
+      </EmptyState.Icon>
+      <EmptyState.Title>No apps yet</EmptyState.Title>
+      <EmptyState.Description>Install one from the catalog to see it here.</EmptyState.Description>
+      <EmptyState.Actions>
+        <Button size="sm">Open catalog</Button>
+      </EmptyState.Actions>
+    </EmptyState.Root>
+  );
+}
+```
+
+Empty State fills a place that has nothing to show: nothing added yet, nothing found, no access, or
+a load that failed. It centers an Icon, a Title, a Description, and Actions on a faint tint of the
+text color with the theme's radius. The tint marks the empty area without an edge, so it reads on
+the page, inside a Card, and in a dialog alike. Use only the parts you need: a small one can be a
+Title alone.
+
+`size` follows where it sits: `"sm"` is a one-liner inside a section, a list, or a dialog, `"md"`
+fills a section, and `"lg"` stands in for a whole page, such as a page that was not found.
+`tone="critical"` marks a failure.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Each part is a plain element.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-empty-state` | The centered block on its tint |
+| <Part name="Icon" /> | `span.ow-empty-state__icon` | A tinted tile of 32, 40, or 48px holding an `svg`; `aria-hidden` |
+| <Part name="Title" /> | `p.ow-empty-state__title` | What is missing, in a few words |
+| <Part name="Description" /> | `p.ow-empty-state__description` | Why, or what to do next; at most 28rem wide |
+| <Part name="Actions" /> | `div.ow-empty-state__actions` | A centered row of buttons or links that wraps |
+
+## API reference [#api]
+
+### EmptyState.Root
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | The padding, the gaps, and the icon tile: 32, 40, or 48px |
+| `tone` | `"default" \| "critical"` | `"default"` | `"critical"` tints the Icon with the critical color and makes the Root an alert |
+| `role` | `string` | `"alert"` when critical | Give `"status"` to a state that should be announced when it appears |
+| `className`, `style` | `string`, `CSSProperties` | | On the block |
+| `render` | `ReactElement \| (props) => ReactElement` | | Replaces the `div` |
+
+#### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always; the size in use |
+| `data-tone` | Always; the tone in use |
+
+### The other parts
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| `EmptyState.Icon` | `span` | `aria-hidden`; its `svg` is 16, 20, or 24px by size |
+| `EmptyState.Title` | `p` | Render a heading (`render={<h1 />}`) when it names the page. Small with no Description, it takes the muted color and the regular weight |
+| `EmptyState.Description` | `p` | |
+| `EmptyState.Actions` | `div` | 8px between items |
+
+Every part takes `className`, `style`, `render`, and a `ref` to its element; other props pass
+through as they are.
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-empty-state` | Root |
+| `ow-empty-state--sm`, `ow-empty-state--md`, `ow-empty-state--lg` | Root, by `size` |
+| `ow-empty-state--default`, `ow-empty-state--critical` | Root, by `tone` |
+| `ow-empty-state__icon`, `ow-empty-state__title`, `ow-empty-state__description`, `ow-empty-state__actions` | The parts |
+
+## Accessibility [#accessibility]
+
+Empty State is not focusable; Tab reaches the buttons and links in its Actions.
+
+- The Icon is decoration and hidden from screen readers: the Title says what the icon shows.
+- The Title is a `p`, so it adds nothing to the page's outline. When the empty state is the page,
+  such as a page that was not found, render it as the page's heading.
+- `tone="critical"` gives the Root `role="alert"`, so a failure that replaces content is announced.
+  Give `role="status"` to an empty state that appears after a search or a filter, so the result is
+  announced politely; give none to one that is there when the page loads.
+- The tone is not carried by color alone: the Title and Description say what failed.
+- In forced colors the area keeps an outline in the system color.
+
+## Theming [#theming]
+
+Empty State reads these theme tokens. Set one on an empty state, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The area's tint (4%), the icon tile's (8%), and the Title |
+| `--ow-muted` | The icon and the Description; the Title of a small one-liner |
+| `--ow-critical` | The icon and its tile (12%) with `tone="critical"` |
+| `--ow-radius` | The area's corners, and three quarters of it for the icon tile |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each empty state's root, so set yours on the empty state itself.
+
+</ForMode>
+
+To drop the tint where the surface around already marks the area, set `background-color:
+transparent` on the Root.
+
+## Motion [#motion]
+
+Empty State does not move: it has no states and no transitions, so `prefers-reduced-motion` changes
+nothing, and nothing runs while it is idle.

@@ -1,0 +1,138 @@
+---
+title: Search Input
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the
+`search-input` item of the registry, which installs Input, Button, and Kbd with it.
+
+## Usage [#usage]
+
+```tsx
+import { SearchInput } from "owsem-ui/owsem";
+import { useState } from "react";
+
+export function ComponentSearch() {
+  const [query, setQuery] = useState("");
+  return (
+    <SearchInput
+      aria-label="Search"
+      placeholder="Search components…"
+      value={query}
+      onValueChange={setQuery}
+    />
+  );
+}
+```
+
+Search Input is an [Input](/en/input) of type `search`, so a phone's keyboard shows a Search key, with
+a search icon at its start. While it has text, a ghost IconButton at its end empties it, and so does
+Escape; either way the focus stays in the field and `onValueChange` gets `""`, as it would from
+typing. While it is empty, the end can show a `shortcut` in a [Kbd](/en/kbd). The browser's own
+clear button is hidden, so there is only one. Use it controlled, with `value` and `onValueChange`, or
+uncontrolled, with `defaultValue`.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+A span that holds an Input with its start icon and, over the Input's end, the clear button while it
+has text or the hint while it is empty.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `span.ow-search-input` | No look of its own; `data-size`, and `data-filled` while it has text |
+| <Part name="Input" /> | `input.ow-input.ow-search-input__input` | The Input, of type `search`, inside Input's wrapper; `ref` and every other prop land here |
+| <Part name="Icon" /> | `span.ow-input__icon` | The search icon, Input's `startIcon` |
+| <Part name="Clear" /> | `button.ow-button.ow-search-input__clear` | A ghost IconButton, only while it has text and is neither disabled nor read-only |
+| Hint | `span.ow-search-input__hint` | `aria-hidden`, with the `shortcut` in a `kbd.ow-kbd`; only while it is empty |
+
+## API reference [#api]
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Input's sizes: 32, 40, or 48 px tall |
+| `value`, `defaultValue`, `onValueChange` | | | As on Input; clearing calls `onValueChange("")` |
+| `shortcut` | `ReactNode` | | Keys shown in a Kbd at the end while it is empty, such as `"⌘K"` or `"/"` |
+| `labels` | `{ clear?: string }` | `{ clear: "Clear search" }` | The clear button's name, for translation |
+| `startIcon` | `ReactNode` | Lucide's search | Replaces the icon; `null` shows none |
+| `onKeyDown` | | | Runs before Escape clears; `preventDefault()` in it keeps the text |
+
+`ref`, `className`, `style`, and every other prop reach the input, as on Input; custom properties and
+`fontSize` in `style` also reach the root, so the end part follows them.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always, on the root |
+| `data-filled` | On the root, while it has text |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-search-input` | Root |
+| `ow-search-input--sm`, `ow-search-input--md`, `ow-search-input--lg` | Root, by `size` |
+| `ow-search-input__input` | Input, beside Input's classes |
+| `ow-search-input__clear` | Clear, beside Button's classes |
+| `ow-search-input__hint` | Hint |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Tab | Moves focus to the field, then to the clear button while there is one |
+| Escape | With text: empties it and stops there. Empty: does nothing, so a dialog around it can close |
+| Enter or Space | On the clear button: empties it and moves the focus back to the field |
+
+- Its role is `searchbox`. Give it a name with `aria-label` or a label; a placeholder is not one.
+- The clear button is a named `type="button"` that never submits a form, and a 24px target at the
+  smallest size.
+- The hint is only for the eye and is hidden from assistive tech. Bind the shortcut yourself and name
+  it with `aria-keyshortcuts` on the Search Input.
+- In forced colors the field keeps its edge, and the clear button its system colors.
+
+## Theming [#theming]
+
+Search Input reads these theme tokens, through Input, Button, and Kbd. Set one on the root, or on
+anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | Text, the field's tint (6%, 9% on hover), the hovered clear button, and the key's tint |
+| `--ow-muted` | Placeholder, the search icon, the resting clear button, and the key's text |
+| `--ow-critical` | Tint while invalid (14%) |
+| `--ow-hover` | The clear button's hover tint |
+| `--ow-radius` | The field's corners; the clear button takes it less 4px, the key half |
+| `--ow-focus` | Focus rings |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each part's root, so set yours on the input or the button itself.
+
+</ForMode>
+
+A `className` lands on the input and wins over its values with no `!important`; Tailwind utilities
+win the same way. The text always stops before the end part, through the input's inline-end padding,
+so it does not move when the clear button comes; a `pe-*` of yours replaces it. With a hint the room
+is measured from the key, however wide the shortcut is.
+
+## Motion [#motion]
+
+The clear button and the hint come and go instantly, since they follow each keystroke. The field's
+tint and invalid shake are Input's; with `prefers-reduced-motion` the shake becomes a blink.

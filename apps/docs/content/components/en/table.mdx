@@ -118,8 +118,8 @@ drawn above the card.
 | `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Cell` | `thead`, `tbody`, `tfoot`, `tr`, `td` | None |
 | `Table.Expandable` | `tbody` | Collapsible.Root's: `open`, `defaultOpen`, `onOpenChange`, `disabled`. No `render`: it is always a `tbody` |
 | `Table.ExpandableTrigger` | `button` | Collapsible.Trigger's. Its children are the row's title, which names it; with no children it is named "Details" |
-| `Table.GroupLabel` | `tr > th` | `colSpan`, by default every column, counted in the browser as the panel's is. `ref`, `render`, and other props go to the `th` |
-| `Table.ExpandablePanel` | `tr > td > div` | Collapsible.Panel's (`keepMounted`, `hiddenUntilFound`), on the `div`; `colSpan` sets the columns it spans, counted from the table's first row by default. That count runs in the browser, so pass `colSpan` when the table is rendered on the server, or its first paint spans one column |
+| `Table.GroupLabel` | `tr > th` | `colSpan`, by default every column: it spans any table until the browser counts, as the panel's does. `ref`, `render`, and other props go to the `th` |
+| `Table.ExpandablePanel` | `tr > td > div` | Collapsible.Panel's (`keepMounted`, `hiddenUntilFound`), on the `div`; `colSpan` sets the columns it spans, counted from the table's first row by default. Until the browser has counted, on the server and before hydration, it spans any table, so the first paint is right; an explicit `colSpan` wins, and a table with `table-layout: fixed` should pass it, as the span would take a share of the width there |
 
 Every part takes `className`, `style`, `render`, and a `ref` to its element; other props pass
 through as they are. The three Expandable parts take `className` and a `ref` (on the `tbody`, the

@@ -118,8 +118,8 @@ di atas kartu.
 | `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Cell` | `thead`, `tbody`, `tfoot`, `tr`, `td` | Tidak ada |
 | `Table.Expandable` | `tbody` | Milik Collapsible.Root: `open`, `defaultOpen`, `onOpenChange`, `disabled`. Tanpa `render`: selalu sebuah `tbody` |
 | `Table.ExpandableTrigger` | `button` | Milik Collapsible.Trigger. Children-nya adalah judul baris, yang menjadi namanya; tanpa children ia bernama "Details" |
-| `Table.GroupLabel` | `tr > th` | `colSpan`, bawaannya semua kolom, dihitung di browser seperti milik panel. `ref`, `render`, dan prop lain diteruskan ke `th` |
-| `Table.ExpandablePanel` | `tr > td > div` | Milik Collapsible.Panel (`keepMounted`, `hiddenUntilFound`), pada `div`; `colSpan` mengatur jumlah kolom yang dicakup, bawaannya dihitung dari baris pertama tabel. Hitungan itu berjalan di browser, jadi berikan `colSpan` bila tabel dirender di server, agar tampilan pertamanya tidak hanya selebar satu kolom |
+| `Table.GroupLabel` | `tr > th` | `colSpan`, bawaannya semua kolom: mencakup tabel selebar apa pun sampai browser menghitung, seperti milik panel. `ref`, `render`, dan prop lain diteruskan ke `th` |
+| `Table.ExpandablePanel` | `tr > td > div` | Milik Collapsible.Panel (`keepMounted`, `hiddenUntilFound`), pada `div`; `colSpan` mengatur jumlah kolom yang dicakup, bawaannya dihitung dari baris pertama tabel. Sebelum browser menghitung, di server dan sebelum hidrasi, ia mencakup tabel selebar apa pun, jadi tampilan pertamanya sudah benar; `colSpan` yang eksplisit menang, dan tabel dengan `table-layout: fixed` sebaiknya memberikannya, karena di sana span itu mengambil bagian lebar |
 
 Setiap bagian menerima `className`, `style`, `render`, dan `ref` ke elemennya; prop lain diteruskan
 apa adanya. Tiga bagian Expandable menerima `className` dan `ref` (pada `tbody`, `button`, dan

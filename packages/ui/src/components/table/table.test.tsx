@@ -1,4 +1,5 @@
 import { type CSSProperties, createRef, type ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -167,7 +168,7 @@ function resolve(property: string, value: string, scope: Element = document.body
 describe("Table", () => {
   test("is a table with row groups, column headings with scope, and cells", async () => {
     const screen = await render(<Plain caption="Props" />);
-    const table = q("table");
+    const table = q(".ow-table__table");
     expect(table.getAttribute("role")).toBeNull();
     expect(q(".ow-table").tagName).toBe("DIV");
     expect(q("caption", table).textContent).toBe("Props");
@@ -753,7 +754,7 @@ describe("Table rows that open", () => {
 
   test("each is a row group: the row with its trigger, then a panel row across every column", async () => {
     await render(<Expanding />);
-    const table = q("table");
+    const table = q(".ow-table__table");
     expect(groups().map((group) => group.tagName)).toEqual(["TBODY", "TBODY"]);
     expect(groups()[0]?.classList.contains("ow-table__body")).toBe(true);
     // Nothing but table parts in the table.
@@ -1247,4 +1248,84 @@ describe("Table groups", () => {
       expect(violations, theme).toEqual([]);
     }
   });
+});
+
+describe("Table spans before the browser counts", () => {
+  test("on the server, a group label and a panel span any table, and an explicit colSpan wins", () => {
+    const html = renderToString(
+      <Table.Root>
+        <Table.Body>
+          <Table.GroupLabel>Group</Table.GroupLabel>
+          <Table.Expandable>
+            <Table.Row>
+              <Table.Cell>a</Table.Cell>
+              <Table.Cell>b</Table.Cell>
+            </Table.Row>
+            <Table.ExpandablePanel>More</Table.ExpandablePanel>
+          </Table.Expandable>
+          <Table.GroupLabel colSpan={2}>Fixed</Table.GroupLabel>
+        </Table.Body>
+      </Table.Root>,
+    );
+    expect(html.match(/colSpan="(\d+)"/g)).toEqual([
+      'colSpan="1000"',
+      'colSpan="1000"',
+      'colSpan="2"',
+    ]);
+  });
+
+  // The span the server renders must not widen the table or move a column, table or stacked. Not
+  // checked with `table-layout: fixed`: there every spanned column takes a share of the width, so
+  // a table that sets it passes `colSpan`.
+  test.for(["auto"] as const)(
+    "a span of 1000 draws like the counted one with table-layout %s",
+    async (tableLayout) => {
+      const spans = [1000, COLUMNS.length];
+      for (const layout of ["table", "stack"] as const) {
+        await render(
+          <>
+            {spans.map((span) => (
+              <div key={span} data-case={span} style={{ inlineSize: 420 }}>
+                <Table.Root layout={layout} aria-label="Spans" style={{ inlineSize: 420 }}>
+                  <Table.Header>
+                    <Table.Row>
+                      {COLUMNS.map((name) => (
+                        <Table.Head key={name}>{name}</Table.Head>
+                      ))}
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    <Table.GroupLabel colSpan={span}>Group</Table.GroupLabel>
+                    {ROWS.slice(0, 2).map((row) => (
+                      <Table.Row key={row[0]}>
+                        {row.map((value) => (
+                          <Table.Cell key={value}>{value}</Table.Cell>
+                        ))}
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Root>
+              </div>
+            ))}
+          </>,
+        );
+        const boxes = (span: number) => {
+          const scope = q(`[data-case="${span}"]`);
+          const origin = scope.getBoundingClientRect();
+          const table = q(".ow-table__table", scope);
+          table.style.tableLayout = tableLayout;
+          const cells = scope.querySelectorAll(
+            "[data-slot=table-head], [data-slot=table-cell], [data-slot=table-group-label]",
+          );
+          return [table, ...cells].map((el) => {
+            const r = el.getBoundingClientRect();
+            return [r.left - origin.left, r.top - origin.top, r.width, r.height].map(
+              (n) => Math.round(n * 100) / 100,
+            );
+          });
+        };
+        expect(boxes(1000)).toEqual(boxes(COLUMNS.length));
+      }
+    },
+  );
 });

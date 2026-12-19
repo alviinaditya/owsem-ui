@@ -22,7 +22,7 @@ const root = [
 // from 4px after this marker to 4px before the next one, a step on.
 const item = [
   "group/ow-progress-steps-item",
-  "relative grid grid-cols-[20px_minmax(0,1fr)_auto] gap-x-[12px] gap-y-[2px] [align-items:start]",
+  "relative grid grid-cols-[20px_minmax(0,1fr)] has-[>[data-slot=progress-steps-status]]:grid-cols-[20px_minmax(0,1fr)_auto] gap-x-[12px] gap-y-[2px] [align-items:start]",
   "m-0 pb-[16px] last:pb-0",
   "before:content-[''] before:absolute before:top-[24px] before:bottom-[4px] before:start-[9.5px]",
   "before:w-0 before:border-s before:border-(color:--ow-line)",

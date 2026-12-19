@@ -1,7 +1,14 @@
 // Generated from components/icon-morph by scripts/build-tailwind.ts; do not edit.
 "use client";
 
-import { type ComponentProps, isValidElement, type ReactElement, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  isValidElement,
+  type ReactElement,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "../lib/cn";
 import { useMergedRefs } from "../lib/merge-refs";
 import { useBeforePaint } from "../lib/use-before-paint";
@@ -30,6 +37,8 @@ interface Leaving {
 interface State {
   /** The key on show, or null for none. */
   key: string | null;
+  /** The id the next leaving icon gets. */
+  next: number;
   /** The icon on its way out; at most one. */
   leaving: Leaving | null;
   /** Whether the leaving icon is first in the DOM. Nodes never move: that would cancel their transitions. */
@@ -42,28 +51,16 @@ const keyOf = (child: unknown): string | null =>
   isValidElement(child) ? String(child.key ?? "") : null;
 
 /**
- * Swaps one icon for another: when the child's `key` changes, the old icon shrinks, blurs, and
- * fades out while the new one grows in, both in one grid cell, so nothing around them moves. CSS
- * transitions only, so a change mid-swap turns around where it is, and nothing runs at rest.
+ * The icon on show, the one leaving, and the order they sit in. A new key makes the icon last
+ * committed leave, and the new one mount in its starting style until it is applied.
  */
-export function IconMorph({
-  children,
-  className,
-  duration,
-  style,
-  ref,
-  ...props
-}: IconMorphProps): ReactElement {
-  const icon = isValidElement(children) ? children : null;
-  const timing = duration ? ({ ...style, "--_duration": duration } as typeof style) : style;
+function useMorph(icon: ReactElement | null, root: RefObject<HTMLSpanElement | null>): State {
   const key = keyOf(icon);
-  const root = useRef<HTMLSpanElement | null>(null);
-  const merged = useMergedRefs(root, ref);
   // The icon last committed, which becomes the leaving one when the key changes.
   const shown = useRef<ReactElement | null>(icon);
-  const ids = useRef(0);
   const [state, setState] = useState<State>({
     key,
+    next: 0,
     leaving: null,
     leavingFirst: false,
     entering: null,
@@ -75,12 +72,13 @@ export function IconMorph({
     const back = state.leaving?.key === key;
     const leaving =
       state.key !== null && shown.current
-        ? { key: state.key, element: shown.current, id: ++ids.current }
+        ? { key: state.key, element: shown.current, id: state.next }
         : back
           ? null
           : state.leaving;
     setState({
       key,
+      next: state.next + 1,
       leaving,
       leavingFirst: back ? !state.leavingFirst : true,
       entering: back ? null : key,
@@ -98,7 +96,7 @@ export function IconMorph({
     const el = root.current?.querySelector(":scope > [data-starting-style]");
     if (el) getComputedStyle(el).opacity;
     setState((s) => (s.entering === entering ? { ...s, entering: null } : s));
-  }, [entering]);
+  }, [entering, root]);
 
   // The leaving icon goes once its transitions end, or at once without any (hidden, or none set).
   const leavingId = state.leaving?.id;
@@ -120,7 +118,30 @@ export function IconMorph({
     return () => {
       live = false;
     };
-  }, [leavingId]);
+  }, [leavingId, root]);
+
+  return state;
+}
+
+/**
+ * Swaps one icon for another: when the child's `key` changes, the old icon shrinks, blurs, and
+ * fades out while the new one grows in, both in one grid cell, so nothing around them moves. CSS
+ * transitions only, so a change mid-swap turns around where it is, and nothing runs at rest.
+ */
+export function IconMorph({
+  children,
+  className,
+  duration,
+  style,
+  ref,
+  ...props
+}: IconMorphProps): ReactElement {
+  const icon = isValidElement(children) ? children : null;
+  const timing = duration ? ({ ...style, "--_duration": duration } as typeof style) : style;
+  const key = keyOf(icon);
+  const root = useRef<HTMLSpanElement | null>(null);
+  const merged = useMergedRefs(root, ref);
+  const state = useMorph(icon, root);
 
   const item = (itemKey: string, element: ReactElement, leaving: boolean) => (
     <span

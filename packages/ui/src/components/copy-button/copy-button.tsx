@@ -95,6 +95,69 @@ function useTipWidth(deps: readonly unknown[]) {
   return ref;
 }
 
+/** The copy: `on` while it shows copied, and `copy` writes `value` to the clipboard. */
+function useCopy({
+  value,
+  timeout,
+  onCopy,
+  onError,
+}: Pick<CopyButtonProps, "value" | "timeout" | "onCopy" | "onError">) {
+  // Counts copies, so each one restarts the timer.
+  const [done, setDone] = useState(0);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(0), timeout);
+    return () => clearTimeout(timer);
+  }, [done, timeout]);
+  const copy = () => {
+    const text = typeof value === "function" ? value() : value;
+    // Missing outside secure contexts (http), so that fails like a refusal.
+    const write = navigator.clipboard?.writeText(text);
+    (write ?? Promise.reject(new Error("The Clipboard API is not available.")))
+      .then(() => {
+        setDone((n) => n + 1);
+        onCopy?.(text);
+      })
+      .catch((error: unknown) => onError?.(error));
+  };
+  return { on: done > 0, copy };
+}
+
+interface SwapProps {
+  /** The two words' `data-slot`, and their class. */
+  slot: string;
+  className: string;
+  on: boolean;
+  copy: string;
+  copied: string;
+  /** Hides the word that is not on show from a screen reader. */
+  hideOther?: boolean;
+}
+
+/** Both words in one cell, the one on show visible, so the width holds. */
+function Swap({ slot, className, on, copy, copied, hideOther }: SwapProps): ReactElement {
+  return (
+    <>
+      <span
+        data-slot={slot}
+        className={className}
+        data-visible={on ? undefined : ""}
+        aria-hidden={hideOther && on ? "true" : undefined}
+      >
+        {copy}
+      </span>
+      <span
+        data-slot={slot}
+        className={className}
+        data-visible={on ? "" : undefined}
+        aria-hidden={hideOther && !on ? "true" : undefined}
+      >
+        {copied}
+      </span>
+    </>
+  );
+}
+
 /**
  * A Button that copies `value`: its copy icon morphs into a check that draws itself in, and back
  * after `timeout`. Until then it does not copy again. A visually hidden status region announces
@@ -117,14 +180,7 @@ export function CopyButton({
 }: CopyButtonProps): ReactElement {
   const copy = labels?.copy ?? "Copy";
   const copied = labels?.copied ?? "Copied";
-  // Counts copies, so each one restarts the timer.
-  const [done, setDone] = useState(0);
-  useEffect(() => {
-    if (!done) return;
-    const timer = setTimeout(() => setDone(0), timeout);
-    return () => clearTimeout(timer);
-  }, [done, timeout]);
-  const on = done > 0;
+  const { on, copy: write } = useCopy({ value, timeout, onCopy, onError });
   // The Tooltip's own open state (hover or focus). While copied it stays open; once the icon is
   // back it stays only as far as the pointer or focus does.
   const [hint, setHint] = useState(false);
@@ -148,34 +204,19 @@ export function CopyButton({
         onClick?.(event);
         // Busy until the icon is back.
         if (event.defaultPrevented || on) return;
-        const text = typeof value === "function" ? value() : value;
-        // Missing outside secure contexts (http), so that fails like a refusal.
-        const write = navigator.clipboard?.writeText(text);
-        (write ?? Promise.reject(new Error("The Clipboard API is not available.")))
-          .then(() => {
-            setDone((n) => n + 1);
-            onCopy?.(text);
-          })
-          .catch((error: unknown) => onError?.(error));
+        write();
       }}
     >
       {showLabel ? (
         // Both words share one cell, so the width holds; the hidden one is not read.
         <span data-slot="copy-button-label" className={copyButtonSlots.label}>
-          <span
-            data-slot="copy-button-label-text"
+          <Swap
+            slot="copy-button-label-text"
             className={copyButtonSlots.labelText}
-            data-visible={on ? undefined : ""}
-          >
-            {copy}
-          </span>
-          <span
-            data-slot="copy-button-label-text"
-            className={copyButtonSlots.labelText}
-            data-visible={on ? "" : undefined}
-          >
-            {copied}
-          </span>
+            on={on}
+            copy={copy}
+            copied={copied}
+          />
         </span>
       ) : null}
     </Button>
@@ -200,22 +241,14 @@ export function CopyButton({
               <TooltipPopup>
                 <TooltipArrow />
                 <span ref={tip} data-slot="copy-button-tip" className={copyButtonSlots.tip}>
-                  <span
-                    data-slot="copy-button-tip-text"
+                  <Swap
+                    slot="copy-button-tip-text"
                     className={copyButtonSlots.tipText}
-                    data-visible={on ? undefined : ""}
-                    aria-hidden={on ? "true" : undefined}
-                  >
-                    {copy}
-                  </span>
-                  <span
-                    data-slot="copy-button-tip-text"
-                    className={copyButtonSlots.tipText}
-                    data-visible={on ? "" : undefined}
-                    aria-hidden={on ? undefined : "true"}
-                  >
-                    {copied}
-                  </span>
+                    on={on}
+                    copy={copy}
+                    copied={copied}
+                    hideOther
+                  />
                 </span>
               </TooltipPopup>
             </TooltipPositioner>

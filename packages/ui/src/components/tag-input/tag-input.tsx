@@ -6,7 +6,6 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactElement,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -17,7 +16,19 @@ import { useMergedRefs } from "../../core/merge-refs";
 import { ARMED_ATTR } from "../../core/shake";
 import { X_GLYPH } from "../../core/x-glyph";
 import { type TagInputVariantProps, tagInputSlots, tagInputVariants } from "./tag-input-variants";
+import {
+  chipKeyDown,
+  joinerOf,
+  keysOf,
+  merge,
+  replay,
+  splitter,
+  tagOfKey,
+  textOf,
+  tidy,
+} from "./tags";
 import "./tag-input.css";
+import { useAnnouncer, useChips, useFieldState, useFresh, useTagList } from "./use-tags";
 
 /** The words it shows and announces, for translation. */
 export interface TagInputLabels {
@@ -116,120 +127,6 @@ export interface TagInputProps
 }
 
 const DELIMITERS = [","] as const;
-const CHIPS = ':scope > [data-slot="tag-input-chip"]';
-
-const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
-const escapeChar = (char: string) => char.replace(/[\\\]^-]/g, "\\$&");
-const splitter = (delimiters: readonly string[]) =>
-  new RegExp(`[${delimiters.map(escapeChar).join("")}\\n\\r\\t]+`);
-const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
-
-/** Keys that stay with a tag while others come and go: the tag and which of its twins it is. */
-function keysOf(tags: readonly string[]): string[] {
-  const seen = new Map<string, number>();
-  return tags.map((tag) => {
-    const n = seen.get(tag) ?? 0;
-    seen.set(tag, n + 1);
-    return `${n}:${tag}`;
-  });
-}
-const tagOfKey = (key: string) => key.slice(key.indexOf(":") + 1);
-
-interface Merged {
-  next: string[];
-  added: string[];
-  /** The chip already there for a tag typed again. */
-  twin: string | null;
-  rejection: TagInputRejection | null;
-  /** Rejected text, put back in the input. */
-  rest: string[];
-}
-
-interface MergeOptions {
-  normalize: (text: string) => string;
-  validate: TagInputProps["validate"];
-  maxTags: number | undefined;
-  allowDuplicates: boolean;
-  limit: (max: number) => string;
-  invalid: (tag: string) => string;
-}
-
-/** Adds each candidate that passes, in order; the first rejection is the one reported. */
-function merge(tags: readonly string[], texts: readonly string[], o: MergeOptions): Merged {
-  const next = [...tags];
-  const added: string[] = [];
-  const rest: string[] = [];
-  let twin: string | null = null;
-  let rejection: TagInputRejection | null = null;
-  for (const text of texts) {
-    const tag = o.normalize(text);
-    if (!tag) continue;
-    if (o.maxTags !== undefined && next.length >= o.maxTags) {
-      rejection ??= { reason: "limit", tag, message: o.limit(o.maxTags) };
-      rest.push(tag);
-      continue;
-    }
-    const found = o.allowDuplicates ? undefined : next.find((t) => same(t, tag));
-    if (found !== undefined) {
-      twin = found;
-      continue;
-    }
-    const verdict = o.validate?.(tag, next);
-    if (verdict === false || typeof verdict === "string") {
-      rejection ??= { reason: "invalid", tag, message: verdict || o.invalid(tag) };
-      rest.push(tag);
-      continue;
-    }
-    next.push(tag);
-    added.push(tag);
-  }
-  return { next, added, twin, rejection, rest };
-}
-
-/** Plays the element's CSS animation again from the start, as Form does for a failed submit. */
-function replay(el: HTMLElement, attr: string) {
-  el.setAttribute(attr, "off");
-  void el.offsetWidth;
-  el.removeAttribute(attr);
-}
-
-/** Field state that Base UI puts on the input (invalid, disabled), read and watched. */
-function useFieldFlags(input: { current: HTMLInputElement | null }) {
-  const [flags, setFlags] = useState<{ invalid: boolean; disabled: boolean } | null>(null);
-  useLayoutEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    const read = () => {
-      const invalid = el.hasAttribute("data-invalid");
-      const disabled = el.disabled;
-      setFlags((prev) =>
-        prev && prev.invalid === invalid && prev.disabled === disabled
-          ? prev
-          : { invalid, disabled },
-      );
-    };
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(el, { attributes: true, attributeFilter: ["data-invalid", "disabled"] });
-    return () => watch.disconnect();
-  }, [input]);
-  return flags;
-}
-
-/**
- * The keys that came in with the last change, so only those enter with motion. A removed chip goes
- * at once, so the input and its caret close up in the same frame.
- */
-function useFresh(keys: string[]): ReadonlySet<string> {
-  const [prev, setPrev] = useState(keys);
-  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
-  if (prev !== keys && prev.join("\u0000") !== keys.join("\u0000")) {
-    const before = new Set(prev);
-    setPrev(keys);
-    setFresh(new Set(keys.filter((key) => !before.has(key))));
-  }
-  return fresh;
-}
 
 interface ChipProps {
   tag: string;
@@ -317,6 +214,25 @@ function Chip({
   );
 }
 
+interface HiddenTagsProps {
+  name: string | undefined;
+  keys: readonly string[];
+  tags: readonly string[];
+  disabled: boolean;
+}
+
+/** One hidden input for each tag, so a form submits them all under the same name. */
+function HiddenTags({ name, keys, tags, disabled }: HiddenTagsProps): ReactElement | null {
+  if (!name) return null;
+  return (
+    <>
+      {tags.map((tag, i) => (
+        <input key={keys[i]} type="hidden" name={name} value={tag} disabled={disabled} />
+      ))}
+    </>
+  );
+}
+
 /**
  * A field of tags: chips and a text input in one Input-like field. Enter or a delimiter commits the
  * text as a tag, a paste of "a, b" adds both, Backspace in an empty input selects the last chip and
@@ -350,57 +266,28 @@ export function TagInput({
   "aria-invalid": ariaInvalid,
   ...props
 }: TagInputProps): ReactElement {
-  const [own, setOwn] = useState<readonly string[]>(defaultValue ?? []);
-  const tags = controlled ?? own;
+  const [tags, setTags] = useTagList(controlled, defaultValue, onValueChange);
   const [draft, setDraft] = useState("");
   const [rejection, setRejection] = useState<TagInputRejection | null>(null);
-  const [said, setSaid] = useState({ n: 0, text: "" });
-  const [armed, setArmed] = useState(false);
+  const [said, say] = useAnnouncer();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inputRefs = useMergedRefs(inputRef, ref);
-  // Where focus goes once the tags have changed: a chip's index, or the input.
-  const pending = useRef<number | "input" | null>(null);
   const errorId = useId();
 
-  const flags = useFieldFlags(inputRef);
-  const disabled = disabledProp || flags?.disabled === true;
-  // Invalid by the props or a rejected tag; a Field's invalid comes on the input from Base UI.
-  const marked =
-    invalidProp || ariaInvalid === true || ariaInvalid === "true" || rejection !== null;
-  const invalid = marked || flags?.invalid === true;
-  // Armed once it has been valid, so a field invalid from the start does not shake on mount.
-  useEffect(() => {
-    if (flags && !invalid) setArmed(true);
-  }, [flags, invalid]);
+  const { disabled, marked, invalid, armed } = useFieldState(inputRef, {
+    disabled: disabledProp,
+    invalid: invalidProp,
+    ariaInvalid,
+    rejected: rejection !== null,
+  });
 
   const keys = keysOf(tags);
   const fresh = useFresh(keys);
 
-  const text = {
-    list: labels?.list ?? "Tags",
-    remove: labels?.remove ?? ((tag: string) => `Remove ${tag}`),
-    added: labels?.added ?? ((list: readonly string[]) => `${list.join(", ")} added`),
-    removed: labels?.removed ?? ((tag: string) => `${tag} removed`),
-    duplicate: labels?.duplicate ?? ((tag: string) => `${tag} is already added`),
-    limit: labels?.limit ?? ((max: number) => `Up to ${max} tags`),
-    invalid: labels?.invalid ?? ((tag: string) => `${tag} can't be added`),
-  };
+  const text = textOf(labels);
 
-  const say = (words: string) => setSaid((prev) => ({ n: prev.n + 1, text: words }));
-  const setTags = (next: string[], details: TagInputChangeDetails) => {
-    if (controlled === undefined) setOwn(next);
-    onValueChange?.(next, details);
-  };
-  const chips = () => [...(rootRef.current?.querySelectorAll<HTMLElement>(CHIPS) ?? [])];
-
-  useLayoutEffect(() => {
-    const target = pending.current;
-    if (target === null) return;
-    pending.current = null;
-    if (target === "input") inputRef.current?.focus();
-    else (chips()[target] ?? inputRef.current)?.focus();
-  });
+  const { chips, pending } = useChips(rootRef, inputRef);
 
   const shakeTwin = (tag: string) => {
     const el = chips()[tags.indexOf(tag)];
@@ -414,8 +301,7 @@ export function TagInput({
   };
 
   const split = splitter(delimiters);
-  // Rejected tags go back in the input, one delimiter apart.
-  const joiner = delimiters[0] === " " ? " " : `${delimiters[0] ?? ","} `;
+  const joiner = joinerOf(delimiters);
 
   /** Adds what passes; puts rejected text back in the input, and returns it. */
   const commit = (texts: readonly string[]): string => {
@@ -480,55 +366,6 @@ export function TagInput({
       if (!last) return;
       event.preventDefault();
       last.focus();
-    }
-  };
-
-  const onChipKeyDown = (index: number) => (event: KeyboardEvent<HTMLSpanElement>) => {
-    const list = chips();
-    const [back, forth] = rtl() ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"];
-    const focus = (i: number) => (list[i] ?? inputRef.current)?.focus();
-    switch (event.key) {
-      case back:
-        event.preventDefault();
-        focus(Math.max(0, index - 1));
-        return;
-      case forth:
-        event.preventDefault();
-        focus(index + 1);
-        return;
-      case "Home":
-        event.preventDefault();
-        focus(0);
-        return;
-      case "End":
-      case "Escape":
-        event.preventDefault();
-        inputRef.current?.focus();
-        return;
-      case "Backspace":
-      case "Delete": {
-        event.preventDefault();
-        // A held key removes one chip, not the row.
-        if (event.repeat) return;
-        const left = tags.length - 1;
-        const next =
-          event.key === "Backspace"
-            ? index > 0
-              ? index - 1
-              : left > 0
-                ? 0
-                : "input"
-            : index < left
-              ? index
-              : "input";
-        removeAt(index, next);
-        return;
-      }
-      default:
-        // Typing goes back to the input, which takes the character.
-        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-          inputRef.current?.focus();
-        }
     }
   };
 
@@ -604,7 +441,18 @@ export function TagInput({
               removable={!readOnly}
               disabled={disabled}
               removeLabel={text.remove(tag)}
-              onKeyDown={disabled ? undefined : onChipKeyDown(index)}
+              onKeyDown={
+                disabled
+                  ? undefined
+                  : (event) =>
+                      chipKeyDown(event, index, {
+                        chips: chips(),
+                        input: inputRef.current,
+                        rtl: rtl(),
+                        count: tags.length,
+                        removeAt,
+                      })
+              }
               onRemove={() => removeAt(index, "input")}
             />
           );
@@ -640,12 +488,7 @@ export function TagInput({
               aria-invalid={marked || undefined}
               aria-describedby={described || undefined}
             />
-            {name
-              ? tags.map((tag, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: twins share a tag; the order is the key
-                  <input key={i} type="hidden" name={name} value={tag} disabled={disabled} />
-                ))
-              : null}
+            <HiddenTags name={name} keys={keys} tags={tags} disabled={disabled} />
             <span role="status" data-slot="tag-input-status" className={tagInputSlots.status}>
               {said.text ? <span key={said.n}>{said.text}</span> : null}
             </span>

@@ -13,6 +13,7 @@ import {
   type PointerEvent,
   type ReactElement,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -39,6 +40,7 @@ import {
   rgbaToHsva,
   toColorResult,
 } from "./color";
+import { type ColorPickerLabels, colorPickerLabels } from "./color-picker-labels";
 import {
   type ColorPickerSize,
   type ColorPickerVariant,
@@ -46,45 +48,6 @@ import {
   colorPickerTriggerVariants,
 } from "./color-picker-variants";
 import "./color-picker.css";
-
-/** Every text the picker shows or announces, for translation. */
-export interface ColorPickerLabels {
-  /** The popover's dialog. */
-  picker: string;
-  /** The saturation and brightness area. */
-  area: string;
-  saturation: string;
-  brightness: string;
-  hue: string;
-  /** The alpha slider and field. */
-  alpha: string;
-  eyeDropper: string;
-  /** The format switch, before the format it shows. */
-  format: string;
-  hex: string;
-  red: string;
-  green: string;
-  blue: string;
-  lightness: string;
-  swatches: string;
-}
-
-export const colorPickerLabels: ColorPickerLabels = {
-  picker: "Color picker",
-  area: "Saturation and brightness",
-  saturation: "Saturation",
-  brightness: "Brightness",
-  hue: "Hue",
-  alpha: "Opacity",
-  eyeDropper: "Pick a color from the screen",
-  format: "Format",
-  hex: "Hex",
-  red: "Red",
-  green: "Green",
-  blue: "Blue",
-  lightness: "Lightness",
-  swatches: "Swatches",
-};
 
 /** A preset: a color, or a color with a name to announce instead of its value. */
 export type ColorSwatch = string | { color: string; label: string };
@@ -431,27 +394,23 @@ export interface ColorPickerProps
   labels?: Partial<ColorPickerLabels> | undefined;
 }
 
-/** The picker: an area, hue and opacity sliders, fields, and swatches. */
-export function ColorPicker({
+interface ColorOptions
+  extends Pick<ColorPickerProps, "value" | "onChange" | "onChangeComplete" | "format" | "alpha"> {
+  defaultValue: string;
+  root: RefObject<HTMLDivElement | null>;
+}
+
+/** The color: read from `value`, kept as hue, saturation, value, and alpha, and sent out as text. */
+function useColor({
   value,
-  defaultValue = DEFAULT_COLOR,
+  defaultValue,
   onChange,
   onChangeComplete,
   format = "hex",
   alpha = true,
-  inputs = true,
-  swatches = SWATCHES,
-  eyeDropper = true,
-  disabled = false,
-  labels: labelsProp,
-  className,
-  ref,
-  ...props
-}: ColorPickerProps): ReactElement {
-  const labels = { ...colorPickerLabels, ...labelsProp };
+  root,
+}: ColorOptions) {
   const scope = useContext(ScopeContext);
-  const root = useRef<HTMLDivElement | null>(null);
-  const merged = useMergedRefs(root, ref);
   const opaque = (color: HSVA): HSVA => (alpha ? color : { ...color, a: 1 });
   const [hsva, setHsva] = useState(() => opaque(parseColor(value ?? defaultValue) ?? BLACK));
   // The latest color for event handlers, ahead of the next render.
@@ -476,16 +435,6 @@ export function ColorPicker({
     if (resolved) setHsva(opaque(keepHue(resolved, latest.current)));
   }, [value]);
 
-  // The fields shown: the format at first, then the switch's; a new format prop shows its own.
-  const [mode, setMode] = useState(format);
-  const [shownFormat, setShownFormat] = useState(format);
-  if (format !== shownFormat) {
-    setShownFormat(format);
-    setMode(format);
-  }
-  const [canPick, setCanPick] = useState(false);
-  useEffect(() => setCanPick("EyeDropper" in window), []);
-
   const emit = (input: HSVA, complete = false) => {
     const next = opaque(input);
     const prev = latest.current;
@@ -501,12 +450,13 @@ export function ColorPicker({
   const patch = (part: Partial<HSVA>, complete = false) =>
     emit({ ...latest.current, ...part }, complete);
   const done = () => emit(latest.current, true);
+  return { hsva, latest, opaque, emit, patch, done };
+}
 
-  const rgba = hsvaToRgba(hsva);
-  const hsla = hsvaToHsla(hsva);
-  const rgb = `${rgba.r} ${rgba.g} ${rgba.b}`;
-  const hex8 = rgbaToHex(rgba, true);
-
+/** The screen's eye dropper, where the browser has one: `pick` reads a color from anywhere. */
+function useEyeDropper(latest: RefObject<HSVA>, emit: (color: HSVA, complete?: boolean) => void) {
+  const [canPick, setCanPick] = useState(false);
+  useEffect(() => setCanPick("EyeDropper" in window), []);
   const pick = async () => {
     const EyeDropper = (window as EyeDropperWindow).EyeDropper;
     if (!EyeDropper) return;
@@ -518,6 +468,78 @@ export function ColorPicker({
       // Cancelled with Escape.
     }
   };
+  return { canPick, pick };
+}
+
+/** The swatches that parse: each with its color, its name, and whether a dark check reads on it. */
+function presetsOf(swatches: readonly ColorSwatch[], opaque: (color: HSVA) => HSVA) {
+  return swatches.flatMap((swatch, i) => {
+    const color = typeof swatch === "string" ? swatch : swatch.color;
+    const parsed = parseColor(color);
+    if (!parsed) return [];
+    const own = hsvaToRgba(opaque(parsed));
+    return [
+      {
+        key: `${i}:${color}`,
+        color: rgbaToHex(own),
+        hex8: rgbaToHex(own, true),
+        label: typeof swatch === "string" ? color : swatch.label,
+        parsed,
+        // A dark check on light colors (perceived brightness).
+        light: (own.r * 299 + own.g * 587 + own.b * 114) / 255000 > 0.6,
+      },
+    ];
+  });
+}
+
+/** The fields shown: the format at first, then the switch's; a new format prop shows its own. */
+function useMode(format: ColorFormat) {
+  const [mode, setMode] = useState(format);
+  const [shownFormat, setShownFormat] = useState(format);
+  if (format !== shownFormat) {
+    setShownFormat(format);
+    setMode(format);
+  }
+  return [mode, setMode] as const;
+}
+
+/** The picker: an area, hue and opacity sliders, fields, and swatches. */
+export function ColorPicker({
+  value,
+  defaultValue = DEFAULT_COLOR,
+  onChange,
+  onChangeComplete,
+  format = "hex",
+  alpha = true,
+  inputs = true,
+  swatches = SWATCHES,
+  eyeDropper = true,
+  disabled = false,
+  labels: labelsProp,
+  className,
+  ref,
+  ...props
+}: ColorPickerProps): ReactElement {
+  const labels = { ...colorPickerLabels, ...labelsProp };
+  const root = useRef<HTMLDivElement | null>(null);
+  const merged = useMergedRefs(root, ref);
+  const { hsva, latest, opaque, emit, patch, done } = useColor({
+    value,
+    defaultValue,
+    onChange,
+    onChangeComplete,
+    format,
+    alpha,
+    root,
+  });
+
+  const [mode, setMode] = useMode(format);
+  const { canPick, pick } = useEyeDropper(latest, emit);
+
+  const rgba = hsvaToRgba(hsva);
+  const hsla = hsvaToHsla(hsva);
+  const rgb = `${rgba.r} ${rgba.g} ${rgba.b}`;
+  const hex8 = rgbaToHex(rgba, true);
 
   // Numeric fields: a channel of rgb or hsl, or the alpha percentage.
   const numeric = (
@@ -579,23 +601,7 @@ export function ColorPicker({
     );
   }
 
-  const presets = (swatches || []).flatMap((swatch, i) => {
-    const color = typeof swatch === "string" ? swatch : swatch.color;
-    const parsed = parseColor(color);
-    if (!parsed) return [];
-    const own = hsvaToRgba(opaque(parsed));
-    return [
-      {
-        key: `${i}:${color}`,
-        color: rgbaToHex(own),
-        hex8: rgbaToHex(own, true),
-        label: typeof swatch === "string" ? color : swatch.label,
-        parsed,
-        // A dark check on light colors (perceived brightness).
-        light: (own.r * 299 + own.g * 587 + own.b * 114) / 255000 > 0.6,
-      },
-    ];
-  });
+  const presets = presetsOf(swatches || [], opaque);
   const active = presets.find((preset) => preset.hex8 === hex8)?.key;
 
   return (

@@ -54,6 +54,11 @@ function onArrowKey(tree: HTMLElement, event: KeyboardEvent<HTMLElement>): void 
 
 export interface LumenRailNavRootProps extends Omit<ComponentProps<"nav">, "className"> {
   className?: string | undefined;
+  /**
+   * Motes that rise from the light while it rests on the current link. `false` keeps it still.
+   * @default true
+   */
+  motes?: boolean | undefined;
 }
 
 /**
@@ -63,6 +68,7 @@ export interface LumenRailNavRootProps extends Omit<ComponentProps<"nav">, "clas
 export function LumenRailNavRoot({
   className,
   children,
+  motes = true,
   onKeyDown,
   ...props
 }: LumenRailNavRootProps): ReactElement {
@@ -71,11 +77,18 @@ export function LumenRailNavRoot({
   const svg = useRef<SVGSVGElement>(null);
   const sparks = useRef<HTMLCanvasElement>(null);
   const flare = useRef<HTMLSpanElement>(null);
+  const slab = useRef<HTMLSpanElement>(null);
   const merged = useMergedRefs(tree, glide.ref);
 
   useBeforePaint(() => {
-    if (!tree.current || !svg.current || !sparks.current || !flare.current) return;
-    const rail = createLumenRail(tree.current, svg.current, sparks.current, flare.current);
+    if (!tree.current || !svg.current || !sparks.current || !flare.current || !slab.current) return;
+    const rail = createLumenRail(
+      tree.current,
+      svg.current,
+      sparks.current,
+      flare.current,
+      slab.current,
+    );
     return () => rail.destroy();
   }, []);
 
@@ -89,13 +102,19 @@ export function LumenRailNavRoot({
       {...props}
       className={cn(lumenRailNavSlots.root, className)}
     >
-      <div data-slot="lumen-rail-nav-tree" ref={merged} className={lumenRailNavSlots.tree}>
+      <div
+        data-slot="lumen-rail-nav-tree"
+        data-motes={motes ? "" : undefined}
+        ref={merged}
+        className={lumenRailNavSlots.tree}
+      >
         <GlideHighlight glide={glide} />
         <div
           data-slot="lumen-rail-nav-layer"
           aria-hidden="true"
           className={lumenRailNavSlots.layer}
         >
+          <span ref={slab} data-slot="lumen-rail-nav-slab" className={lumenRailNavSlots.slab} />
           <svg
             ref={svg}
             data-slot="lumen-rail-nav-rail"

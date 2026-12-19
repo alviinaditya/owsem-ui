@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { describe, expect, onTestFinished, test } from "vitest";
 import { commands } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -7,7 +7,15 @@ import { composite, contrast } from "../../../test/contrast.ts";
 import { measureIdle, settle } from "../../../test/raf-counter.ts";
 import { LumenRailNav } from "./index";
 
-function Nav({ current = "explore" }: { current?: string }) {
+function Nav({
+  current = "explore",
+  motes,
+  style,
+}: {
+  current?: string;
+  motes?: boolean;
+  style?: CSSProperties;
+}) {
   const link = (id: string, label: string, extra: { disabled?: boolean } = {}) => (
     <LumenRailNav.Node>
       <LumenRailNav.Link href={`#${id}`} current={current === id} {...extra}>
@@ -16,7 +24,7 @@ function Nav({ current = "explore" }: { current?: string }) {
     </LumenRailNav.Node>
   );
   return (
-    <LumenRailNav.Root aria-label="App" style={{ inlineSize: 280 }}>
+    <LumenRailNav.Root aria-label="App" motes={motes} style={{ inlineSize: 280, ...style }}>
       <LumenRailNav.Group>
         <LumenRailNav.GroupLabel>Overview</LumenRailNav.GroupLabel>
         <LumenRailNav.List>
@@ -299,7 +307,7 @@ describe("Lumen Rail Nav", () => {
     if (layer) layer.style.display = "none";
     for (const theme of ["light", "dark"]) {
       document.documentElement.dataset.theme = theme;
-      await settle();
+      await settle({ ignore: MOTION });
       const current = link("Explore");
       const page = getComputedStyle(document.body).backgroundColor;
       expect(
@@ -309,11 +317,309 @@ describe("Lumen Rail Nav", () => {
     }
   });
 
-  test("runs no rAF and no animations when idle", async () => {
-    const { screen } = await mount(<Nav />);
+  test("runs no rAF at rest, and only the motes and the halo animate", async () => {
+    const { screen, tree } = await mount(<Nav />);
     screen.rerender(<Nav current="tokens" />);
+    await expect.poll(() => tree.hasAttribute("data-idle"), { timeout: 5000 }).toBe(true);
+    await settle({ maxMs: 4000, ignore: MOTION });
+    const idle = await measureIdle();
+    expect(idle.rafCalls).toBe(0);
+    expect(idle.runningAnimations.sort()).toEqual(MOTION);
+  });
+});
+
+/** The only animations at rest: three motes rising, and the halo breathing. */
+const MOTION = ["ow-lumen-rail-nav-breathe", "ow-lumen-rail-nav-rise"];
+
+const animating = (tree: HTMLElement) =>
+  tree
+    .getAnimations({ subtree: true })
+    .filter((a) => a instanceof CSSAnimation && a.playState === "running")
+    .map((a) => (a as CSSAnimation).animationName);
+
+describe("Lumen Rail Nav: the slab and the flare", () => {
+  const parts = (tree: HTMLElement) => ({
+    slab: tree.querySelector(".ow-lumen-rail-nav__slab") as HTMLElement,
+    active: tree.querySelector(".ow-lumen-rail-nav__rail-active") as HTMLElement,
+    flare: tree.querySelector(".ow-lumen-rail-nav__flare") as HTMLElement,
+  });
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const center = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return r.top + r.height / 2;
+  };
+
+  test("sits on the current row at rest, with the row's box, in a wash of the accent", async () => {
+    const { tree, link } = await mount(<Nav />);
+    const { slab } = parts(tree);
+    await expect.poll(() => lightY(tree)).toBeCloseTo(middle(tree, link("Explore")), 0);
+    const row = link("Explore").getBoundingClientRect();
+    const box = slab.getBoundingClientRect();
+    expect(box.top).toBeCloseTo(row.top, 1);
+    expect(box.height).toBeCloseTo(row.height, 1);
+    expect(box.left).toBeCloseTo(row.left, 1);
+    expect(box.width).toBeCloseTo(row.width, 1);
+    expect(getComputedStyle(slab).opacity).toBe("1");
+    expect(getComputedStyle(slab).borderTopLeftRadius).toBe(
+      getComputedStyle(link("Explore")).borderTopLeftRadius,
+    );
+    // The wash is strongest at the start of the row and gone at the end.
+    const alphas = [...getComputedStyle(slab).backgroundImage.matchAll(/\/ ([\d.]+)\)/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(alphas[0]).toBeGreaterThan(alphas[1] ?? 1);
+    expect(alphas[0]).toBeGreaterThan(0.1);
+  });
+
+  test("is there at --ow-glow 0, plainer, and stronger with the glow", async () => {
+    const alpha = async (glow: string) => {
+      const { tree, nav } = await mount(<Nav style={{ "--ow-glow": glow } as CSSProperties} />);
+      await expect.poll(() => tree.hasAttribute("data-rail")).toBe(true);
+      const slab = parts(tree).slab;
+      expect(nav).toBeTruthy();
+      expect(getComputedStyle(slab).opacity).toBe("1");
+      return Number(/\/ ([\d.]+)\)/.exec(getComputedStyle(slab).backgroundImage)?.[1]);
+    };
+    const off = await alpha("0");
+    const full = await alpha("1");
+    expect(off).toBeGreaterThan(0.05);
+    expect(full).toBeGreaterThan(off);
+  });
+
+  test("shows on the current row before the script has run, in the same place", async () => {
+    const { tree, link } = await mount(<Nav />);
+    await expect.poll(() => tree.hasAttribute("data-rail")).toBe(true);
+    const { slab } = parts(tree);
+    const after = slab.getBoundingClientRect();
+    tree.removeAttribute("data-rail");
+    const wash = getComputedStyle(link("Explore"), "::before");
+    expect(wash.content).not.toBe("none");
+    expect(wash.backgroundImage).toBe(getComputedStyle(slab).backgroundImage);
+    const row = link("Explore").getBoundingClientRect();
+    expect(row.top).toBeCloseTo(after.top, 1);
+    expect(row.height).toBeCloseTo(after.height, 1);
+    expect(Number.parseFloat(wash.width)).toBeCloseTo(after.width, 1);
+    // Only the current row has it.
+    expect(getComputedStyle(link("Tokens"), "::before").content).toBe("none");
+  });
+
+  test("shows on every frame, and moves with the light, as the current link changes five times quickly and wraps", async () => {
+    const { screen, tree, link } = await mount(<Nav current="dashboard" />);
+    const { slab, active } = parts(tree);
+    await expect.poll(() => lightY(tree)).toBeCloseTo(middle(tree, link("Dashboard")), 0);
+    const steps = ["tokens", "settings", "explore", "settings", "dashboard"];
+    const bad: string[] = [];
+    let frames = 0;
+    const look = () => {
+      frames++;
+      const state = `${frames}: slab ${getComputedStyle(slab).opacity} on ${slab.hasAttribute("data-on")}, light ${getComputedStyle(active).opacity}`;
+      if (getComputedStyle(slab).opacity !== "1" || getComputedStyle(active).opacity !== "1") {
+        bad.push(state);
+      }
+      const treeTop = tree.getBoundingClientRect().top;
+      const gap = Math.abs(center(slab) - (treeTop + lightY(tree)));
+      if (gap > 1.5) bad.push(`${state}: slab ${gap.toFixed(1)}px from the light`);
+    };
+    for (const [i, step] of steps.entries()) {
+      screen.rerender(<Nav current={step} />);
+      // A change every few frames, before the last one has landed.
+      for (let n = 0; n < 4 + i; n++) {
+        await frame();
+        look();
+      }
+    }
+    const last = middle(tree, link("Dashboard"));
+    for (let n = 0; n < 900 && Math.abs(lightY(tree) - last) > 0.3; n++) {
+      await frame();
+      look();
+    }
+    expect(bad).toEqual([]);
+    expect(frames).toBeGreaterThan(30);
+  });
+
+  test("a new flare replaces the running one: a stale finish never hides it, and stepping flares only where the light lands", async () => {
+    const { screen, tree, link } = await mount(<Nav current="dashboard" />);
+    const { flare } = parts(tree);
+    await expect.poll(() => lightY(tree)).toBeCloseTo(middle(tree, link("Dashboard")), 0);
+    screen.rerender(<Nav current="tokens" />);
+    await expect.poll(() => flare.hasAttribute("data-on"), { timeout: 4000 }).toBe(true);
+    const firstFlare = flare.getAnimations()[0];
+    // The light has landed and its flare plays; step on at once.
+    screen.rerender(<Nav current="settings" />);
+    // The first flare is not left playing on the row the light left: it ends within a moment.
+    await expect.poll(() => firstFlare?.playState).toBe("finished");
+    const row = () => link("Settings").getBoundingClientRect();
+    await expect.poll(() => flare.hasAttribute("data-on"), { timeout: 4000 }).toBe(true);
+    // From here its own animation runs to the end: on whenever it plays, and on the row it landed on.
+    const own = flare.getAnimations().at(-1);
+    expect(own).not.toBe(firstFlare);
+    const hidden: number[] = [];
+    while (own && own.playState === "running") {
+      if (!flare.hasAttribute("data-on")) hidden.push(own.currentTime as number);
+      await frame();
+    }
+    expect(hidden).toEqual([]);
+    expect(flare.hasAttribute("data-on")).toBe(false);
+    expect(row().height).toBeGreaterThan(0);
+  });
+
+  test("follows its row when the rows resize or move with no new current link", async () => {
+    const { screen, tree, link } = await mount(<Nav current="tokens" />);
+    const { slab } = parts(tree);
+    await expect.poll(() => lightY(tree)).toBeCloseTo(middle(tree, link("Tokens")), 0);
+    const same = () => {
+      const box = slab.getBoundingClientRect();
+      return [box.top, box.height, box.left, box.width].map((n) => Math.round(n));
+    };
+    const rowBox = () => {
+      const row = link("Tokens").getBoundingClientRect();
+      return [row.top, row.height, row.left, row.width].map((n) => Math.round(n));
+    };
+    // The nav narrows until the labels wrap, and the type grows: every row moves or resizes.
+    await screen.rerender(<Nav current="tokens" style={{ inlineSize: 90, fontSize: 20 }} />);
+    await expect.poll(same).toEqual(rowBox());
+    const wide = rowBox();
+    expect(wide[1]).toBeGreaterThan(0);
+    await screen.rerender(<Nav current="tokens" />);
+    await expect.poll(same).toEqual(rowBox());
+  });
+
+  test("under reduced motion the light and the slab fade out and in together, never both gone for long (FR-20)", async () => {
+    onTestFinished(() => commands.setReducedMotion("no-preference"));
+    await commands.setReducedMotion("reduce");
+    const { screen, tree, link } = await mount(<Nav />);
+    const { slab, active } = parts(tree);
+    await expect.poll(() => lightY(tree)).toBeCloseTo(middle(tree, link("Explore")), 0);
+    screen.rerender(<Nav current="settings" />);
+    await expect.poll(() => slab.hasAttribute("data-on"), { interval: 5 }).toBe(false);
+    expect(active.hasAttribute("data-on")).toBe(false);
+    // The slab is still at the old row while it fades out.
+    expect(center(slab)).toBeCloseTo(center(link("Explore")), 0);
+    await expect.poll(() => slab.hasAttribute("data-on")).toBe(true);
+    expect(active.hasAttribute("data-on")).toBe(true);
+    expect(center(slab)).toBeCloseTo(center(link("Settings")), 0);
+    await expect.poll(() => getComputedStyle(slab).opacity).toBe("1");
+  });
+
+  test("has a wash of the accent on a row of any height, and the text stays readable (AA)", async () => {
+    const { screen, tree } = await mount(
+      <div style={{ inlineSize: 140 }}>
+        <Nav />
+      </div>,
+    );
+    const { slab } = parts(tree);
+    await expect.poll(() => tree.hasAttribute("data-rail")).toBe(true);
+    for (const theme of ["light", "dark"]) {
+      document.documentElement.dataset.theme = theme;
+      onTestFinished(() => {
+        delete document.documentElement.dataset.theme;
+      });
+      // The text color settles on its transition to the theme's.
+      const ratio = () => {
+        const current = tree.querySelector(".ow-lumen-rail-nav__link[data-current]") as HTMLElement;
+        const page = getComputedStyle(document.body).backgroundColor;
+        // The strongest of the wash, over the page, under the text.
+        const start =
+          /to right, ([a-z]+\([^()]*\))/.exec(getComputedStyle(slab).backgroundImage)?.[1] ?? "";
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = start;
+        document.body.append(probe);
+        const wash = composite(page, getComputedStyle(probe).backgroundColor);
+        probe.remove();
+        return contrast(composite(`rgb(${wash.join(" ")})`, getComputedStyle(current).color), wash);
+      };
+      await expect.poll(ratio, { message: theme }).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(screen).toBeTruthy();
+  });
+});
+
+describe("Lumen Rail Nav: the motes", () => {
+  test("rise from the dot while the light rests: three motes and a breathing halo", async () => {
+    const { tree } = await mount(<Nav />);
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(true);
+    const names = animating(tree);
+    expect(names.filter((name) => name === "ow-lumen-rail-nav-rise")).toHaveLength(3);
+    expect(names.filter((name) => name === "ow-lumen-rail-nav-breathe")).toHaveLength(1);
+    // Only transform and opacity, so nothing runs in script.
+    const motes = [...tree.querySelectorAll<SVGElement>(".ow-lumen-rail-nav__rail-mote")];
+    expect(motes).toHaveLength(3);
+    for (const mote of motes) {
+      expect(getComputedStyle(mote).willChange).toContain("transform");
+      expect(mote.getAttribute("r")).toBe("1");
+    }
+  });
+
+  test("stop while the light travels, and start again when it rests", async () => {
+    const { screen, tree, link } = await mount(<Nav />);
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(true);
+    screen.rerender(<Nav current="settings" />);
+    await expect.poll(() => tree.hasAttribute("data-idle"), { interval: 5 }).toBe(false);
+    expect(animating(tree)).toEqual([]);
+    await expect.poll(() => tree.hasAttribute("data-idle"), { timeout: 5000 }).toBe(true);
+    expect(lightY(tree)).toBeCloseTo(middle(tree, link("Settings")), 0);
+  });
+
+  test("motes={false} keeps the dot still", async () => {
+    const { tree } = await mount(<Nav motes={false} />);
+    await expect.poll(() => tree.hasAttribute("data-rail")).toBe(true);
     await settle({ maxMs: 4000 });
-    expect(await measureIdle()).toEqual({ rafCalls: 0, runningAnimations: [] });
+    expect(tree.hasAttribute("data-idle")).toBe(false);
+    expect(await measureIdle(800)).toEqual({ rafCalls: 0, runningAnimations: [] });
+  });
+
+  test("do not run at --ow-glow 0 or --ow-motion-scale 0", async () => {
+    for (const style of [{ "--ow-glow": "0" }, { "--ow-motion-scale": "0" }]) {
+      const { tree } = await mount(<Nav style={style as CSSProperties} />);
+      await expect.poll(() => tree.hasAttribute("data-rail")).toBe(true);
+      await settle({ maxMs: 4000 });
+      expect(tree.hasAttribute("data-idle"), JSON.stringify(style)).toBe(false);
+      expect(await measureIdle(500)).toEqual({ rafCalls: 0, runningAnimations: [] });
+    }
+  });
+
+  test("follow the options changing while mounted", async () => {
+    const { screen, tree } = await mount(<Nav />);
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(true);
+    screen.rerender(<Nav motes={false} />);
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(false);
+    screen.rerender(<Nav style={{ "--ow-glow": "0" } as CSSProperties} />);
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(false);
+    screen.rerender(<Nav />);
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(true);
+  });
+
+  test("do not run under reduced motion (FR-20) or in forced colors (DP-8)", async () => {
+    onTestFinished(async () => {
+      await commands.setReducedMotion("no-preference");
+      await commands.setForcedColors("none");
+    });
+    const { tree } = await mount(<Nav />);
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(true);
+    await commands.setReducedMotion("reduce");
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(false);
+    expect(animating(tree)).toEqual([]);
+    await commands.setReducedMotion("no-preference");
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(true);
+    await commands.setForcedColors("active");
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(false);
+    expect(animating(tree)).toEqual([]);
+  });
+
+  test("do not run while the nav is off screen", async () => {
+    const { tree } = await mount(
+      <div style={{ blockSize: 4000 }}>
+        <div style={{ marginBlockStart: 3000 }}>
+          <Nav />
+        </div>
+      </div>,
+    );
+    await expect.poll(() => tree.hasAttribute("data-rail")).toBe(true);
+    await settle({ maxMs: 4000 });
+    expect(tree.hasAttribute("data-idle")).toBe(false);
+    expect(animating(tree)).toEqual([]);
+    tree.scrollIntoView();
+    await expect.poll(() => tree.hasAttribute("data-idle")).toBe(true);
   });
 });
 
@@ -340,6 +646,7 @@ test("every part has its data-slot", async () => {
     "lumen-rail-nav-tree",
     "glide",
     "lumen-rail-nav-layer",
+    "lumen-rail-nav-slab",
     "lumen-rail-nav-rail",
     "lumen-rail-nav-sparks",
     "lumen-rail-nav-flare",

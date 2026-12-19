@@ -11,6 +11,9 @@ const root = [
   // Dots are cut out of the rail with the page color behind them.
   "[--_surface:var(--ow-bg)] [--_focus:var(--ow-focus)] [--_radius:var(--ow-radius)]",
   "[--_r0:9px] [--_r1:22px] [--_row-mid:16px]",
+  // The slab's wash: a base that stays at --ow-glow 0, and more of it with the glow.
+  "[--_slab-a:color-mix(in_oklab,var(--_accent)_calc(12%_+_8%_*_var(--ow-glow)),transparent)]",
+  "[--_slab-b:color-mix(in_oklab,var(--_accent)_calc(4%_+_4%_*_var(--ow-glow)),transparent)]",
   "text-[13.5px] leading-[1.4]",
   // Every part of the rail takes its system color from these.
   "forced-colors:[--_muted:CanvasText] forced-colors:[--_rail:GrayText]",
@@ -29,6 +32,14 @@ const tree = [
 
 // The rail, the sparks, and the flare, under the rows. Mirrored for right-to-left text.
 const layer = ["absolute inset-0 z-0 pointer-events-none [&:dir(rtl)]:[scale:-1_1]"];
+
+// The wash behind the current row, placed and moved by the script, in the layer's own x. Its own
+// layer, so it follows the light without a pixel jump.
+const slab = [
+  "absolute inset-[0_auto_auto_0] rounded-(--_radius) opacity-0 will-change-transform",
+  "bg-[linear-gradient(to_right,var(--_slab-a),var(--_slab-b)_45%,transparent_85%)]",
+  "transition-[opacity] duration-180 ease-(--ow-ease-out) data-on:opacity-100 forced-colors:hidden",
+];
 
 const rail = ["absolute inset-0 w-full h-full overflow-visible"];
 
@@ -49,7 +60,21 @@ const railActive = [
 ];
 
 // Soft light without a filter: two circles of the accent, fainter outward.
-const railHalo = ["fill-(--_accent) opacity-[calc(0.1*var(--ow-glow))] forced-colors:hidden"];
+// It breathes a little while the light rests.
+const railHalo = [
+  "fill-(--_accent) opacity-[calc(0.1*var(--ow-glow))] forced-colors:hidden",
+  "will-change-transform",
+  "ow-lumen-rail-nav-idle:animate-[ow-lumen-rail-nav-breathe_3.6s_var(--ow-ease-in-out)_infinite]",
+  "ow-lumen-rail-nav-idle:motion-reduce:animate-none",
+];
+
+// Motes: 2px specks, half text color, that rise from the dot while the light rests, each on its own
+// drift, delay and length (set by the script).
+const railMote = [
+  "fill-[color-mix(in_oklab,var(--_accent),var(--_fg))] opacity-0 will-change-[transform,opacity] forced-colors:hidden",
+  "ow-lumen-rail-nav-idle:animate-[ow-lumen-rail-nav-rise_var(--_for)_var(--ow-ease-out)_var(--_late)_infinite]",
+  "ow-lumen-rail-nav-idle:motion-reduce:animate-none",
+];
 
 const railBloom = ["fill-(--_accent) opacity-[calc(0.2*var(--ow-glow))] forced-colors:hidden"];
 
@@ -145,6 +170,13 @@ const link = [
   "ow-lumen-rail-nav-resting:after:bg-(color:--_node)",
   "ow-lumen-rail-nav-resting:after:shadow-[0_0_0_1.5px_var(--_surface)]",
   "ow-lumen-rail-nav-resting:data-current:after:bg-(color:--_accent)",
+  // Until the script draws the slab, the current row carries the same wash itself.
+  "ow-lumen-rail-nav-resting:data-current:before:content-[''] ow-lumen-rail-nav-resting:data-current:before:absolute",
+  "ow-lumen-rail-nav-resting:data-current:before:inset-0 ow-lumen-rail-nav-resting:data-current:before:-z-1",
+  "ow-lumen-rail-nav-resting:data-current:before:rounded-[inherit] ow-lumen-rail-nav-resting:data-current:before:pointer-events-none",
+  "ow-lumen-rail-nav-resting:data-current:before:bg-[linear-gradient(to_right,var(--_slab-a),var(--_slab-b)_45%,transparent_85%)]",
+  "ow-lumen-rail-nav-resting:data-current:rtl:before:bg-[linear-gradient(to_left,var(--_slab-a),var(--_slab-b)_45%,transparent_85%)]",
+  "forced-colors:ow-lumen-rail-nav-resting:data-current:before:content-none",
   "forced-colors:ow-lumen-rail-nav-resting:after:forced-color-adjust-none",
   // The system colors; the current link is underlined.
   "forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-transparent",
@@ -161,6 +193,7 @@ export const lumenRailNavSlots: Record<
   | "root"
   | "tree"
   | "layer"
+  | "slab"
   | "group"
   | "groupLabel"
   | "list"
@@ -177,6 +210,7 @@ export const lumenRailNavSlots: Record<
   | "railActive"
   | "railHalo"
   | "railBloom"
+  | "railMote"
   | "railCore"
   | "sparks"
   | "flare",
@@ -185,6 +219,7 @@ export const lumenRailNavSlots: Record<
   root: root.join(" "),
   tree: tree.join(" "),
   layer: layer.join(" "),
+  slab: slab.join(" "),
   group: group.join(" "),
   groupLabel: groupLabel.join(" "),
   list: list.join(" "),
@@ -201,6 +236,7 @@ export const lumenRailNavSlots: Record<
   railActive: railActive.join(" "),
   railHalo: railHalo.join(" "),
   railBloom: railBloom.join(" "),
+  railMote: railMote.join(" "),
   railCore: railCore.join(" "),
   sparks: sparks.join(" "),
   flare: flare.join(" "),

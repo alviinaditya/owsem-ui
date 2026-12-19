@@ -43,13 +43,18 @@ const running = () =>
       animation instanceof CSSAnimation ? animation.animationName : animation.constructor.name,
     );
 
-/** Waits for `quietMs` without rAF calls or running animations; throws after `maxMs`. */
+/**
+ * Waits for `quietMs` without rAF calls or running animations; throws after `maxMs`. `ignore` names
+ * CSS animations that run by design at rest.
+ */
 export async function settle({
   quietMs = 100,
   maxMs = 2000,
+  ignore = [],
 }: {
   quietMs?: number;
   maxMs?: number;
+  ignore?: string[];
 } = {}): Promise<void> {
   const deadline = performance.now() + maxMs;
   await nextFrame();
@@ -57,9 +62,11 @@ export async function settle({
   while (performance.now() < deadline) {
     rafCounter.reset();
     await sleep(quietMs);
-    if (rafCounter.count === 0 && running().length === 0) return;
+    if (rafCounter.count === 0 && running().filter((name) => !ignore.includes(name)).length === 0) {
+      return;
+    }
   }
-  const stillRunning = running();
+  const stillRunning = running().filter((name) => !ignore.includes(name));
   throw new Error(
     `rAF or animations did not stop within ${maxMs} ms${stillRunning.length ? `: ${stillRunning.join(", ")}` : ""}`,
   );

@@ -1951,8 +1951,9 @@ import { TreeRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/tree-rai
 
 A sidebar navigation in two levels (groups with a label, and the links in them): a hairline rail
 through every stop, and a point of light on the current link that travels the rail to a new current
-link, with a lit tail, glints, a few sparks, and a soft flare as it lands. Registry item:
-`lumen-rail-nav`.
+link, with a lit tail, glints, a few sparks, and a soft flare as it lands. A soft wash (the slab)
+sits behind the current row and moves with the light; while the light rests, a few motes rise from
+its dot. Registry item: `lumen-rail-nav`.
 
 ```tsx
 import { LumenRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/lumen-rail-nav"
@@ -1973,9 +1974,11 @@ import { LumenRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/lumen-r
   icon and sizes it to the font plus 2px.
 - `Link`: `current` (`true`, `"page"`, or `"step"`; the light rests here), `disabled`, and `render`
   for a router link (`render={<Link href="/x" />}`). The light follows however `current` changes.
-- `Root`: arrow keys, Home, and End move between links; do not add your own.
-- The light is `--ow-accent` times `--ow-glow` (0 to 1): at `--ow-glow: 0` only the point and its
-  travel remain. Also reads `--ow-line` (the rail), `--ow-fg`, `--ow-muted`, `--ow-bg` (behind the
+- `Root`: arrow keys, Home, and End move between links; do not add your own. `motes={false}` keeps
+  the dot still (the motes start by themselves, so offer a way to stop them; they also stop under
+  reduced motion and when the nav is off screen).
+- The light is `--ow-accent` times `--ow-glow` (0 to 1): at `--ow-glow: 0` only the point, its
+  travel, and a plain slab remain. Also reads `--ow-line` (the rail), `--ow-fg`, `--ow-muted`, `--ow-bg` (behind the
   stops; match the nav's background), `--ow-hover`, and `--ow-radius`.
 
 ### Spotlight Card

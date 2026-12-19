@@ -44,7 +44,9 @@ Lumen Rail Nav is sidebar navigation in two levels: groups with a label, and the
 hairline rail runs through every stop, bending between the group labels and their links, and a point of
 light marks the current link. When another link becomes current, the light rides the rail to it like a
 small comet: a tail stretches behind it with its speed, the stops it passes glint, a few fine sparks drift
-off, and a soft flare crosses the new row as it lands. Then everything is still.
+off, and a soft flare crosses the new row as it lands. A soft wash, the slab, sits behind the current row
+and travels with the light, so the row you are on always shows. While the light rests, two or three motes
+rise slowly from its dot; `motes={false}` keeps it still.
 
 `current` marks the link of the page shown: `true` or `"page"` sets `aria-current="page"`, and `"step"`
 sets `aria-current="step"`. The light follows however `current` changes: a click, a router, state, or a
@@ -61,7 +63,7 @@ sibling for three levels, without light.
 <InspectButton />
 
 Seven parts, two levels. A script draws the rail into an SVG inside Root, with a small canvas for the
-sparks; the rows are plain HTML.
+sparks and a slab behind the current row; the rows are plain HTML.
 
 | Part | Element | Notes |
 | --- | --- | --- |
@@ -74,12 +76,27 @@ sparks; the rows are plain HTML.
 | <Part name="Icon" /> | `span.ow-lumen-rail-nav__icon` | Decorative (`aria-hidden`); the row's font size plus 2px, any icon inside it filled to fit |
 
 The rail layer is a `div.ow-lumen-rail-nav__layer` inside `div.ow-lumen-rail-nav__tree`, holding the
-`svg.ow-lumen-rail-nav__rail`, a `canvas.ow-lumen-rail-nav__sparks`, and the `span.ow-lumen-rail-nav__flare`.
+`span.ow-lumen-rail-nav__slab`, the `svg.ow-lumen-rail-nav__rail`, a `canvas.ow-lumen-rail-nav__sparks`, and the
+`span.ow-lumen-rail-nav__flare`.
 
 ## API reference [#api]
 
 Root is a `nav`, Group and GroupLabel a `div`, List a `ul`, Node an `li`, and Icon a `span`. Other props
 pass through to the element as they are, and so do refs.
+
+### LumenRailNav.Root
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `motes` | `boolean` | `true` | Motes rise from the light while it rests on the current link; `false` keeps it still |
+
+#### Data attributes
+
+| Data attribute | On | Present when |
+| --- | --- | --- |
+| `data-idle` | The tree | The motes rise: the light rests, the nav is on screen, `--ow-glow` and `--ow-motion-scale` are above 0, and neither reduced motion nor forced colors is on |
 
 ### LumenRailNav.Link
 
@@ -109,8 +126,9 @@ Disabled links get `aria-disabled` and do not navigate; arrow keys and the hover
 | `ow-lumen-rail-nav__list`, `ow-lumen-rail-nav__node` | List and Node |
 | `ow-lumen-rail-nav__link` | Link |
 | `ow-lumen-rail-nav__icon` | Icon |
-| `ow-lumen-rail-nav__tree`, `ow-lumen-rail-nav__layer` | The wrapper, and the layer of the rail, sparks, and flare |
-| `ow-lumen-rail-nav__rail`, `ow-lumen-rail-nav__sparks`, `ow-lumen-rail-nav__flare` | The rail it draws, the sparks' canvas, and the flare |
+| `ow-lumen-rail-nav__tree`, `ow-lumen-rail-nav__layer` | The wrapper, and the layer of the slab, rail, sparks, and flare |
+| `ow-lumen-rail-nav__slab`, `ow-lumen-rail-nav__rail`, `ow-lumen-rail-nav__sparks`, `ow-lumen-rail-nav__flare` | The wash behind the current row, the rail it draws, the sparks' canvas, and the flare |
+| `ow-lumen-rail-nav__rail-mote` | The motes at the light |
 
 ## Accessibility [#accessibility]
 
@@ -121,11 +139,14 @@ Tab moves through the links as usual. Arrow keys move along them:
 | Arrow Down, Arrow Up | Next or previous link, skipping disabled ones and crossing groups |
 | Home, End | First or last link |
 
-- The rail, the light, the sparks, and the flare are decorative and `aria-hidden`; screen readers get
+- The rail, the light, the motes, the slab, the sparks, and the flare are decorative and `aria-hidden`; screen readers get
   the structure from the groups (named by their labels), the lists, and `aria-current`.
 - Keyboard focus shows a ring inside the row, and the light follows focus-driven navigation the same
   way as a click.
-- In forced colors there is no light: the rail uses `GrayText`, the point `Highlight`, and the current link
+- The motes start by themselves and never stop while the light rests, so they can be switched off
+  (WCAG 2.2.2): `motes={false}` on Root. They also stop under `prefers-reduced-motion`, and when the
+  nav is off screen. The slab stays: it carries the current row.
+- In forced colors there is no light or slab: the rail uses `GrayText`, the point `Highlight`, and the current link
   is underlined. With `prefers-contrast: more` the rail and the stops read as the text does. Right to
   left, the rail is mirrored.
 
@@ -138,15 +159,15 @@ Lumen Rail Nav reads these theme tokens. Set them on the nav, or on an element a
 
 | Theme token | Purpose |
 | --- | --- |
-| `--ow-accent` | The light: the point, the lit stretch, the sparks, and the flare |
-| `--ow-glow` | How bright the light is, 0 to 1. At 0 the point and its travel remain, with no glow, tail, sparks, or flare |
+| `--ow-accent` | The light: the point, the lit stretch, the motes, the sparks, and the flare; and the slab's wash |
+| `--ow-glow` | How bright the light is, 0 to 1. At 0 the point, its travel, and a plain slab remain, with no glow, tail, motes, sparks, or flare |
 | `--ow-line` | The rail |
 | `--ow-fg` | Text, and at 24% the stops the light has not reached |
 | `--ow-muted` | Links, and group labels |
 | `--ow-bg` | Cuts the stops out of the rail; match the background behind the nav |
 | `--ow-hover` | The hover highlight (Glide) |
-| `--ow-radius` | The rows', the flare's, and the highlight's corners |
-| `--ow-motion-scale` | How far the sparks drift and how long the tail stretches |
+| `--ow-radius` | The rows', the slab's, the flare's, and the highlight's corners |
+| `--ow-motion-scale` | How far the sparks and motes drift and how long the tail stretches; 0 stops the motes |
 
 <ForMode mode="isolated">
 
@@ -160,7 +181,10 @@ The outer rail holds the group labels and the inner one the links, 13px apart; t
 ## Motion [#motion]
 
 The light rides the rail's own path on a spring, bends included. Its tail is the rail lit behind it, and
-it stretches with speed; stops it passes glint; a spark leaves about every 46px and a few more on landing;
-the new row flares softly. Frames run only while the light travels or sparks are alive; at rest nothing
-runs. With `prefers-reduced-motion`, there is no travel, tail, or sparks: the light fades out at the old
-link and in at the new one, and the row's flare only fades.
+it stretches with speed; the slab behind the row moves with it on the same spring, so the current row shows
+on every frame; stops it passes glint; a spark leaves about every 46px and a few more on landing;
+the new row flares softly, and a new flare replaces the running one. Frames run only while the light
+travels or sparks are alive. At rest there is no script frame: the only motion is CSS, two or three motes
+that rise about 22px from the dot over 3s each, and the halo breathing a few percent. With
+`prefers-reduced-motion`, there is no travel, tail, sparks, or motes: the light and the slab fade out at the
+old link and in at the new one, and the row's flare only fades.

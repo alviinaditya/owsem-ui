@@ -4,7 +4,9 @@
  * Lumen Rail Nav (lumen-rail.ts draws the rail), an Owsem component (Lumen, Kinetic): a hairline
  * rail and a point of light on the current link. The light travels the rail to a new current link,
  * stretching a tail, glinting the stops it passes, shedding a few sparks, and flaring the row it
- * lands on. The light is --ow-accent times --ow-glow; at 0 only the point and the travel remain.
+ * lands on. A slab, a soft wash of the accent, sits behind the current row and moves with the light.
+ * While the light rests, a few motes rise from its dot. The light is --ow-accent times --ow-glow;
+ * at 0 only the point, the slab's base, and the travel remain.
  */
 @layer owsem.components {
   .ow-lumen-rail-nav {
@@ -22,6 +24,9 @@
     --_r1: 22px;
     /* A row's middle: rows are 32px. The CSS rail below draws from it. */
     --_row-mid: 16px;
+    /* The slab's wash: a base that stays at --ow-glow 0, and more of it with the glow. */
+    --_slab-a: color-mix(in oklab, var(--_accent) calc(12% + 8% * var(--ow-glow)), transparent);
+    --_slab-b: color-mix(in oklab, var(--_accent) calc(4% + 4% * var(--ow-glow)), transparent);
     font-size: 13.5px;
     line-height: 1.4;
   }
@@ -38,6 +43,22 @@
     inset: 0;
     z-index: 0;
     pointer-events: none;
+  }
+
+  /* The wash behind the current row, placed and moved by the script, in the layer's own x. */
+  .ow-lumen-rail-nav__slab {
+    position: absolute;
+    inset: 0 auto auto 0;
+    border-radius: var(--_radius);
+    background: linear-gradient(to right, var(--_slab-a), var(--_slab-b) 45%, transparent 85%);
+    opacity: 0;
+    transition: opacity 0.18s var(--ow-ease-out);
+    /* Its own layer, so it follows the light without a pixel jump (NF-8). */
+    will-change: transform;
+  }
+
+  .ow-lumen-rail-nav__slab[data-on] {
+    opacity: 1;
   }
 
   [dir="rtl"] .ow-lumen-rail-nav__layer,
@@ -84,6 +105,48 @@
   .ow-lumen-rail-nav__rail-halo {
     fill: var(--_accent);
     opacity: calc(0.1 * var(--ow-glow));
+    will-change: transform;
+  }
+
+  /* Motes: 2px specks that rise from the dot while the light rests (data-idle, set by the script),
+   * each on its own drift, delay and length. Half text color, so they show on either theme. */
+  .ow-lumen-rail-nav__rail-mote {
+    fill: color-mix(in oklab, var(--_accent), var(--_fg));
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .ow-lumen-rail-nav__tree[data-idle] .ow-lumen-rail-nav__rail-mote {
+    animation: ow-lumen-rail-nav-rise var(--_for) var(--ow-ease-out) var(--_late) infinite;
+  }
+
+  .ow-lumen-rail-nav__tree[data-idle] .ow-lumen-rail-nav__rail-halo {
+    animation: ow-lumen-rail-nav-breathe 3.6s var(--ow-ease-in-out) infinite;
+  }
+
+  @keyframes ow-lumen-rail-nav-rise {
+    from {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+
+    20% {
+      opacity: calc(0.85 * var(--ow-glow));
+    }
+
+    to {
+      opacity: 0;
+      transform: translate(
+        calc(var(--_drift) * var(--ow-motion-scale)),
+        calc(-22px * var(--ow-motion-scale))
+      );
+    }
+  }
+
+  @keyframes ow-lumen-rail-nav-breathe {
+    50% {
+      transform: scale(calc(1 + 0.06 * var(--ow-motion-scale)));
+    }
   }
 
   .ow-lumen-rail-nav__rail-bloom {
@@ -231,6 +294,22 @@
     color: var(--_fg);
   }
 
+  /* Until the script draws the slab, the current row carries the same wash itself. */
+  .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__link[data-current]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(to right, var(--_slab-a), var(--_slab-b) 45%, transparent 85%);
+    pointer-events: none;
+  }
+
+  .ow-lumen-rail-nav__tree:not([data-rail])
+    .ow-lumen-rail-nav__link[data-current]:dir(rtl)::before {
+    background: linear-gradient(to left, var(--_slab-a), var(--_slab-b) 45%, transparent 85%);
+  }
+
   .ow-lumen-rail-nav__link:focus-visible {
     outline: 2px solid var(--_focus);
     /* Inside, so nothing around the nav cuts it (FR-13). */
@@ -313,11 +392,17 @@
     .ow-lumen-rail-nav__rail-halo,
     .ow-lumen-rail-nav__rail-bloom,
     .ow-lumen-rail-nav__rail-glint,
+    .ow-lumen-rail-nav__rail-mote,
+    .ow-lumen-rail-nav__slab,
     .ow-lumen-rail-nav__sparks,
     .ow-lumen-rail-nav__flare,
     .ow-lumen-rail-nav__sparks[data-on],
     .ow-lumen-rail-nav__flare[data-on] {
       display: none;
+    }
+
+    .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__link[data-current]::before {
+      content: none;
     }
 
     .ow-lumen-rail-nav__link {
@@ -338,6 +423,14 @@
     .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__link::after,
     .ow-lumen-rail-nav__tree:not([data-rail]) .ow-lumen-rail-nav__group-label::after {
       forced-color-adjust: none;
+    }
+  }
+
+  /* FR-20: nothing rises or breathes; the slab and the light only fade. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-lumen-rail-nav__tree[data-idle]
+      :is(.ow-lumen-rail-nav__rail-mote, .ow-lumen-rail-nav__rail-halo) {
+      animation: none;
     }
   }
 

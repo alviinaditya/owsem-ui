@@ -216,23 +216,20 @@ function Stats({ lang }: { lang: Lang }) {
 /** Counts down from `seconds` once started, one tick a second; stops at 0. */
 function useCountdown(seconds: number) {
   const [left, setLeft] = useState(seconds);
-  const [running, setRunning] = useState(false);
+  const [on, setOn] = useState(false);
+  // At zero it has stopped, without another update.
+  const running = on && left > 0;
   useEffect(() => {
     if (!running) return;
-    const timer = setInterval(() => {
-      setLeft((s) => {
-        if (s <= 1) setRunning(false);
-        return Math.max(0, s - 1);
-      });
-    }, 1000);
+    const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(timer);
   }, [running]);
   return {
     left,
     running,
-    toggle: () => setRunning((on) => (left > 0 ? !on : false)),
+    toggle: () => setOn(!running),
     reset: () => {
-      setRunning(false);
+      setOn(false);
       setLeft(seconds);
     },
   };
@@ -289,23 +286,20 @@ const useCountdownCode = [
   "",
   "export function useCountdown(seconds: number) {",
   "  const [left, setLeft] = useState(seconds);",
-  "  const [running, setRunning] = useState(false);",
+  "  const [on, setOn] = useState(false);",
+  "  // At zero it has stopped, without another update.",
+  "  const running = on && left > 0;",
   "  useEffect(() => {",
   "    if (!running) return;",
-  "    const timer = setInterval(() => {",
-  "      setLeft((s) => {",
-  "        if (s <= 1) setRunning(false);",
-  "        return Math.max(0, s - 1);",
-  "      });",
-  "    }, 1000);",
+  "    const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);",
   "    return () => clearInterval(timer);",
   "  }, [running]);",
   "  return {",
   "    left,",
   "    running,",
-  "    toggle: () => setRunning((on) => (left > 0 ? !on : false)),",
+  "    toggle: () => setOn(!running),",
   "    reset: () => {",
-  "      setRunning(false);",
+  "      setOn(false);",
   "      setLeft(seconds);",
   "    },",
   "  };",

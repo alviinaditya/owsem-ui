@@ -12,6 +12,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -96,8 +97,9 @@ export function CodeBlockRoot({
     seen.current = current;
     glide.current?.change();
   }, [current]);
+  const context = useMemo(() => ({ root, value: current }), [current]);
   return (
-    <RootContext.Provider value={{ root, value: current }}>
+    <RootContext.Provider value={context}>
       <Tabs.Root
         {...props}
         // Found by this, so it stays.

@@ -54,13 +54,15 @@ const glyph = (shape: "chevrons" | "up" | "down" | "check") => (
 );
 
 /** Whether children hold one of these parts directly, fragments aside. */
-const holds = (children: ReactNode, ...parts: unknown[]): boolean =>
-  Children.toArray(children).some(
+const holds = (children: ReactNode, ...parts: unknown[]): boolean => {
+  const wanted = new Set(parts);
+  return Children.toArray(children).some(
     (child) =>
       isValidElement<{ children?: ReactNode }>(child) &&
-      (parts.includes(child.type) ||
+      (wanted.has(child.type) ||
         (child.type === Fragment && holds(child.props.children, ...parts))),
   );
+};
 
 /** What the trigger and the popup share, the popup being in a portal. */
 const SelectContext = createContext({

@@ -2,7 +2,7 @@
 "use client";
 
 import { Slider as BaseSlider } from "@base-ui/react/slider";
-import { createContext, type ReactElement, useContext } from "react";
+import { createContext, type ReactElement, useContext, useMemo } from "react";
 import { cn } from "../lib/cn";
 import { type SliderVariantProps, sliderSlots, sliderVariants } from "./slider-variants";
 
@@ -160,14 +160,16 @@ export function SliderRoot<Value extends number | readonly number[] = number>({
       ? { "aria-label": ariaLabel }
       : {}
     : { "aria-label": ariaLabel, "aria-describedby": ariaDescribedby };
+  const drawn = useMemo(
+    () => ({
+      count,
+      ariaLabel: own ? ariaLabel : undefined,
+      ariaDescribedby: own ? ariaDescribedby : undefined,
+    }),
+    [count, own, ariaLabel, ariaDescribedby],
+  );
   return (
-    <DrawnContext.Provider
-      value={{
-        count,
-        ariaLabel: own ? ariaLabel : undefined,
-        ariaDescribedby: own ? ariaDescribedby : undefined,
-      }}
-    >
+    <DrawnContext.Provider value={drawn}>
       <BaseSlider.Root
         data-slot="slider"
         {...props}

@@ -382,9 +382,9 @@ export function createTreeRail(tree: HTMLElement, svg: SVGSVGElement): TreeRail 
   }
 
   function markTrail(): void {
-    const chain = target ? chainOf(target) : [];
+    const chain = new Set(target ? chainOf(target) : []);
     for (const row of tree.querySelectorAll(ROW)) {
-      row.toggleAttribute("data-trail", chain.includes(row as HTMLElement) && row !== target);
+      row.toggleAttribute("data-trail", chain.has(row as HTMLElement) && row !== target);
     }
   }
 

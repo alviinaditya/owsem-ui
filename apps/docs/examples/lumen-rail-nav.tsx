@@ -321,8 +321,8 @@ export const lumenRailNavDefinition = defineComponent({
       id: "glow-off",
       title: { id: "Tanpa cahaya", en: "Glow off" },
       description: {
-        id: "Dengan --ow-glow: 0, rail tetap kinetis: titik dan perjalanannya, tanpa ekor, percikan, atau kilau.",
-        en: "With --ow-glow: 0 the rail stays kinetic: the point and its travel, with no tail, sparks, or flare.",
+        id: "Dengan --ow-glow: 0, rail tetap kinetis: titik, perjalanannya, dan slab polos, tanpa ekor, mote, percikan, atau kilau.",
+        en: "With --ow-glow: 0 the rail stays kinetic: the point, its travel, and a plain slab, with no tail, motes, sparks, or flare.",
       },
       uses: ["LumenRailNav"],
       demo: (lang) => <Demo lang={lang} style={GLOW_OFF} />,

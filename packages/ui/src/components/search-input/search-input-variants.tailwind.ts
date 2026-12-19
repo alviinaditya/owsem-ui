@@ -24,7 +24,9 @@ const sizeStyles = {
 const root = [
   "group/ow-search-input relative flex w-full min-w-0",
   "[--_field:calc(2_*_max(var(--py),calc((24px_-_1lh)_/_2))_+_1lh)] [--_square:calc(var(--_field)_-_8px)]",
-  "[--_end:calc(4px_+_var(--_square))]",
+  "[--_end:calc(4px_+_var(--_square))] [--_hint-chars:1]",
+  // A hint's room before it is measured: the key's padding and its characters, at least one key.
+  "data-hinted:[--_end:calc(0.5em_+_(var(--_field)_-_1.125em)_/_2_+_max(1.3125em,calc(0.6em_+_var(--_hint-chars)_*_0.38em)))]",
 ];
 
 const rootStyles = cva(root, {

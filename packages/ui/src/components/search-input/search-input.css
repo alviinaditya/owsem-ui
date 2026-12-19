@@ -21,12 +21,27 @@
     --_square: calc(var(--_field) - 8px);
     /* The room the end part takes. The component writes the hint's own width here. */
     --_end: calc(4px + var(--_square));
+    /* The hint's characters, written by the component: it sizes --_end until the hint is measured. */
+    --_hint-chars: 1;
     position: relative;
     display: flex;
     inline-size: 100%;
     min-inline-size: 0;
     font-size: 0.875rem;
     line-height: 1.25;
+  }
+
+  /*
+   * A hint's room before it is measured (server-rendered text): the key's padding and its
+   * characters at about 0.38em each, never narrower than a key of one. The measured width replaces it.
+   */
+  .ow-search-input:where([data-hinted]) {
+    --_end: calc(
+      0.5em +
+      (var(--_field) - 1.125em) /
+      2 +
+      max(1.3125em, 0.6em + var(--_hint-chars) * 0.38em)
+    );
   }
 
   .ow-search-input--sm {

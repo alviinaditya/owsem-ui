@@ -1,7 +1,14 @@
 // Generated from components/search-input by scripts/build-tailwind.ts; do not edit.
 "use client";
 
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "../lib/cn";
 import { Glyph } from "../lib/glyph";
 import { keepFocus } from "../lib/keep-focus";
@@ -26,6 +33,12 @@ const SEARCH = (
     <circle cx="11" cy="11" r="8" />
   </Glyph>
 );
+/** The characters of a hint, to reserve its room before it is measured (a symbol like ⌘ is wide). */
+function hintChars(hint: ReactNode): number {
+  if (typeof hint !== "string" && typeof hint !== "number") return 2;
+  return [...String(hint)].reduce((sum, char) => sum + (char.charCodeAt(0) > 0x7f ? 2 : 1), 0);
+}
+
 /**
  * Empties the input as typing would: React and Base UI see an input event, so `onValueChange`
  * fires with its details, a Field updates, and a controlled value follows only if its owner sets it.
@@ -126,8 +139,12 @@ export function SearchInput({
       data-slot="search-input"
       data-size={size}
       data-filled={filled ? "" : undefined}
+      data-hinted={hinted ? "" : undefined}
       className={searchInputVariants({ size })}
-      style={styleVars(style)}
+      style={{
+        ...styleVars(style),
+        ...(hinted ? ({ "--_hint-chars": hintChars(shortcut) } as CSSProperties) : null),
+      }}
     >
       <Input
         {...props}

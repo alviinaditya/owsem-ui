@@ -164,6 +164,16 @@ describe("Search Input", () => {
     expect(input.value).toBe("abc");
   });
 
+  test("before the hint is measured, its room is estimated from its characters", async () => {
+    for (const shortcut of ["/", "⌘K", "Ctrl K"]) {
+      const { wrap, input, hint } = await mount({ shortcut });
+      const el = hint() as HTMLElement;
+      // What the server renders: the measured width is only written after hydration.
+      wrap.style.removeProperty("--_end");
+      expect(Math.abs(paddingEnd(input) - box(el).width)).toBeLessThan(6);
+    }
+  });
+
   test("the shortcut shows in a Kbd while empty, hidden from assistive tech, and the text stops before it", async () => {
     const { input, hint } = await mount({ shortcut: "Ctrl K", "aria-keyshortcuts": "Control+K" });
     const el = hint();

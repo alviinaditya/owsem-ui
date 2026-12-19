@@ -4946,7 +4946,7 @@ body {
 /* Card's demos: one card at a comfortable width, a grid of them, and a plain list inside one. */
 .demo-card-panel {
   /* A definite width: a percentage is cyclic in the shrink-to-fit demo and shifts it off centre. */
-  inline-size: min(380px, calc(100cqw - 32px));
+  inline-size: min(380px, calc(100cqw - 64px));
 }
 
 .demo-card-grid {
@@ -4978,13 +4978,13 @@ body {
 
 /* Empty State's demos: one block at a comfortable width, and a column of them. */
 .demo-empty-state {
-  inline-size: min(440px, calc(100cqw - 32px));
+  inline-size: min(440px, calc(100cqw - 64px));
 }
 
 .demo-empty-state-stack {
   display: grid;
   gap: 16px;
-  inline-size: min(440px, calc(100cqw - 32px));
+  inline-size: min(440px, calc(100cqw - 64px));
 }
 
 .component-preview-card {

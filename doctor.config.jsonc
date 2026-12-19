@@ -1,0 +1,24 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "ignore": {
+    "files": [
+      // Patterns are relative to each project (packages/ui, apps/docs).
+      // Tests and their fixtures render stand-in markup (empty headings, throwaway aria-labels,
+      // index keys on fixed lists). None of it reaches a user.
+      "**/*.test.tsx",
+      "test/**",
+      "e2e/**",
+      // The Tailwind flavor is generated from the CSS flavor's code (scripts/build-tailwind.ts), so
+      // the same source is linted once, and a scan would only report each finding twice.
+      "src/tailwind/**"
+    ],
+    "overrides": [
+      {
+        // Each example file exports its demo components with their text; Fast Refresh reloading
+        // the docs page when one changes is fine, and splitting 60 files helps no user.
+        "files": ["examples/**"],
+        "rules": ["react-doctor/only-export-components"]
+      }
+    ]
+  }
+}

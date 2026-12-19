@@ -581,16 +581,25 @@ describe("Code Block", () => {
         .querySelector<HTMLElement>(".ow-code-block__panel:not([hidden])")
         ?.getAnimations()
         .find((a) => a.effect instanceof KeyframeEffect);
-    /** The height animation on the block, if one runs. */
+    /** The height transition on the block, if one runs. */
     const heightAnimation = (el: HTMLElement) =>
       el
         .getAnimations()
         .find(
           (animation) =>
+            animation instanceof CSSTransition &&
             animation.effect instanceof KeyframeEffect &&
             animation.effect.target === el &&
-            animation.effect.getKeyframes().some((frame) => "height" in frame),
+            ["block-size", "height"].includes(animation.transitionProperty),
         );
+    /** A keyframe's block size in px, whichever name the browser gives the property. */
+    const sizeOf = (frame: Keyframe | undefined) =>
+      Number.parseFloat(String(frame?.blockSize ?? frame?.height));
+    /** Nothing of a glide is left on the block. */
+    const atRest = (el: HTMLElement) =>
+      !el.hasAttribute("data-gliding") &&
+      el.style.getPropertyValue("--_height") === "" &&
+      el.getAnimations().length === 0;
 
     test("the first render does not animate", async () => {
       const screen = await render(<Heights />);
@@ -610,15 +619,15 @@ describe("Code Block", () => {
       const animation = heightAnimation(el);
       expect(animation).toBeDefined();
       const frames = keyframes(animation);
-      expect(Number.parseFloat(String(frames[0]?.height))).toBeCloseTo(from, 0);
-      expect(Number.parseFloat(String(frames[1]?.height))).toBeGreaterThan(from + 20);
+      expect(sizeOf(frames[0])).toBeCloseTo(from, 0);
+      expect(sizeOf(frames[1])).toBeGreaterThan(from + 20);
       expect(getComputedStyle(el).overflow).toBe("clip");
       const fade = fadeOf(el);
       expect(fade).toBeDefined();
       expect(keyframes(fade).map((f) => f.opacity)).toEqual(["0", "1"]);
       await animation?.finished;
       // At rest nothing is left over: the height is the layout's again.
-      expect(el.getAnimations()).toEqual([]);
+      await expect.poll(() => atRest(el)).toBe(true);
       expect(el.getBoundingClientRect().height).toBeGreaterThan(from + 20);
       expect(getComputedStyle(el).overflow).toBe("visible");
     });
@@ -651,7 +660,7 @@ describe("Code Block", () => {
       for (const name of ["tall", "mid", "short", "tall"]) {
         await userEvent.click(screen.getByRole("tab", { name }));
       }
-      await expect.poll(() => el.getAnimations().length, { timeout: 2000 }).toBe(0);
+      await expect.poll(() => atRest(el), { timeout: 2000 }).toBe(true);
       const header = el.querySelector<HTMLElement>(".ow-code-block__header");
       const panel = el.querySelector<HTMLElement>(".ow-code-block__panel:not([hidden])");
       if (!header || !panel) throw new Error("missing");
@@ -659,6 +668,22 @@ describe("Code Block", () => {
         header.getBoundingClientRect().height + panel.getBoundingClientRect().height,
         0,
       );
+    });
+
+    test("another snippet in mid-glide starts from where the height is", async () => {
+      const screen = await render(<Heights />);
+      await settle();
+      const el = block(screen);
+      await userEvent.click(screen.getByRole("tab", { name: "tall" }));
+      const first = heightAnimation(el);
+      expect(first).toBeDefined();
+      first?.pause();
+      if (first) first.currentTime = Number(first.effect?.getTiming().duration) / 2;
+      const halfway = el.getBoundingClientRect().height;
+      await userEvent.click(screen.getByRole("tab", { name: "mid" }));
+      const second = heightAnimation(el);
+      expect(sizeOf(keyframes(second)[0])).toBeCloseTo(halfway, 0);
+      await expect.poll(() => atRest(el), { timeout: 2000 }).toBe(true);
     });
 
     test("with reduced motion the height jumps and the code only fades", async () => {

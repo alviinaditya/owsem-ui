@@ -21,6 +21,10 @@ const root = [
   "text-(color:--_fg)",
   // The card's edge shows.
   "forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-transparent",
+  // While the height glides, height-glide.ts pins it (--_height) from the old to the new, and the
+  // block is clipped, then lets go when the transition ends.
+  "data-gliding:[block-size:var(--_height)] data-gliding:overflow-clip data-gliding:transition-[block-size]",
+  "data-gliding:duration-(--ow-spring-glide-duration) data-gliding:ease-(--ow-spring-glide)",
 ];
 
 // A quiet row over the code.

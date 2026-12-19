@@ -41,6 +41,14 @@
     color: var(--_fg);
   }
 
+  /* While the height glides, height-glide.ts pins it (--_height) from the old to the new, and the
+   * block is clipped, then lets go when the transition ends. */
+  .ow-code-block[data-gliding] {
+    block-size: var(--_height);
+    overflow: clip;
+    transition: block-size var(--ow-spring-glide-duration) var(--ow-spring-glide);
+  }
+
   .ow-code-block__header {
     display: flex;
     align-items: center;

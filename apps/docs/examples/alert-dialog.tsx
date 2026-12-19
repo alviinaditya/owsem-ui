@@ -419,7 +419,7 @@ export const alertDialogDefinition = defineComponent({
         return [
           exampleFile(
             "ControlledAlert",
-            imports(setup),
+            [...imports(setup), 'import { useState } from "react";'],
             [
               "<AlertDialog.Root open={open} onOpenChange={setOpen}>",
               `  <AlertDialog.Trigger render={<Button variant="destructive" />}>${t.delete}</AlertDialog.Trigger>`,
@@ -429,15 +429,19 @@ export const alertDialogDefinition = defineComponent({
               `      <AlertDialog.Description>${t.deleteBody}</AlertDialog.Description>`,
               '      <div className="actions">',
               `        <AlertDialog.Close render={<Button variant="outline" />}>${t.cancel}</AlertDialog.Close>`,
-              '        <Button variant="destructive" onClick={() => { remove(); setOpen(false); }}>',
+              '        <Button variant="destructive" onClick={() => { setDeleted(true); setOpen(false); }}>',
               `          ${t.delete}`,
               "        </Button>",
               "      </div>",
               "    </AlertDialog.Popup>",
               "  </AlertDialog.Portal>",
               "</AlertDialog.Root>",
+              `{deleted && <p role="status">${t.deleted}</p>}`,
             ],
-            ["  const [open, setOpen] = useState(false);"],
+            [
+              "  const [open, setOpen] = useState(false);",
+              "  const [deleted, setDeleted] = useState(false);",
+            ],
           ),
           ACTIONS_CSS,
         ];

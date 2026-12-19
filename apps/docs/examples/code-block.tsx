@@ -130,19 +130,19 @@ const tabbedBody = (copy: string) => [
   "</CodeBlock.Root>",
 ];
 
-const tabbedFile = (setup: TokenSetup, name: string, copy: string) => ({
-  ...exampleFile(
-    name,
-    [
-      importLine(setup),
-      'import { Atom, Palette, Terminal } from "lucide-react";',
-      'import type { ReactNode } from "react";',
-    ],
-    tabbedBody(copy),
-  ),
-});
+/** A snippet as a template literal in the sample. */
+const literal = (text: string) => `\`${text}\``;
 
-const singleFile = (setup: TokenSetup, name: string) =>
+const tabbedFile = (setup: TokenSetup, name: string, copy: string) =>
+  exampleFile(
+    name,
+    [importLine(setup), 'import { Atom, Palette, Terminal } from "lucide-react";'],
+    tabbedBody(copy),
+    [],
+    ["const code = {", ...SNIPPETS.map(({ value, code }) => `  ${value}: ${literal(code)},`), "};"],
+  );
+
+const singleFile = (setup: TokenSetup, name: string, long = false) =>
   exampleFile(
     name,
     [importLine(setup), 'import { Atom } from "lucide-react";'],
@@ -155,6 +155,8 @@ const singleFile = (setup: TokenSetup, name: string) =>
       "  <CodeBlock.Panel>{code}</CodeBlock.Panel>",
       "</CodeBlock.Root>",
     ],
+    [],
+    [`const code = ${literal(long ? `${SNIPPETS[0].code}\n\n${LONG}` : SNIPPETS[0].code)};`],
   );
 
 export const codeBlockDefinition = defineComponent({
@@ -203,7 +205,7 @@ export const codeBlockDefinition = defineComponent({
       },
       uses: ["CodeBlock"],
       demo: (lang) => <Single lang={lang} long />,
-      code: (setup) => [singleFile(setup, "LongSnippet")],
+      code: (setup) => [singleFile(setup, "LongSnippet", true)],
     },
   ],
   anatomy: {

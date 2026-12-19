@@ -3,7 +3,7 @@
 import { Autocomplete, type AutocompleteSize, Field } from "owsem-ui/base";
 import { Fragment, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile, importPath } from "@/lib/examples";
+import { defineComponent, exampleFile, importLines } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import type { TokenSetup } from "@/lib/token-setup";
 
@@ -244,9 +244,8 @@ function States({ lang }: { lang: Lang }) {
   );
 }
 
-const imp = (setup: TokenSetup, extra: string[] = []) => [
-  `import { ${["Autocomplete", ...extra].join(", ")} } from "${importPath(setup, "autocomplete")}";`,
-];
+const imp = (setup: TokenSetup, extra: string[] = []) =>
+  importLines(setup, ["autocomplete", ["Autocomplete"]], ["field", extra]);
 
 const FIELD_CSS = {
   name: "field.css",

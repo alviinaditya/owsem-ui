@@ -120,22 +120,46 @@ function Parts({ pin }: { pin?: boolean }) {
   );
 }
 
-/** The examples' code: a `Notes` or `Log` component stands for the content. */
+/** The examples' code: a few notes or log lines are the content, as short data. */
+const notesData = (lang: Lang) => [
+  "const notes = [",
+  ...TEXT[lang].notes.slice(0, 5).map((note) => `  ${JSON.stringify(note)},`),
+  "];",
+];
+const logData = [
+  "const log = [",
+  ...LOG.slice(0, 4).map((line) => `  ${JSON.stringify(line)},`),
+  '].join("\\n");',
+];
+const logLines = ["<pre>", "  <code>{log}</code>", "</pre>"];
+
 const areaCode = (
   setup: Parameters<typeof importPath>[0],
+  lang: Lang,
   name: string,
   options: { both?: boolean; fade?: boolean; wide?: boolean } = {},
 ) => {
-  const content = options.both ? "<Log />" : "<Notes />";
   const files = [
     exampleFile(
       name,
       [`import { ScrollArea } from "${importPath(setup, "scroll-area")}";`],
       [
         `<ScrollArea.Root className="notes"${options.fade ? " fade" : ""}>`,
-        `  ${content}`,
+        ...(options.both
+          ? logLines
+          : [
+              "{notes.map(([title, body]) => (",
+              "  <div key={title}>",
+              "    <p>{title}</p>",
+              "    <p>{body}</p>",
+              "  </div>",
+              "))}",
+            ]
+        ).map((line) => `  ${line}`),
         "</ScrollArea.Root>",
       ],
+      [],
+      options.both ? logData : notesData(lang),
     ),
   ];
   const bar = ".notes .ow-scroll-area__scrollbar";
@@ -176,7 +200,7 @@ export const scrollAreaDefinition = defineComponent({
       },
       uses: ["ScrollArea"],
       demo: (lang) => <Area lang={lang} />,
-      code: (setup) => areaCode(setup, "ReleaseNotes"),
+      code: (setup, lang) => areaCode(setup, lang, "ReleaseNotes"),
     },
     {
       id: "both",
@@ -187,7 +211,7 @@ export const scrollAreaDefinition = defineComponent({
       },
       uses: ["ScrollArea"],
       demo: (lang) => <Area lang={lang} both />,
-      code: (setup) => areaCode(setup, "BuildLog", { both: true }),
+      code: (setup, lang) => areaCode(setup, lang, "BuildLog", { both: true }),
     },
     {
       id: "fade",
@@ -198,7 +222,7 @@ export const scrollAreaDefinition = defineComponent({
       },
       uses: ["ScrollArea"],
       demo: (lang) => <Area lang={lang} fade />,
-      code: (setup) => areaCode(setup, "FadedNotes", { fade: true }),
+      code: (setup, lang) => areaCode(setup, lang, "FadedNotes", { fade: true }),
     },
     {
       id: "wide",
@@ -209,7 +233,7 @@ export const scrollAreaDefinition = defineComponent({
       },
       uses: ["ScrollArea"],
       demo: (lang) => <Area lang={lang} both wide />,
-      code: (setup) => areaCode(setup, "WideBars", { both: true, wide: true }),
+      code: (setup, lang) => areaCode(setup, lang, "WideBars", { both: true, wide: true }),
     },
     {
       id: "parts",
@@ -228,7 +252,9 @@ export const scrollAreaDefinition = defineComponent({
             '<ScrollArea.Root className="notes">',
             "  <ScrollArea.Viewport>",
             "    <ScrollArea.Content>",
-            "      <Log />",
+            "      <pre>",
+            "        <code>{log}</code>",
+            "      </pre>",
             "    </ScrollArea.Content>",
             "  </ScrollArea.Viewport>",
             "  <ScrollArea.Scrollbar>",
@@ -240,6 +266,8 @@ export const scrollAreaDefinition = defineComponent({
             "  <ScrollArea.Corner />",
             "</ScrollArea.Root>",
           ],
+          [],
+          logData,
         ),
         {
           name: "notes.css",

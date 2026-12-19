@@ -287,8 +287,7 @@ export const passwordInputDefinition = defineComponent({
             [
               'import { useState } from "react";',
               `import { Field } from "${importPath(setup, "field")}";`,
-              owsemImport(setup, "PasswordInput, PasswordStrength"),
-              'import { score } from "./score"; // your scorer: 0 to 4, or null while empty',
+              owsemImport(setup, "PasswordInput, PasswordStrength, type PasswordStrengthScore"),
             ],
             [
               "<Field.Root>",
@@ -307,6 +306,16 @@ export const passwordInputDefinition = defineComponent({
               "</Field.Root>",
             ],
             ['  const [value, setValue] = useState("");'],
+            [
+              "// A stand-in scorer, 0 to 4 or null while empty. Use a real one (zxcvbn, or the",
+              "// one your server checks with) in an app.",
+              "function score(password: string): PasswordStrengthScore | null {",
+              '  if (password === "") return null;',
+              "  const kinds = [/[a-z]/, /[A-Z]/, /\\d/, /[^a-zA-Z\\d]/].filter((kind) => kind.test(password));",
+              "  const points = Math.min(password.length, 16) / 4 + kinds.length - 2;",
+              "  return Math.max(0, Math.min(4, Math.floor(points))) as PasswordStrengthScore;",
+              "}",
+            ],
           ),
         ];
       },

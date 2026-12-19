@@ -178,7 +178,7 @@ function Specimen({ lang }: { lang: Lang }) {
   );
 }
 
-const imports = (setup: TokenSetup, toggle = false) => [
+const imports = (setup: TokenSetup, toggle = false, share = true) => [
   ...(isDefaultSetup(setup)
     ? [`import { Button, Popover${toggle ? ", Toggle" : ""} } from "owsem-ui/base";`]
     : [
@@ -186,7 +186,11 @@ const imports = (setup: TokenSetup, toggle = false) => [
         `import { Popover } from "${importPath(setup, "popover")}";`,
         ...(toggle ? [`import { Toggle } from "${importPath(setup, "toggle")}";`] : []),
       ]),
-  `import { ${toggle ? "MessageSquare, " : ""}Share2 } from "lucide-react";`,
+  ...(toggle || share
+    ? [
+        `import { ${[...(toggle ? ["MessageSquare"] : []), ...(share ? ["Share2"] : [])].join(", ")} } from "lucide-react";`,
+      ]
+    : []),
 ];
 
 const shareCss = (actions = false) => ({
@@ -289,7 +293,7 @@ export const popoverDefinition = defineComponent({
       code: (setup, lang) => {
         const t = TEXT[lang];
         return [
-          exampleFile("RemovePopover", imports(setup), [
+          exampleFile("RemovePopover", imports(setup, false, false), [
             "<Popover.Root>",
             `  <Popover.Trigger render={<Button variant="outline" />}>${t.remove}</Popover.Trigger>`,
             ...panel([

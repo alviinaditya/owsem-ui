@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Toast } from "owsem-ui/base";
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
 import { defineComponent, importPath } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
@@ -338,7 +338,7 @@ function Anchored({ lang }: { lang: Lang }) {
 function StackButtons({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
   const toastManager = Toast.useToastManager();
-  const [count, setCount] = useState(0);
+  const count = useRef(0);
   return (
     <>
       <Button
@@ -346,9 +346,9 @@ function StackButtons({ lang }: { lang: Lang }) {
         variant="outline"
         data-demo="add"
         onClick={() => {
-          setCount(count + 1);
+          count.current += 1;
           toastManager.add({
-            title: `${t.stackTitle} ${count + 1}`,
+            title: `${t.stackTitle} ${count.current}`,
             description: t.stackBody,
             timeout: 0,
           });
@@ -458,12 +458,14 @@ const adder = (
   name: string,
   hooks: string[],
   body: string[],
-  options: { button?: boolean } = {},
+  options: { button?: boolean; react?: string; outside?: string[] } = {},
 ) => ({
   name: `${name.replace(/[A-Z]/g, (c, i) => (i ? `-${c}` : c)).toLowerCase()}.tsx`,
   code: [
+    ...(options.react ? [`import { ${options.react} } from "react";`] : []),
     ...imports(setup, options.button ?? true),
     "",
+    ...(options.outside ? [...options.outside, ""] : []),
     `export function ${name}() {`,
     "  const toastManager = Toast.useToastManager();",
     ...hooks,
@@ -572,8 +574,8 @@ export const toastDefinition = defineComponent({
                 "  actionProps: {",
                 `    children: ${JSON.stringify(t.undo)},`,
                 "    onClick: () => {",
-                "      restore();",
                 "      toastManager.close(id);",
+                `      toastManager.add({ title: ${JSON.stringify(t.restored)}, type: "success" });`,
                 "    },",
                 "  },",
                 "});",
@@ -612,6 +614,12 @@ export const toastDefinition = defineComponent({
                 "});",
               ]),
             ],
+            {
+              outside: [
+                "// Stands in for your request.",
+                "const saveDraft = () => new Promise<void>((resolve) => setTimeout(resolve, 1600));",
+              ],
+            },
           ),
         ];
       },
@@ -662,17 +670,18 @@ export const toastDefinition = defineComponent({
           adder(
             setup,
             "AddToast",
-            ["  const [count, setCount] = useState(0);"],
+            ["  const count = useRef(0);"],
             [
               ...button(t.add, [
-                "setCount(count + 1);",
+                "count.current += 1;",
                 "toastManager.add({",
-                `  title: \`${t.stackTitle} \${count + 1}\`,`,
+                `  title: \`${t.stackTitle} \${count.current}\`,`,
                 `  description: ${JSON.stringify(t.stackBody)},`,
                 "  timeout: 0,",
                 "});",
               ]),
             ],
+            { react: "useRef" },
           ),
         ];
       },

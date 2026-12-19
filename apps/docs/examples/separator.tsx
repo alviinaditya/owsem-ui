@@ -127,10 +127,13 @@ export const separatorDefinition = defineComponent({
       code: (setup, lang) => [
         exampleFile(
           "Settings",
-          [`import { Separator } from "${importPath(setup, "separator")}";`],
+          [
+            'import type { CSSProperties } from "react";',
+            `import { Separator } from "${importPath(setup, "separator")}";`,
+          ],
           sectionLines(
             lang,
-            `<Separator style={{ "--${setup.prefix}-line": "var(--${setup.prefix}-accent)" }} />`,
+            `<Separator style={{ "--${setup.prefix}-line": "var(--${setup.prefix}-accent)" } as CSSProperties} />`,
           ),
         ),
       ],

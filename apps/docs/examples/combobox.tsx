@@ -3,7 +3,7 @@
 import { Combobox, type ComboboxSize, Field } from "owsem-ui/base";
 import { Fragment, useEffect, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile, importPath } from "@/lib/examples";
+import { defineComponent, exampleFile, importLines } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import type { TokenSetup } from "@/lib/token-setup";
 
@@ -312,9 +312,8 @@ function Specimen({ lang }: { lang: Lang }) {
   );
 }
 
-const imp = (setup: TokenSetup, extra: string[] = []) => [
-  `import { ${["Combobox", ...extra].join(", ")} } from "${importPath(setup, "combobox")}";`,
-];
+const imp = (setup: TokenSetup, extra: string[] = []) =>
+  importLines(setup, ["combobox", ["Combobox"]], ["field", extra]);
 
 const FIELD_CSS = {
   name: "field.css",
@@ -511,7 +510,7 @@ export const comboboxDefinition = defineComponent({
       code: (setup, lang) => [
         exampleFile(
           "SearchCombobox",
-          imp(setup, ["Field"]),
+          [...imp(setup, ["Field"]), 'import { useEffect, useState } from "react";'],
           [
             '<Field.Root name="search" className="field">',
             `  <Field.Label>${TEXT[lang].search}</Field.Label>`,
@@ -534,8 +533,21 @@ export const comboboxDefinition = defineComponent({
             '  const [query, setQuery] = useState("");',
             "  const [found, setFound] = useState<string[]>([]);",
             "  const [loading, setLoading] = useState(false);",
-            "  // Fetch on `query`: set `loading` while you wait, then `found` and not `loading`.",
+            "  // Stands in for your request: `loading` while you wait, then `found`.",
+            "  useEffect(() => {",
+            '    if (query === "") {',
+            "      setFound([]);",
+            "      return;",
+            "    }",
+            "    setLoading(true);",
+            "    const timer = setTimeout(() => {",
+            "      setFound(names.filter((name) => name.toLowerCase().includes(query.toLowerCase())));",
+            "      setLoading(false);",
+            "    }, 600);",
+            "    return () => clearTimeout(timer);",
+            "  }, [query]);",
           ],
+          [`const names = ${JSON.stringify(TEXT[lang].names)};`],
         ),
         FIELD_CSS,
       ],

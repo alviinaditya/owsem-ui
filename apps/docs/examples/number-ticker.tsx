@@ -343,10 +343,10 @@ export const numberTickerDefinition = defineComponent({
       },
       uses: ["NumberTicker"],
       demo: (lang) => <Formats lang={lang} />,
-      code: (setup) => [
+      code: (setup, lang) => [
         exampleFile(
           "Price",
-          imports(setup, [], ['import { useState } from "react";']),
+          imports(setup, ["Button"], ['import { useState } from "react";']),
           [
             "<NumberTicker",
             "  value={value}",
@@ -362,6 +362,9 @@ export const numberTickerDefinition = defineComponent({
             "",
             "{/* Compact: 1,284,500 reads 1.3M */}",
             '<NumberTicker value={1284500} format={{ notation: "compact", maximumFractionDigits: 1 }} />',
+            "",
+            `<Button onClick={() => setValue((v) => v + 1000)}>${TEXT[lang].change}</Button>`,
+            `<Button onClick={() => setDollars((d) => !d)}>${TEXT[lang].format}</Button>`,
           ],
           [
             "  const [value, setValue] = useState(1284500.5);",
@@ -438,11 +441,12 @@ export const numberTickerDefinition = defineComponent({
       code: (setup, lang) => [
         exampleFile(
           "Signups",
-          imports(setup, [], ['import { useState } from "react";']),
+          imports(setup, ["Button"], ['import { useState } from "react";']),
           [
             "<h2>",
             `  ${TEXT[lang].join} <NumberTicker value={count} locale="${TEXT[lang].locale}" aria-live="polite" /> ${TEXT[lang].makers}`,
             "</h2>",
+            `<Button onClick={() => setCount((n) => n + 1)}>${TEXT[lang].joined}</Button>`,
           ],
           ["  const [count, setCount] = useState(12480);"],
         ),

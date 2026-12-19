@@ -197,7 +197,10 @@ export const collapsibleDefinition = defineComponent({
       code: (setup, lang) => [
         exampleFile(
           "CustomIcon",
-          [`import { Collapsible } from "${importPath(setup, "collapsible")}";`],
+          [
+            `import { Collapsible } from "${importPath(setup, "collapsible")}";`,
+            'import { Plus } from "lucide-react";',
+          ],
           [
             "<Collapsible.Root>",
             `  <Collapsible.Trigger icon={<Plus />}>${TEXT[lang].faq}</Collapsible.Trigger>`,

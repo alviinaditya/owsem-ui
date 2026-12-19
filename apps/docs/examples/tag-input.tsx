@@ -56,7 +56,7 @@ const LABELS_CODE: Record<Lang, string[]> = {
     "const labels = {",
     '  list: "Tag",',
     `  remove: (tag: string) => \`Hapus \${tag}\`,`,
-    `  added: (tags: string[]) => \`\${tags.join(", ")} ditambahkan\`,`,
+    `  added: (tags: readonly string[]) => \`\${tags.join(", ")} ditambahkan\`,`,
     `  removed: (tag: string) => \`\${tag} dihapus\`,`,
     `  duplicate: (tag: string) => \`\${tag} sudah ada\`,`,
     `  limit: (max: number) => \`Paling banyak \${max} label\`,`,

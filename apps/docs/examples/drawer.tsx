@@ -415,7 +415,7 @@ export const drawerDefinition = defineComponent({
         return [
           exampleFile(
             "SideDrawer",
-            imports(setup),
+            [...imports(setup), 'import { useState } from "react";'],
             drawer(
               " swipeDirection={side}",
               `<Drawer.Trigger render={<Button variant="outline" />} onClick={() => setSide("right")}>${t.right}</Drawer.Trigger>`,

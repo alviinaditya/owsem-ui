@@ -48,19 +48,38 @@ export const importPath = (setup: TokenSetup, item: string): string =>
   isDefaultSetup(setup) ? "owsem-ui/base" : `@/components/owsem/${item}`;
 
 /**
- * A TSX example file: the imports, then a component `name` whose hooks come first and whose JSX
- * body (one fragment) is `body`, a line per entry.
+ * The import lines for names of Base components: one line from the package, one per component in
+ * the CLI's copied setup, where each lives in its own file.
+ */
+export const importLines = (
+  setup: TokenSetup,
+  ...groups: [item: string, names: string[]][]
+): string[] => {
+  const used = groups.filter(([, names]) => names.length > 0);
+  return isDefaultSetup(setup)
+    ? [`import { ${used.flatMap(([, names]) => names).join(", ")} } from "owsem-ui/base";`]
+    : used.map(
+        ([item, names]) => `import { ${names.join(", ")} } from "${importPath(setup, item)}";`,
+      );
+};
+
+/**
+ * A TSX example file: the imports, then `outside` (data the component reads, at module level), then
+ * a component `name` whose hooks come first and whose JSX body (one fragment) is `body`, a line per
+ * entry.
  */
 export const exampleFile = (
   name: string,
   imports: string[],
   body: string[],
   hooks: string[] = [],
+  outside: string[] = [],
 ): CodeFile => ({
   name: `${name.replace(/[A-Z]/g, (c, i) => (i ? `-${c}` : c)).toLowerCase()}.tsx`,
   code: [
     ...imports,
     "",
+    ...(outside.length > 0 ? [...outside, ""] : []),
     `export function ${name}() {`,
     ...hooks,
     "  return (",

@@ -424,6 +424,19 @@ const bodyLines = (body: string[][]) => [
 
 const indent = (lines: string[]) => lines.map((line) => `  ${line}`);
 
+/** An object literal on one line, for the data a sample shows. */
+const literal = (value: Record<string, string>) =>
+  `{ ${Object.entries(value)
+    .map(([key, text]) => `${key}: ${JSON.stringify(text)}`)
+    .join(", ")} }`;
+
+const invoice = ([id, status, method, amount]: string[]) => ({
+  id: id as string,
+  status: status as string,
+  method: method as string,
+  amount: amount as string,
+});
+
 export const tableDefinition = defineComponent({
   item: "table",
   imports: ["Table"],
@@ -634,6 +647,17 @@ export const tableDefinition = defineComponent({
               "  ))}",
               "</Table.Root>",
             ],
+            [],
+            [
+              "const invoices = [",
+              ...rows(lang)
+                .slice(0, 3)
+                .map(
+                  (row, i) =>
+                    `  ${literal({ ...invoice(row), customer: t.customer[i] as string, due: t.due })},`,
+                ),
+              "];",
+            ],
           ),
         ];
       },
@@ -670,6 +694,21 @@ export const tableDefinition = defineComponent({
               "    </Table.Body>",
               "  ))}",
               "</Table.Root>",
+            ],
+            [],
+            [
+              "const months = [",
+              ...[rows(lang).slice(2).reverse(), rows(lang).slice(0, 2).reverse()].flatMap(
+                (month, i) => [
+                  "  {",
+                  `    name: ${JSON.stringify(MORE[lang].groups[i])},`,
+                  "    invoices: [",
+                  ...month.map((row) => `      ${literal(invoice(row))},`),
+                  "    ],",
+                  "  },",
+                ],
+              ),
+              "];",
             ],
           ),
         ];
@@ -786,6 +825,15 @@ export const tableDefinition = defineComponent({
               "  const pageCount = Math.ceil(invoices.length / pageSize);",
               "  const from = (page - 1) * pageSize + 1;",
               "  const to = Math.min(page * pageSize, invoices.length);",
+            ],
+            [
+              `const statuses = ${JSON.stringify([t.paid, t.pending, t.unpaid])};`,
+              `const invoices = Array.from({ length: ${TOTAL} }, (_, i) => ({`,
+              '  id: `INV-${String(i + 1).padStart(3, "0")}`,',
+              "  status: statuses[i % 3],",
+              `  method: i % 2 ? ${JSON.stringify(t.transfer)} : ${JSON.stringify(t.card)},`,
+              "  amount: `$${(100 + ((i * 70) % 450)).toFixed(2)}`,",
+              "}));",
             ],
           ),
         ];

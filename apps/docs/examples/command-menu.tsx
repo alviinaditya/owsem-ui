@@ -394,6 +394,8 @@ const file = (
       "</CommandMenu.Root>",
     ],
     [
+      "  // Your own navigation.",
+      "  const go = (page: string) => window.location.assign(`/${page}`);",
       "  // ⌘K or Ctrl K opens it from anywhere; shortcut={false} turns that off.",
       "  const groups = [",
       `    { value: "${pages?.value}", items: [${pages?.items
@@ -402,7 +404,7 @@ const file = (
         .join(", ")}] },`,
       `    { value: "${actions?.value}", items: [${actions?.items
         .slice(0, 2)
-        .map((c) => row(c, c.value))
+        .map((c) => row(c, `() => alert("${c.label}")`))
         .join(", ")}] },`,
       "  ];",
     ],

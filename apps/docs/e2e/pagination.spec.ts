@@ -15,7 +15,7 @@ test("a page press moves the current page, and the range keeps its length", asyn
   await expect(current(page)).toHaveText("6");
   const items = nav(page).locator(".ow-pagination__item");
   const count = await items.count();
-  await nav(page).getByRole("button", { name: "7", exact: true }).click();
+  await nav(page).getByRole("button", { name: "Next" }).click();
   await expect(current(page)).toHaveText("7");
   await expect(items).toHaveCount(count);
   await nav(page).getByRole("button", { name: "Previous" }).click();
@@ -40,4 +40,12 @@ test("the range text and the rows per page follow the pages", async ({ page }) =
   await page.locator(".ow-select__popup").getByRole("option", { name: "50" }).click();
   await expect(demo(page).locator(".demo-pagination-range")).toHaveText("1–50 of 143");
   await expect(nav(page).locator(".ow-pagination__link")).toHaveText(["1", "2", "3"]);
+});
+
+test("the default list fits one row, even on a phone", async ({ page }) => {
+  await visit(page, "/en/pagination");
+  const tops = await nav(page)
+    .locator(".ow-pagination__item")
+    .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
 });

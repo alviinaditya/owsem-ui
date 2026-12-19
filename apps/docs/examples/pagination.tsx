@@ -38,10 +38,12 @@ interface PagerProps {
   iconOnly?: boolean;
   /** Previous, Next, and nothing between them. */
   stepsOnly?: boolean;
+  /** Pages kept on each side of this one; fewer make a shorter row. */
+  siblings?: number;
 }
 
 /** Pages from `paginationRange` as buttons, between Previous and Next. */
-function Pager({ lang, page, pageCount, onPage, size, iconOnly, stepsOnly }: PagerProps) {
+function Pager({ lang, page, pageCount, onPage, size, iconOnly, stepsOnly, siblings }: PagerProps) {
   const t = TEXT[lang];
   const go = (to: number) => () => onPage?.(to);
   const button = <button type="button" />;
@@ -59,7 +61,7 @@ function Pager({ lang, page, pageCount, onPage, size, iconOnly, stepsOnly }: Pag
         </Pagination.Item>
         {stepsOnly
           ? null
-          : paginationRange({ page, pageCount }).map((item, i) =>
+          : paginationRange({ page, pageCount, siblings }).map((item, i) =>
               item === "ellipsis" ? (
                 // biome-ignore lint/suspicious/noArrayIndexKey: an ellipsis has only its place
                 <Pagination.Item key={`ellipsis-${i}`}>
@@ -89,7 +91,7 @@ function Pager({ lang, page, pageCount, onPage, size, iconOnly, stepsOnly }: Pag
 
 function Default({ lang }: { lang: Lang }) {
   const [page, setPage] = useState(6);
-  return <Pager lang={lang} page={page} pageCount={20} onPage={setPage} iconOnly />;
+  return <Pager lang={lang} page={page} pageCount={20} onPage={setPage} iconOnly siblings={0} />;
 }
 
 /** Previous and Next with their words: wider, so on a narrow stage the rows wrap and centre. */
@@ -169,7 +171,13 @@ function PageSize({ lang }: { lang: Lang }) {
 }
 
 /** The Pager above as code: the pages from paginationRange, as buttons that set the page. */
-const pagerCode = (lang: Lang, attrs: string, iconOnly: boolean, steps = true): string[] => {
+const pagerCode = (
+  lang: Lang,
+  attrs: string,
+  iconOnly: boolean,
+  steps = true,
+  range = "{ page, pageCount }",
+): string[] => {
   const t = TEXT[lang];
   const step = (part: "Previous" | "Next", label: string, disabled: string, to: string) => [
     "    <Pagination.Item>",
@@ -188,7 +196,7 @@ const pagerCode = (lang: Lang, attrs: string, iconOnly: boolean, steps = true): 
     ...step("Previous", t.previous, "page <= 1", "page - 1"),
     ...(steps
       ? [
-          "    {paginationRange({ page, pageCount }).map((item, i) =>",
+          `    {paginationRange(${range}).map((item, i) =>`,
           '      item === "ellipsis" ? (',
           `        <Pagination.Item key={\`ellipsis-\${i}\`}>`,
           "          <Pagination.Ellipsis />",
@@ -230,16 +238,18 @@ export const paginationDefinition = defineComponent({
       id: "default",
       title: { id: "Dasar", en: "Default" },
       description: {
-        id: "paginationRange memberi halaman yang ditampilkan: kedua ujung, tetangga halaman ini, dan elipsis di antaranya. Halaman ini adalah kunci tint aksen. Sebelumnya dan Berikutnya hanya chevron, agar muat satu baris di layar sempit.",
-        en: "paginationRange gives the pages to show: both ends, this page's neighbors, and ellipses between them. This page is the accent-tint key. Previous and Next are chevrons, so the row fits one line on a narrow screen.",
+        id: "paginationRange memberi halaman yang ditampilkan: kedua ujung, tetangga halaman ini, dan elipsis di antaranya. Halaman ini adalah kunci tint aksen. Tanpa sibling dan dengan Sebelumnya serta Berikutnya hanya chevron, barisnya tujuh item dan muat satu baris di ponsel.",
+        en: "paginationRange gives the pages to show: both ends, this page's neighbors, and ellipses between them. This page is the accent-tint key. With no siblings and chevron-only Previous and Next, the row is seven items and fits one line on a phone.",
       },
       uses: ["Pagination", "paginationRange"],
       demo: (lang) => <Default lang={lang} />,
       code: (setup, lang) => [
-        exampleFile("Pages", imports(setup), pagerCode(lang, "", true), [
-          "  const [page, setPage] = useState(6);",
-          "  const pageCount = 20;",
-        ]),
+        exampleFile(
+          "Pages",
+          imports(setup),
+          pagerCode(lang, "", true, true, "{ page, pageCount, siblings: 0 }"),
+          ["  const [page, setPage] = useState(6);", "  const pageCount = 20;"],
+        ),
       ],
     },
     {

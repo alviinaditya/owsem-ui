@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { demo, pageTests, pick, visit } from "./example-page.ts";
 
 pageTests("pagination", {
-  examples: ["Default", "Sizes", "Range", "Rows per page"],
+  examples: ["Default", "Labelled", "Sizes", "Range", "Rows per page"],
   parts: ["Root", "List", "Previous", "Link", "Ellipsis", "Next"],
   specimen: ".ow-pagination",
 });

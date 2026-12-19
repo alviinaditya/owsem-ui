@@ -89,12 +89,18 @@ function Pager({ lang, page, pageCount, onPage, size, iconOnly, stepsOnly }: Pag
 
 function Default({ lang }: { lang: Lang }) {
   const [page, setPage] = useState(6);
+  return <Pager lang={lang} page={page} pageCount={20} onPage={setPage} iconOnly />;
+}
+
+/** Previous and Next with their words: wider, so on a narrow stage the rows wrap and centre. */
+function Labelled({ lang }: { lang: Lang }) {
+  const [page, setPage] = useState(6);
   return <Pager lang={lang} page={page} pageCount={20} onPage={setPage} />;
 }
 
 function Sizes({ lang }: { lang: Lang }) {
   return (
-    <div className="demo-col">
+    <div className="demo-col demo-pagination-sizes">
       {SIZES.map((size) => (
         <Pager key={size} lang={lang} page={2} pageCount={5} size={size} iconOnly />
       ))}
@@ -224,13 +230,29 @@ export const paginationDefinition = defineComponent({
       id: "default",
       title: { id: "Dasar", en: "Default" },
       description: {
-        id: "paginationRange memberi halaman yang ditampilkan: kedua ujung, tetangga halaman ini, dan elipsis di antaranya. Halaman ini adalah kunci tint aksen.",
-        en: "paginationRange gives the pages to show: both ends, this page's neighbors, and ellipses between them. This page is the accent-tint key.",
+        id: "paginationRange memberi halaman yang ditampilkan: kedua ujung, tetangga halaman ini, dan elipsis di antaranya. Halaman ini adalah kunci tint aksen. Sebelumnya dan Berikutnya hanya chevron, agar muat satu baris di layar sempit.",
+        en: "paginationRange gives the pages to show: both ends, this page's neighbors, and ellipses between them. This page is the accent-tint key. Previous and Next are chevrons, so the row fits one line on a narrow screen.",
       },
       uses: ["Pagination", "paginationRange"],
       demo: (lang) => <Default lang={lang} />,
       code: (setup, lang) => [
-        exampleFile("Pages", imports(setup), pagerCode(lang, "", false), [
+        exampleFile("Pages", imports(setup), pagerCode(lang, "", true), [
+          "  const [page, setPage] = useState(6);",
+          "  const pageCount = 20;",
+        ]),
+      ],
+    },
+    {
+      id: "labelled",
+      title: { id: "Berlabel", en: "Labelled" },
+      description: {
+        id: "Sebelumnya dan Berikutnya dengan katanya, bila ada ruang. Pada ruang sempit, baris halaman membungkus dan tetap di tengah.",
+        en: "Previous and Next with their words, when there is room. On a narrow stage the pages wrap and stay centered.",
+      },
+      uses: ["Pagination", "paginationRange"],
+      demo: (lang) => <Labelled lang={lang} />,
+      code: (setup, lang) => [
+        exampleFile("LabelledPages", imports(setup), pagerCode(lang, "", false), [
           "  const [page, setPage] = useState(6);",
           "  const pageCount = 20;",
         ]),

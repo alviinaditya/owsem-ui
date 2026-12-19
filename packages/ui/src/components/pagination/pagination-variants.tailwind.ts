@@ -77,7 +77,7 @@ const ellipsis = [
 
 /** The classes of the other parts. The chevrons sit in Button's icon box. */
 export const paginationSlots: Record<"list" | "item" | "ellipsis" | "icon", string> = {
-  list: "flex flex-wrap items-center gap-[4px] m-0 p-0 list-['']",
+  list: "flex flex-wrap items-center justify-center gap-[4px] m-0 p-0 list-['']",
   item: "flex",
   ellipsis: ellipsis.join(" "),
   icon: buttonSlots.icon,

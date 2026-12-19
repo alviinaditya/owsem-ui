@@ -37,6 +37,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    /* A wrapped row is centered, not left with a lone item. */
+    justify-content: center;
     gap: 4px;
     margin: 0;
     padding: 0;

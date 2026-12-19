@@ -74,7 +74,8 @@ jobs:
     # Its own job: it has its own CPU, and a failing Vitest test cannot interrupt it.
     name: E2E docs
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # One worker (playwright.config.ts) over every component page, desktop and phone: about 35 minutes.
+    timeout-minutes: 50
     permissions:
       contents: read
     steps:

@@ -190,10 +190,8 @@ const trigger = [
   "group/ow-table-trigger m-0 p-0 border-0 bg-transparent text-inherit [font:inherit]",
   "tracking-[inherit] [text-align:inherit] cursor-pointer touch-manipulation",
   "[-webkit-tap-highlight-color:transparent]",
-  "after:absolute after:inset-0 after:content-['']",
-  // Under the header's curve, the row's top corners curve with the sheet.
-  "[[data-slot=table-header]+[data-slot=table-expandable]>[data-slot=table-row]:first-child_&]:after:rounded-ss-(--_sheet-radius)",
-  "[[data-slot=table-header]+[data-slot=table-expandable]>[data-slot=table-row]:first-child_&]:after:rounded-se-(--_sheet-radius)",
+  // Rounded like the sheet, so the ring and the tints fit inside it and its bottom corners.
+  "after:absolute after:inset-0 after:rounded-(--_sheet-radius) after:content-['']",
   "pointer-fine:hover:not-active:not-data-disabled:after:bg-(color:--ow-hover)",
   "active:not-data-disabled:after:bg-[color-mix(in_oklab,var(--\\_fg)_8%,transparent)]",
   "focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2",

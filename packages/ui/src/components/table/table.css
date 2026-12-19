@@ -161,17 +161,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Rounded like the sheet, so the ring and the tints fit inside it and its bottom corners. */
   .ow-table__trigger::after {
     position: absolute;
     inset: 0;
+    border-radius: var(--_sheet-radius);
     content: "";
-  }
-
-  /* Under the header's curve, the row's top corners curve with the sheet. */
-  :where(.ow-table__header + .ow-table__expandable > .ow-table__row:first-child)
-  .ow-table__trigger::after {
-    border-start-start-radius: var(--_sheet-radius);
-    border-start-end-radius: var(--_sheet-radius);
   }
 
   @media (hover: hover) and (pointer: fine) {

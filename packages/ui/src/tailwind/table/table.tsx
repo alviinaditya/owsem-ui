@@ -307,12 +307,17 @@ function Chevron(): ReactElement {
 /** Rows of a table that are not a full row of their own: a panel's, a group's label. */
 const SPANNING = new Set(["table-panel-row", "table-group-row"]);
 
+// The most a cell can span (HTML clamps colSpan to 1000). A span past the last column adds no
+// column to an automatic layout without border spacing, so it covers any table until counted. With
+// `table-layout: fixed` it would, so such a table passes `colSpan`.
+const ANY_TABLE = 1000;
+
 /**
- * The columns of the table, counted in the browser from its first row of cells; `colSpan` wins,
- * and on the server, before that count, it is 1.
+ * The columns of the table, counted in the browser from its first row of cells; `colSpan` wins.
+ * On the server, and until that count, the cell spans any table, so the first paint is right.
  */
 function useColumns(ref: { current: HTMLElement | null }, colSpan: number | undefined): number {
-  const [measured, setMeasured] = useState(1);
+  const [measured, setMeasured] = useState(ANY_TABLE);
   // Counted again on each render: a column can come or go.
   useLayoutEffect(() => {
     const table = ref.current?.closest("table");

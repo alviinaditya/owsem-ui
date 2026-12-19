@@ -17,7 +17,7 @@
     "size": "turbo run size",
     "lint:pkg": "turbo run lint:pkg",
     "registry:build": "turbo run registry:build",
-    "verify": "biome ci . && turbo run build typecheck test size lint:pkg",
+    "verify": "biome ci . && turbo run build typecheck test size lint:pkg react-doctor",
     "changeset": "changeset",
     "prepare": "husky"
   },

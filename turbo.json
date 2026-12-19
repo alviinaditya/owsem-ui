@@ -45,6 +45,9 @@
         "PORT"
       ]
     },
+    "react-doctor": {
+      "dependsOn": ["^build"]
+    },
     "size": {
       "dependsOn": ["build"]
     },

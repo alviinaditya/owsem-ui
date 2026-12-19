@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "react-doctor": "node scripts/check-react-doctor.ts",
     "typecheck": "next typegen && tsc --noEmit && node scripts/check-samples.ts",
     "registry:build": "node scripts/build-registry.ts && shadcn registry validate --cwd .registry && shadcn build --cwd .registry --output ../public/r",
     "test:e2e": "playwright test",
@@ -29,6 +30,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "esbuild": "0.28.2",
+    "react-doctor": "0.9.23",
     "shadcn": "4.21.5",
     "typescript": "catalog:"
   }

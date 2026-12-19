@@ -28,10 +28,11 @@
 | `pnpm test:e2e` | Playwright Test for the docs |
 | `pnpm size` | Size budgets (size-limit, gzip) |
 | `pnpm lint:pkg` | publint and attw on the `pnpm pack` tarball |
+| `pnpm --filter docs react-doctor` | React Doctor on the installed components (after `pnpm build`) |
 | `pnpm registry:build` | shadcn registry into `apps/docs/public/r` |
 | `pnpm verify` | Every CI check above except e2e |
 
-Do not add a script named `ci`: `pnpm ci` always runs pnpm's built-in command.
+Do not add a script named `ci` or `doctor`: `pnpm ci` and `pnpm doctor` always run pnpm's built-in commands.
 
 ## Tests
 

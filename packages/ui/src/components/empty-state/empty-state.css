@@ -32,6 +32,9 @@
     min-inline-size: 0;
     padding: var(--_py) var(--_px);
     border-radius: var(--_radius);
+    /* Invisible until forced colors draw it as the edge (DP-8). */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
     background-color: var(--_tint);
     color: var(--_fg);
     font-size: 0.875rem;
@@ -113,11 +116,10 @@
     margin-block-start: var(--_gap);
   }
 
-  /* DP-8: the tint drops out, so an outline draws the area in the system color. */
-  @media (forced-colors: active) {
+  /* More contrast asked for: the edge comes back at 3:1. */
+  @media (prefers-contrast: more) {
     .ow-empty-state {
-      outline: 1px solid transparent;
-      outline-offset: -1px;
+      outline-color: var(--ow-edge);
     }
   }
 }

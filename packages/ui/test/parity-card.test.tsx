@@ -141,10 +141,28 @@ describe("Card in Tailwind CSS v4 against card.css", () => {
     await tw.parity(cases);
   });
 
-  test("and with reduced motion and more contrast, which it has no rules for", async () => {
+  test("and with reduced motion and more contrast", async () => {
     await setMedia("reduced-motion");
     await setMedia("more-contrast");
     await tw.parity(cases);
+  });
+
+  test("more contrast adds a 1px ring to the shadow, and is the well's only shadow", async () => {
+    await setMedia("more-contrast");
+    const screen = await render(
+      <>
+        <CssCard.Root data-case="panel" />
+        <CssCard.Root data-case="well" variant="well" />
+      </>,
+    );
+    const shadow = (name: string) => {
+      const el = screen.container.querySelector(`[data-case=${name}]`);
+      if (!el) throw new Error("not rendered");
+      return getComputedStyle(el).boxShadow;
+    };
+    expect(shadow("panel")).toMatch(/0px 0px 0px 1px/);
+    expect(shadow("well").match(/rgb/g)).toHaveLength(1);
+    expect(shadow("well")).toMatch(/0px 0px 0px 1px/);
   });
 
   test("hover changes the tone of a link or a button card; a plain card does not react", async () => {

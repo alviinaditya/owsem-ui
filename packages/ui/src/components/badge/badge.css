@@ -90,6 +90,13 @@
     outline-offset: 2px;
   }
 
+  /* More contrast asked for: the edge comes back at 3:1. */
+  @media (prefers-contrast: more) {
+    .ow-badge:where(:not(:focus-visible)) {
+      outline-color: var(--ow-edge);
+    }
+  }
+
   /* The tint is gone: the pill keeps its outline as the edge, and the ring is the highlight. */
   @media (forced-colors: active) {
     .ow-badge:focus-visible {

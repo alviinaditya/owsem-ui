@@ -140,6 +140,17 @@
     font-size: 0.8125rem;
   }
 
+  /* More contrast asked for: an edge ring at 3:1, on the shadow; the well has the ring alone. */
+  @media (prefers-contrast: more) {
+    .ow-card {
+      --_shadow: var(--ow-surface-shadow), 0 0 0 1px var(--ow-edge);
+    }
+
+    .ow-card--well {
+      --_shadow: 0 0 0 1px var(--ow-edge);
+    }
+  }
+
   /* DP-8: the fill and the shadow drop out, so an outline draws the edge in the system color. */
   @media (forced-colors: active) {
     .ow-card {

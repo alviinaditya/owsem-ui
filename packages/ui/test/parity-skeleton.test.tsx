@@ -88,6 +88,24 @@ describe("Skeleton in Tailwind CSS v4 against skeleton.css", () => {
     await tw.parity(cases);
   });
 
+  test("more contrast draws the edge on a shape and on each text line", async () => {
+    await setMedia("more-contrast");
+    const screen = await render(
+      <>
+        <CssSkeleton />
+        <CssSkeleton variant="circle" />
+        <CssSkeleton variant="text" lines={2} />
+      </>,
+    );
+    const drawn = [...screen.container.querySelectorAll("[data-slot^=skeleton]")].filter(
+      (el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)",
+    );
+    expect(drawn).toHaveLength(4);
+    for (const el of drawn) {
+      expect(getComputedStyle(el).outlineColor).not.toBe("rgba(0, 0, 0, 0)");
+    }
+  });
+
   test("the pulse is the same: keyframes, duration, easing", async () => {
     await tw.motion(cases);
   });

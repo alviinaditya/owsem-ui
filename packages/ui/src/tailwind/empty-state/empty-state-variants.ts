@@ -32,8 +32,8 @@ const root = [
   "bg-(color:--_tint)",
   // Type.
   "text-(color:--_fg) text-[0.875rem] leading-[1.5] text-center",
-  // The tint drops out, so an outline draws the area in the system color.
-  "forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-transparent",
+  // Invisible until forced colors draw it as the edge, or more contrast asks for it at 3:1.
+  "outline-1 -outline-offset-1 outline-transparent contrast-more:outline-(color:--ow-edge)",
 ];
 
 // A one-liner: "Nothing yet" says less than a title.

@@ -48,8 +48,10 @@ const root = [
 const variants = cva(root, {
   variants: {
     variant: {
-      default: "[--_bg:var(--ow-panel)] [--_shadow:var(--ow-surface-shadow)]",
-      well: "[--_bg:var(--ow-well-bg)] [--_shadow:none]",
+      // More contrast asked for: an edge ring at 3:1, on the shadow; the well has the ring alone.
+      default:
+        "[--_bg:var(--ow-panel)] [--_shadow:var(--ow-surface-shadow)] contrast-more:[--_shadow:var(--ow-surface-shadow),0_0_0_1px_var(--ow-edge)]",
+      well: "[--_bg:var(--ow-well-bg)] [--_shadow:none] contrast-more:[--_shadow:0_0_0_1px_var(--ow-edge)]",
     },
     size: {
       sm: "[--_pad:16px] [--_gap:12px]",

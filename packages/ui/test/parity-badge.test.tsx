@@ -139,6 +139,14 @@ describe("Badge in Tailwind CSS v4 against badge.css", () => {
     await tw.parity(cases, { pseudo });
   });
 
+  test("more contrast draws the edge in the edge color", async () => {
+    await setMedia("more-contrast");
+    const screen = await render(<CssBadge>New</CssBadge>);
+    const badge = screen.container.querySelector("[data-slot=badge]");
+    if (!badge) throw new Error("not rendered");
+    expect(getComputedStyle(badge).outlineColor).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
   test("transitions and animations are the same", async () => {
     await tw.motion(cases);
   });

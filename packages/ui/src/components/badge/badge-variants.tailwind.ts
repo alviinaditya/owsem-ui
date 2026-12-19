@@ -27,6 +27,8 @@ const root = [
   "text-(color:--_fg)",
   // A leading (or trailing) icon, as tall as the text.
   "[&>svg]:flex-none [&>svg]:size-[1em]",
+  // More contrast asked for: the edge comes back at 3:1.
+  "contrast-more:not-focus-visible:outline-(color:--ow-edge)",
   // Rendered as a link or a button: the focus ring, 2px outside the pill.
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--ow-focus)",
   "forced-colors:focus-visible:outline-[Highlight]",

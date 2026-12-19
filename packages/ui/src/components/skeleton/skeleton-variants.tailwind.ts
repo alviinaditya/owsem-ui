@@ -21,10 +21,10 @@ const root = [
 ];
 
 // The shapes carry the tint, a tint of the text color with no edge. The outline is invisible
-// until forced colors draw it as the edge.
+// until forced colors draw it as the edge, or more contrast asks for it at 3:1.
 const tint = [
   "bg-[color-mix(in_oklab,var(--ow-fg)_8%,transparent)]",
-  "outline-1 -outline-offset-1 outline-transparent",
+  "outline-1 -outline-offset-1 outline-transparent contrast-more:outline-(color:--ow-edge)",
 ];
 
 const variantStyles = {

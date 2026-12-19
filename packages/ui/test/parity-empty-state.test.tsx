@@ -120,10 +120,22 @@ describe("Empty State in Tailwind CSS v4 against empty-state.css", () => {
     await tw.parity(cases);
   });
 
-  test("and with reduced motion and more contrast, which it has no rules for", async () => {
+  test("and with reduced motion and more contrast", async () => {
     await setMedia("reduced-motion");
     await setMedia("more-contrast");
     await tw.parity(cases);
+  });
+
+  test("more contrast draws the edge in the edge color", async () => {
+    await setMedia("more-contrast");
+    const screen = await render(
+      <CssEmptyState.Root>
+        <CssEmptyState.Title>Nothing here</CssEmptyState.Title>
+      </CssEmptyState.Root>,
+    );
+    const root = screen.container.querySelector("[data-slot=empty-state]");
+    if (!root) throw new Error("not rendered");
+    expect(getComputedStyle(root).outlineColor).not.toBe("rgba(0, 0, 0, 0)");
   });
 
   test("has no transitions or animations", async () => {

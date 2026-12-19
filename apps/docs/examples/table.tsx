@@ -4,7 +4,7 @@ import { Pagination, paginationRange, Select } from "owsem-ui/base";
 import { Table } from "owsem-ui/owsem";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile, importPath, stringArray } from "@/lib/examples";
+import { defineComponent, exampleFile, importPath, literal } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import { isDefaultSetup, type TokenSetup } from "@/lib/token-setup";
 
@@ -423,12 +423,6 @@ const bodyLines = (body: string[][]) => [
 
 const indent = (lines: string[]) => lines.map((line) => `  ${line}`);
 
-/** An object literal on one line, for the data a sample shows. */
-const literal = (value: Record<string, string>) =>
-  `{ ${Object.entries(value)
-    .map(([key, text]) => `${key}: ${JSON.stringify(text)}`)
-    .join(", ")} }`;
-
 const invoice = ([id, status, method, amount]: string[]) => ({
   id: id as string,
   status: status as string,
@@ -826,7 +820,7 @@ export const tableDefinition = defineComponent({
               "  const to = Math.min(page * pageSize, invoices.length);",
             ],
             [
-              `const statuses = ${stringArray([t.paid, t.pending, t.unpaid])};`,
+              `const statuses = ${literal([t.paid, t.pending, t.unpaid])};`,
               `const invoices = Array.from({ length: ${TOTAL} }, (_, i) => ({`,
               `  id: \`INV-\${String(i + 1).padStart(3, "0")}\`,`,
               "  status: statuses[i % 3],",

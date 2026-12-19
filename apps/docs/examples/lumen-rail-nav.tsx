@@ -282,7 +282,7 @@ export const lumenRailNavDefinition = defineComponent({
               "  const go = (by: number) => setIndex((i) => (i + by + pages.length) % pages.length);",
               "  return (",
               "    <>",
-              "      <Sidebar path={pages[index]} />",
+              '      <Sidebar path={pages[index] ?? "/"} />',
               `      <Button onClick={() => go(-1)}>${t.previous}</Button>`,
               `      <Button onClick={() => go(1)}>${t.next}</Button>`,
               "    </>",

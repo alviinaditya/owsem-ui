@@ -47,9 +47,13 @@ export const defineComponent = (definition: ComponentDefinition): ComponentDefin
 export const importPath = (setup: TokenSetup, item: string): string =>
   isDefaultSetup(setup) ? "owsem-ui/base" : `@/components/owsem/${item}`;
 
-/** A one-line array literal of strings, for the data a sample shows. */
-export const stringArray = (values: readonly string[]): string =>
-  `[${values.map((value) => JSON.stringify(value)).join(", ")}]`;
+/** Data as a one-line literal the way one writes it: spaced, with bare keys. */
+export const literal = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(literal).join(", ")}]`;
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  const entries = Object.entries(value).map(([key, item]) => `${key}: ${literal(item)}`);
+  return `{ ${entries.join(", ")} }`;
+};
 
 /**
  * The import lines for names of Base components: one line from the package, one per component in

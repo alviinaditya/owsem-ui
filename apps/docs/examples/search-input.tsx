@@ -4,7 +4,7 @@ import { Field } from "owsem-ui/base";
 import { SearchInput, type SearchInputSize } from "owsem-ui/owsem";
 import { useEffect, useRef, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile, importPath } from "@/lib/examples";
+import { defineComponent, exampleFile, importPath, literal } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import { isDefaultSetup, type TokenSetup } from "@/lib/token-setup";
 
@@ -250,7 +250,7 @@ export const searchInputDefinition = defineComponent({
             ],
             [
               '  const [query, setQuery] = useState("");',
-              `  const shown = ${JSON.stringify(FRUIT[lang])}.filter((name) =>`,
+              `  const shown = ${literal(FRUIT[lang])}.filter((name) =>`,
               "    name.toLowerCase().includes(query.toLowerCase()),",
               "  );",
             ],

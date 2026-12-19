@@ -132,6 +132,7 @@ writeFileSync(
       noUnusedLocals: true,
       noUnusedParameters: true,
       noFallthroughCasesInSwitch: true,
+      noUncheckedIndexedAccess: true,
       verbatimModuleSyntax: true,
       isolatedModules: true,
       skipLibCheck: true,

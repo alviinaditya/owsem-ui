@@ -3,7 +3,7 @@
 import { Autocomplete, type AutocompleteSize, Field } from "owsem-ui/base";
 import { Fragment, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile, importLines } from "@/lib/examples";
+import { defineComponent, exampleFile, importLines, literal } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import type { TokenSetup } from "@/lib/token-setup";
 
@@ -381,7 +381,7 @@ export const autocompleteDefinition = defineComponent({
           ]),
           [
             "  type Group = { value: string; items: string[] };",
-            `  const groups: Group[] = ${JSON.stringify(groups(lang))};`,
+            `  const groups: Group[] = ${literal(groups(lang))};`,
           ],
         ),
         FIELD_CSS,

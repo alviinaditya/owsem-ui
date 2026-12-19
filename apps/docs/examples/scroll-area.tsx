@@ -3,7 +3,7 @@
 import { ScrollArea, Separator } from "owsem-ui/base";
 import { Fragment } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile, importPath } from "@/lib/examples";
+import { defineComponent, exampleFile, importPath, literal } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 
 const TEXT = {
@@ -123,7 +123,7 @@ function Parts({ pin }: { pin?: boolean }) {
 /** The examples' code: a few notes or log lines are the content, as short data. */
 const notesData = (lang: Lang) => [
   "const notes = [",
-  ...TEXT[lang].notes.slice(0, 5).map((note) => `  ${JSON.stringify(note)},`),
+  ...TEXT[lang].notes.slice(0, 5).map((note) => `  ${literal(note)},`),
   "];",
 ];
 const logData = [

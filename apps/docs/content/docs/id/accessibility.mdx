@@ -131,6 +131,9 @@ Berikan teks bahasa Anda di tempat Anda menerjemahkan bagian halaman lainnya.
 | Color Picker, Color Picker Popover | `Color picker`, `Saturation and brightness`, `Saturation`, `Brightness`, `Hue`, `Opacity`, `Pick a color from the screen`, `Format`, `Hex`, `Red`, `Green`, `Blue`, `Lightness`, `Swatches` | `labels`, objek dengan salah satu kunci itu |
 | Sidebar | `Sidebar` (`nav` milik Root), `Toggle sidebar` (Trigger tanpa children) | `aria-label` pada Root atau Trigger |
 | Number Field | `Decrease`, `Increase` (tombol stepper, dari Base UI) | `aria-label` pada tiap stepper |
+| Password Input | `Show password` (tombol tampil), `Password strength`, `Very weak`, `Weak`, `Fair`, `Good`, `Strong` (PasswordStrength), `Password requirements`, `met`, `not met` (PasswordRequirements) | `labels={{ show }}`, dan `labels` pada PasswordStrength (`name`, `veryWeak`, `weak`, `fair`, `good`, `strong`) dan PasswordRequirements (`name`, `met`, `unmet`) |
+| Search Input | `Clear search` (tombol hapus) | `labels={{ clear }}` |
+| Tag Input | `Tags` (grid), `Remove <tag>`, `<tags> added`, `<tag> removed`, `<tag> is already added`, `Up to <n> tags`, `<tag> can't be added` | `labels={{ list, remove, added, removed, duplicate, limit, invalid }}`, masing-masing string atau fungsi dari tag |
 
 Bagian yang Anda beri children sendiri, seperti Trigger dengan kata yang terlihat, mengambil namanya
 dari children itu. `labels` milik Color Picker juga menamai slider dan kolom di dalamnya, jadi isi

@@ -203,8 +203,8 @@ export const alertDefinition = defineComponent({
       id: "tones",
       title: { id: "Nada", en: "Tones" },
       description: {
-        id: "Lima nada, masing-masing dengan tint dan ikon berbentuk sendiri, jadi warna tak pernah jadi satu-satunya tanda. Critical memakai role alert.",
-        en: "Five tones, each with its own tint and an icon of its own shape, so color is never the only signal. Critical has the alert role.",
+        id: "Lima nada, masing-masing dengan tint sendiri dan, kecuali Neutral dan Accent yang sama-sama ikon info, ikon berbentuk sendiri, jadi warna tak pernah jadi satu-satunya tanda. Critical memakai role alert.",
+        en: "Five tones, each with its own tint and, except Neutral and Accent, which share the info icon, an icon of its own shape, so color is never the only signal. Critical has the alert role.",
       },
       uses: ["Alert", "Alert.Icon", "Alert.Title", "Alert.Description"],
       demo: (lang) => <Tones lang={lang} />,

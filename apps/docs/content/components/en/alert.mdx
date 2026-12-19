@@ -112,8 +112,8 @@ An alert is not focusable; the buttons and links in its Actions are, in the page
   tone only for what needs attention now. The others have `role="status"`, read out politely when
   they appear or change. An alert that is on the page from the start is not announced; pass
   `role="note"` for one that never changes.
-- The tone is never the only signal: each tone's icon has its own shape, and the title says what
-  happened. The icon is hidden from screen readers, so write the title for them too.
+- The tone is never the only signal: each tone's icon has its own shape (Neutral and Accent share the
+  info icon, and differ by tint), and the title says what happened. The icon is hidden from screen readers, so write the title for them too.
 - The title and the description have 4.5:1 contrast on every tint, in both themes.
 - With `prefers-contrast: more` the alert gets a 1px edge; in forced colors it keeps its outline,
   and the icon takes the text color.

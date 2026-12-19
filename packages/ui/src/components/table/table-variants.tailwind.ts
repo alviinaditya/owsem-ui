@@ -56,7 +56,8 @@ export function tableVariants({ size }: TableVariantProps = {}): string {
 // and the edges fading by --fade-size.
 const scroller = ["[--fade-size:28px] rounded-[inherit]"];
 
-const scroll = ["overscroll-x-contain"];
+// The fade's mask would also hide the caption, which sits above the card: it masks no outside.
+const scroll = ["overscroll-x-contain [mask-clip:no-clip]"];
 
 const table = [
   "w-full border-separate border-spacing-0 tabular-nums",

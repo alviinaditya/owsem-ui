@@ -56,8 +56,10 @@
     border-radius: inherit;
   }
 
+  /* The fade's mask would also hide the caption, which sits above the card: it masks no outside. */
   .ow-table__scroll {
     overscroll-behavior-x: contain;
+    mask-clip: no-clip;
   }
 
   .ow-table__table {

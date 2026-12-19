@@ -1329,3 +1329,8 @@ describe("Table spans before the browser counts", () => {
     },
   );
 });
+
+test("the scroll fade's mask leaves the caption above the card unmasked", async () => {
+  await render(<Plain caption="Props" />);
+  expect(getComputedStyle(q(".ow-table__scroll")).maskClip).toMatch(/^no-clip(, no-clip)*$/);
+});

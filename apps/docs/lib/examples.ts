@@ -47,6 +47,10 @@ export const defineComponent = (definition: ComponentDefinition): ComponentDefin
 export const importPath = (setup: TokenSetup, item: string): string =>
   isDefaultSetup(setup) ? "owsem-ui/base" : `@/components/owsem/${item}`;
 
+/** A one-line array literal of strings, for the data a sample shows. */
+export const stringArray = (values: readonly string[]): string =>
+  `[${values.map((value) => JSON.stringify(value)).join(", ")}]`;
+
 /**
  * The import lines for names of Base components: one line from the package, one per component in
  * the CLI's copied setup, where each lives in its own file.

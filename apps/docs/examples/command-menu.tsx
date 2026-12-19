@@ -395,7 +395,7 @@ const file = (
     ],
     [
       "  // Your own navigation.",
-      "  const go = (page: string) => window.location.assign(`/${page}`);",
+      `  const go = (page: string) => window.location.assign(\`/\${page}\`);`,
       "  // ⌘K or Ctrl K opens it from anywhere; shortcut={false} turns that off.",
       "  const groups = [",
       `    { value: "${pages?.value}", items: [${pages?.items

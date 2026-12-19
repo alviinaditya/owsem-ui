@@ -3,7 +3,7 @@
 import { Combobox, type ComboboxSize, Field } from "owsem-ui/base";
 import { Fragment, useEffect, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile, importLines } from "@/lib/examples";
+import { defineComponent, exampleFile, importLines, stringArray } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import type { TokenSetup } from "@/lib/token-setup";
 
@@ -547,7 +547,7 @@ export const comboboxDefinition = defineComponent({
             "    return () => clearTimeout(timer);",
             "  }, [query]);",
           ],
-          [`const names = ${JSON.stringify(TEXT[lang].names)};`],
+          [`const names = ${stringArray(TEXT[lang].names)};`],
         ),
         FIELD_CSS,
       ],

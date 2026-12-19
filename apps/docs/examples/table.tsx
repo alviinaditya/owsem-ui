@@ -4,7 +4,7 @@ import { Pagination, paginationRange, Select } from "owsem-ui/base";
 import { Table } from "owsem-ui/owsem";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile, importPath } from "@/lib/examples";
+import { defineComponent, exampleFile, importPath, stringArray } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import { isDefaultSetup, type TokenSetup } from "@/lib/token-setup";
 
@@ -826,12 +826,12 @@ export const tableDefinition = defineComponent({
               "  const to = Math.min(page * pageSize, invoices.length);",
             ],
             [
-              `const statuses = ${JSON.stringify([t.paid, t.pending, t.unpaid])};`,
+              `const statuses = ${stringArray([t.paid, t.pending, t.unpaid])};`,
               `const invoices = Array.from({ length: ${TOTAL} }, (_, i) => ({`,
-              '  id: `INV-${String(i + 1).padStart(3, "0")}`,',
+              `  id: \`INV-\${String(i + 1).padStart(3, "0")}\`,`,
               "  status: statuses[i % 3],",
               `  method: i % 2 ? ${JSON.stringify(t.transfer)} : ${JSON.stringify(t.card)},`,
-              "  amount: `$${(100 + ((i * 70) % 450)).toFixed(2)}`,",
+              `  amount: \`$\${(100 + ((i * 70) % 450)).toFixed(2)}\`,`,
               "}));",
             ],
           ),

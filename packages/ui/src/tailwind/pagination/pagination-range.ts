@@ -1,8 +1,12 @@
 // Generated from components/pagination by scripts/build-tailwind.ts; do not edit.
 // No "use client": a plain function, for Server Components too.
 
-/** A page number, or `"ellipsis"` where pages are left out. */
-export type PaginationRangeItem = number | "ellipsis";
+/**
+ * A page number, or a marker where pages are left out: `"ellipsis-start"` before the pages around
+ * the current one, `"ellipsis-end"` after them. They differ, so an item is its own React key;
+ * narrow with `typeof item === "number"`.
+ */
+export type PaginationRangeItem = number | "ellipsis-start" | "ellipsis-end";
 
 export interface PaginationRangeOptions {
   /** The current page, from 1. Clamped to 1 and `pageCount`. */
@@ -22,12 +26,13 @@ const whole = (value: number | undefined, fallback: number): number =>
   Math.max(0, Math.floor(Number.isFinite(value) ? (value as number) : fallback));
 
 /**
- * The page numbers to show, with `"ellipsis"` where pages are left out: the first and last
+ * The page numbers to show, with a marker where pages are left out: the first and last
  * `boundaries`, and `siblings` on each side of the current page. The list keeps one length,
  * `2 × boundaries + 2 × siblings + 3`, whatever the page, so the buttons do not shift under the
- * pointer; an ellipsis always stands for two pages or more (a single one is shown instead).
+ * pointer; a marker always stands for two pages or more (a single one is shown instead).
  *
- *   paginationRange({ page: 6, pageCount: 20 }) // [1, "ellipsis", 5, 6, 7, "ellipsis", 20]
+ *   paginationRange({ page: 6, pageCount: 20 })
+ *   // [1, "ellipsis-start", 5, 6, 7, "ellipsis-end", 20]
  */
 export function paginationRange({
   page,
@@ -51,9 +56,9 @@ export function paginationRange({
 
   return [
     ...start,
-    from > b + 2 ? "ellipsis" : b + 1,
+    from > b + 2 ? "ellipsis-start" : b + 1,
     ...span(from, to),
-    to < count - b - 1 ? "ellipsis" : count - b,
+    to < count - b - 1 ? "ellipsis-end" : count - b,
     ...end,
   ];
 }

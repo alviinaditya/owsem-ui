@@ -61,17 +61,16 @@ function Pager({ lang, page, pageCount, onPage, size, iconOnly, stepsOnly, sibli
         </Pagination.Item>
         {stepsOnly
           ? null
-          : paginationRange({ page, pageCount, siblings }).map((item, i) =>
-              item === "ellipsis" ? (
-                // biome-ignore lint/suspicious/noArrayIndexKey: an ellipsis has only its place
-                <Pagination.Item key={`ellipsis-${i}`}>
-                  <Pagination.Ellipsis />
-                </Pagination.Item>
-              ) : (
+          : paginationRange({ page, pageCount, siblings }).map((item) =>
+              typeof item === "number" ? (
                 <Pagination.Item key={item}>
                   <Pagination.Link render={button} current={item === page} onClick={go(item)}>
                     {item}
                   </Pagination.Link>
+                </Pagination.Item>
+              ) : (
+                <Pagination.Item key={item}>
+                  <Pagination.Ellipsis />
                 </Pagination.Item>
               ),
             )}
@@ -196,12 +195,8 @@ const pagerCode = (
     ...step("Previous", t.previous, "page <= 1", "page - 1"),
     ...(steps
       ? [
-          `    {paginationRange(${range}).map((item, i) =>`,
-          '      item === "ellipsis" ? (',
-          `        <Pagination.Item key={\`ellipsis-\${i}\`}>`,
-          "          <Pagination.Ellipsis />",
-          "        </Pagination.Item>",
-          "      ) : (",
+          `    {paginationRange(${range}).map((item) =>`,
+          '      typeof item === "number" ? (',
           "        <Pagination.Item key={item}>",
           "          <Pagination.Link",
           '            render={<button type="button" />}',
@@ -210,6 +205,10 @@ const pagerCode = (
           "          >",
           "            {item}",
           "          </Pagination.Link>",
+          "        </Pagination.Item>",
+          "      ) : (",
+          "        <Pagination.Item key={item}>",
+          "          <Pagination.Ellipsis />",
           "        </Pagination.Item>",
           "      ),",
           "    )}",

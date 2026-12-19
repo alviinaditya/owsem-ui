@@ -21,7 +21,8 @@ function resolveColor(value: string, scope: Element = document.body): string {
 
 const KEY = "color-mix(in oklab, var(--ow-accent) 14%, var(--ow-raised-bg))";
 const ON = "color-mix(in oklab, var(--ow-accent) 70%, var(--ow-fg))";
-const E = "ellipsis" as const;
+const S = "ellipsis-start" as const;
+const N = "ellipsis-end" as const;
 
 /** Pages 1 to `count` with `page` current, as links, between Previous and Next. */
 function Pages({
@@ -97,42 +98,42 @@ describe("paginationRange", () => {
 
   test("keeps the ends and the current page's siblings, with ellipses between", () => {
     const at = (page: number) => paginationRange({ page, pageCount: 20 });
-    expect(at(1)).toEqual([1, 2, 3, 4, 5, E, 20]);
-    expect(at(4)).toEqual([1, 2, 3, 4, 5, E, 20]);
-    expect(at(5)).toEqual([1, E, 4, 5, 6, E, 20]);
-    expect(at(10)).toEqual([1, E, 9, 10, 11, E, 20]);
-    expect(at(16)).toEqual([1, E, 15, 16, 17, E, 20]);
-    expect(at(17)).toEqual([1, E, 16, 17, 18, 19, 20]);
-    expect(at(20)).toEqual([1, E, 16, 17, 18, 19, 20]);
+    expect(at(1)).toEqual([1, 2, 3, 4, 5, N, 20]);
+    expect(at(4)).toEqual([1, 2, 3, 4, 5, N, 20]);
+    expect(at(5)).toEqual([1, S, 4, 5, 6, N, 20]);
+    expect(at(10)).toEqual([1, S, 9, 10, 11, N, 20]);
+    expect(at(16)).toEqual([1, S, 15, 16, 17, N, 20]);
+    expect(at(17)).toEqual([1, S, 16, 17, 18, 19, 20]);
+    expect(at(20)).toEqual([1, S, 16, 17, 18, 19, 20]);
   });
 
   test("takes other siblings and boundaries", () => {
     expect(paginationRange({ page: 10, pageCount: 20, siblings: 2 })).toEqual([
       1,
-      E,
+      S,
       8,
       9,
       10,
       11,
       12,
-      E,
+      N,
       20,
     ]);
     expect(paginationRange({ page: 10, pageCount: 20, boundaries: 2 })).toEqual([
       1,
       2,
-      E,
+      S,
       9,
       10,
       11,
-      E,
+      N,
       19,
       20,
     ]);
     expect(paginationRange({ page: 10, pageCount: 20, siblings: 0, boundaries: 0 })).toEqual([
-      E,
+      S,
       10,
-      E,
+      N,
     ]);
   });
 
@@ -159,7 +160,8 @@ describe("paginationRange", () => {
             const range = paginationRange({ page, pageCount, siblings, boundaries });
             const where = JSON.stringify({ page, pageCount, siblings, boundaries, range });
             expect(range.length, where).toBe(Math.min(pageCount, slots));
-            const numbers = range.filter((item): item is number => item !== E);
+            const numbers = range.filter((item): item is number => typeof item === "number");
+            expect(new Set(range).size, where).toBe(range.length);
             expect(numbers, where).toContain(page);
             if (boundaries > 0) expect(numbers, where).toContain(1);
             if (boundaries > 0) expect(numbers, where).toContain(pageCount);
@@ -169,7 +171,7 @@ describe("paginationRange", () => {
             // An ellipsis stands for two pages or more, and never sits at the edge of a gap-free
             // run: the numbers around it are at least three apart.
             range.forEach((item: PaginationRangeItem, i) => {
-              if (item !== E) return;
+              if (typeof item === "number") return;
               const before = range[i - 1];
               const after = range[i + 1];
               const low = typeof before === "number" ? before : 0;

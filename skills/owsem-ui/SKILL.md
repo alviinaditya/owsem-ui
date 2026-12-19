@@ -1660,13 +1660,13 @@ import { Pagination, paginationRange } from "owsem-ui/base"; // or "@/components
     <Pagination.Item>
       <Pagination.Previous href={`?page=${page - 1}`} label="Previous" disabled={page <= 1} />
     </Pagination.Item>
-    {paginationRange({ page, pageCount }).map((item, i) =>
-      item === "ellipsis" ? (
-        <Pagination.Item key={`ellipsis-${i}`}><Pagination.Ellipsis /></Pagination.Item>
-      ) : (
+    {paginationRange({ page, pageCount }).map((item) =>
+      typeof item === "number" ? (
         <Pagination.Item key={item}>
           <Pagination.Link href={`?page=${item}`} current={item === page}>{item}</Pagination.Link>
         </Pagination.Item>
+      ) : (
+        <Pagination.Item key={item}><Pagination.Ellipsis /></Pagination.Item>
       ),
     )}
     <Pagination.Item>
@@ -1677,8 +1677,9 @@ import { Pagination, paginationRange } from "owsem-ui/base"; // or "@/components
 ```
 
 - `paginationRange({ page, pageCount, siblings = 1, boundaries = 1 })` returns numbers and
-  `"ellipsis"`: always `2 × boundaries + 2 × siblings + 3` items, so nothing shifts, and an ellipsis
-  stands for two pages or more. Do not write your own page-window logic.
+  the markers `"ellipsis-start"` and `"ellipsis-end"` (distinct, so `key={item}` works; narrow with
+  `typeof item === "number"`): always `2 × boundaries + 2 × siblings + 3` items, so nothing shifts,
+  and a marker stands for two pages or more. Do not write your own page-window logic.
 - Root renders `nav` (named "Pagination"; pass `aria-label`), with `size` `"sm"`, `"md"` (default),
   or `"lg"`: 32, 40, 48px tall, for every part. List is `ul`, Item `li`.
 - Link, Previous, and Next render `a` by default (pages per URL; a router link goes in `render`). For a

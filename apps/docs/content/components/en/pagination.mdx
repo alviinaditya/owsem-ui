@@ -24,16 +24,16 @@ export function Pages({ page, pageCount }: { page: number; pageCount: number }) 
         <Pagination.Item>
           <Pagination.Previous href={`?page=${page - 1}`} disabled={page <= 1} />
         </Pagination.Item>
-        {paginationRange({ page, pageCount }).map((item, i) =>
-          item === "ellipsis" ? (
-            <Pagination.Item key={`ellipsis-${i}`}>
-              <Pagination.Ellipsis />
-            </Pagination.Item>
-          ) : (
+        {paginationRange({ page, pageCount }).map((item) =>
+          typeof item === "number" ? (
             <Pagination.Item key={item}>
               <Pagination.Link href={`?page=${item}`} current={item === page}>
                 {item}
               </Pagination.Link>
+            </Pagination.Item>
+          ) : (
+            <Pagination.Item key={item}>
+              <Pagination.Ellipsis />
             </Pagination.Item>
           ),
         )}
@@ -51,10 +51,11 @@ ghost, so they press and take focus as Buttons do; the page under the pointer is
 the current page is the accent-tint key of Toggle Group's selected item.
 
 The parts draw; `paginationRange` decides what to draw. It returns the page numbers to show, with
-`"ellipsis"` where pages are left out: the first and last `boundaries` (1), and `siblings` (1) on
-each side of the current page. The list always has `2 × boundaries + 2 × siblings + 3` items, so the
-buttons do not jump under the pointer as the page changes, and an ellipsis always stands for two
-pages or more.
+`"ellipsis-start"` and `"ellipsis-end"` where pages are left out: the first and last `boundaries` (1),
+and `siblings` (1) on each side of the current page. The list always has
+`2 × boundaries + 2 × siblings + 3` items, so the buttons do not jump under the pointer as the page
+changes, and a marker always stands for two pages or more. The two markers differ, so every item is
+its own `key`; tell a page from a marker with `typeof item === "number"`.
 
 ### Links or buttons
 
@@ -155,7 +156,7 @@ Renders a `span` with `aria-hidden` and three dots (Lucide `ellipsis`), the size
 ### paginationRange
 
 ```ts
-paginationRange({ page, pageCount, siblings = 1, boundaries = 1 }): (number | "ellipsis")[]
+paginationRange({ page, pageCount, siblings = 1, boundaries = 1 }): (number | "ellipsis-start" | "ellipsis-end")[]
 ```
 
 `page` is clamped to 1 and `pageCount`; a `pageCount` of 0 gives `[]`. A plain function, so it runs

@@ -364,13 +364,8 @@ function Paged({ lang }: { lang: Lang }) {
                       onClick={() => setPage(page - 1)}
                     />
                   </Pagination.Item>
-                  {paginationRange({ page, pageCount }).map((item, i) =>
-                    item === "ellipsis" ? (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: an ellipsis has only its place
-                      <Pagination.Item key={`ellipsis-${i}`}>
-                        <Pagination.Ellipsis />
-                      </Pagination.Item>
-                    ) : (
+                  {paginationRange({ page, pageCount }).map((item) =>
+                    typeof item === "number" ? (
                       <Pagination.Item key={item}>
                         <Pagination.Link
                           render={button}
@@ -379,6 +374,10 @@ function Paged({ lang }: { lang: Lang }) {
                         >
                           {item}
                         </Pagination.Link>
+                      </Pagination.Item>
+                    ) : (
+                      <Pagination.Item key={item}>
+                        <Pagination.Ellipsis />
                       </Pagination.Item>
                     ),
                   )}
@@ -785,12 +784,8 @@ export const tableDefinition = defineComponent({
               "                  onClick={() => setPage(page - 1)}",
               "                />",
               "              </Pagination.Item>",
-              "              {paginationRange({ page, pageCount }).map((item, i) =>",
-              '                item === "ellipsis" ? (',
-              `                  <Pagination.Item key={\`ellipsis-\${i}\`}>`,
-              "                    <Pagination.Ellipsis />",
-              "                  </Pagination.Item>",
-              "                ) : (",
+              "              {paginationRange({ page, pageCount }).map((item) =>",
+              '                typeof item === "number" ? (',
               "                  <Pagination.Item key={item}>",
               "                    <Pagination.Link",
               '                      render={<button type="button" />}',
@@ -799,6 +794,10 @@ export const tableDefinition = defineComponent({
               "                    >",
               "                      {item}",
               "                    </Pagination.Link>",
+              "                  </Pagination.Item>",
+              "                ) : (",
+              "                  <Pagination.Item key={item}>",
+              "                    <Pagination.Ellipsis />",
               "                  </Pagination.Item>",
               "                ),",
               "              )}",

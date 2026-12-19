@@ -28,16 +28,16 @@ export function Pages({ page, pageCount }: { page: number; pageCount: number }) 
             disabled={page <= 1}
           />
         </Pagination.Item>
-        {paginationRange({ page, pageCount }).map((item, i) =>
-          item === "ellipsis" ? (
-            <Pagination.Item key={`ellipsis-${i}`}>
-              <Pagination.Ellipsis />
-            </Pagination.Item>
-          ) : (
+        {paginationRange({ page, pageCount }).map((item) =>
+          typeof item === "number" ? (
             <Pagination.Item key={item}>
               <Pagination.Link href={`?page=${item}`} current={item === page}>
                 {item}
               </Pagination.Link>
+            </Pagination.Item>
+          ) : (
+            <Pagination.Item key={item}>
+              <Pagination.Ellipsis />
             </Pagination.Item>
           ),
         )}
@@ -60,10 +60,12 @@ disorot Glide, dan halaman yang sedang dibuka tampil sebagai kunci tint aksen, s
 terpilih di Toggle Group.
 
 Bagian-bagiannya hanya menggambar; `paginationRange` yang menentukan apa yang digambar. Fungsi ini
-mengembalikan nomor halaman yang ditampilkan, dengan `"ellipsis"` di tempat halaman yang dilewati:
-`boundaries` (1) halaman pertama dan terakhir, serta `siblings` (1) di kiri dan kanan halaman ini.
-Panjang daftarnya selalu `2 × boundaries + 2 × siblings + 3`, sehingga tombol tidak bergeser di bawah
-pointer saat halaman berganti, dan satu elipsis selalu mewakili dua halaman atau lebih.
+mengembalikan nomor halaman yang ditampilkan, dengan `"ellipsis-start"` dan `"ellipsis-end"` di
+tempat halaman yang dilewati: `boundaries` (1) halaman pertama dan terakhir, serta `siblings` (1) di
+kiri dan kanan halaman ini. Panjang daftarnya selalu `2 × boundaries + 2 × siblings + 3`, sehingga
+tombol tidak bergeser di bawah pointer saat halaman berganti, dan satu penanda selalu mewakili dua
+halaman atau lebih. Kedua penanda berbeda, jadi setiap item menjadi `key`-nya sendiri; bedakan
+halaman dari penanda dengan `typeof item === "number"`.
 
 ### Tautan atau tombol
 
@@ -166,7 +168,7 @@ Merender `span` dengan `aria-hidden` berisi titik tiga (Lucide `ellipsis`), seuk
 ### paginationRange
 
 ```ts
-paginationRange({ page, pageCount, siblings = 1, boundaries = 1 }): (number | "ellipsis")[]
+paginationRange({ page, pageCount, siblings = 1, boundaries = 1 }): (number | "ellipsis-start" | "ellipsis-end")[]
 ```
 
 `page` dibatasi antara 1 dan `pageCount`; `pageCount` 0 menghasilkan `[]`. Fungsi biasa, jadi bisa

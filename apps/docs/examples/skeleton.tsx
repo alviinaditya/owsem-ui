@@ -31,7 +31,7 @@ const TEXT = {
 const SHAPES = [
   { name: "rect", shape: <Skeleton width={96} height={56} /> },
   { name: "circle", shape: <Skeleton variant="circle" width={56} /> },
-  { name: "text", shape: <Skeleton variant="text" lines={3} width={120} /> },
+  { name: "text", shape: <Skeleton variant="text" lines={3} width={96} /> },
 ];
 
 function Shapes() {
@@ -91,7 +91,7 @@ function Loading({ lang }: { lang: Lang }) {
           <>
             <Skeleton variant="circle" />
             <div className="demo-skeleton-grow">
-              <Skeleton variant="text" width="45%" />
+              <Skeleton variant="text" />
               <div className="demo-skeleton-muted">
                 <Skeleton variant="text" width="70%" />
               </div>
@@ -131,7 +131,7 @@ export const skeletonDefinition = defineComponent({
           [
             "<Skeleton width={96} height={56} />",
             '<Skeleton variant="circle" width={56} />',
-            '<Skeleton variant="text" lines={3} width={120} />',
+            '<Skeleton variant="text" lines={3} width={96} />',
           ],
         ),
       ],
@@ -217,7 +217,7 @@ export const skeletonDefinition = defineComponent({
             '      <Skeleton variant="circle" />',
             "      {/* Each line in the wrapper of the text it stands for: the same height. */}",
             '      <div className="grow">',
-            '        <Skeleton variant="text" width="45%" />',
+            '        <Skeleton variant="text" />',
             '        <div className="muted">',
             '          <Skeleton variant="text" width="70%" />',
             "        </div>",

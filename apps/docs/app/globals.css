@@ -4829,17 +4829,16 @@ body {
 
 /* Skeleton's demos: shapes in a row, stacks of text, a card, and a profile that loads. */
 .demo-skeleton-shapes {
-  /* Three across; a narrow stage wraps them, still centered. */
-  display: flex;
-  flex-wrap: wrap;
+  /* Three equal columns that fit a phone too, so the extents are symmetric and never wrap. */
+  display: grid;
+  grid-template-columns: repeat(3, 104px);
   justify-content: center;
-  inline-size: min(440px, calc(100cqw - 32px));
-  gap: 16px;
+  gap: 12px;
 }
 
 .demo-skeleton-shape {
   display: grid;
-  inline-size: 136px;
+  min-inline-size: 0;
   justify-items: center;
   gap: 12px;
   margin: 0;
@@ -4946,7 +4945,8 @@ body {
 
 /* Card's demos: one card at a comfortable width, a grid of them, and a plain list inside one. */
 .demo-card-panel {
-  inline-size: min(100%, 380px);
+  /* A definite width: a percentage is cyclic in the shrink-to-fit demo and shifts it off centre. */
+  inline-size: min(380px, calc(100cqw - 32px));
 }
 
 .demo-card-grid {
@@ -4978,13 +4978,13 @@ body {
 
 /* Empty State's demos: one block at a comfortable width, and a column of them. */
 .demo-empty-state {
-  inline-size: min(100%, 440px);
+  inline-size: min(440px, calc(100cqw - 32px));
 }
 
 .demo-empty-state-stack {
   display: grid;
   gap: 16px;
-  inline-size: min(100%, 440px);
+  inline-size: min(440px, calc(100cqw - 32px));
 }
 
 .component-preview-card {

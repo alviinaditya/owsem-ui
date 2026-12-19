@@ -116,8 +116,8 @@ export const skeletonDefinition = defineComponent({
   imports: ["Skeleton"],
   examples: [
     {
-      id: "shapes",
-      title: { id: "Bentuk", en: "Shapes" },
+      id: "default",
+      title: { id: "Dasar", en: "Default" },
       description: {
         id: "rect (default) bersudut tema, circle untuk avatar, dan text berupa tumpukan baris; ukurannya lewat width dan height.",
         en: "rect (the default) with the theme's corners, circle for an avatar, and text as a stack of lines; width and height size them.",

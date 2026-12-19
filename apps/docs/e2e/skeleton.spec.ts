@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { demo, pageTests, pick, visit } from "./example-page.ts";
 
 pageTests("skeleton", {
-  examples: ["Shapes", "Text", "Card", "Loading region"],
+  examples: ["Default", "Text", "Card", "Loading region"],
   parts: ["Root", "Line"],
   specimen: ".ow-skeleton",
 });

@@ -463,6 +463,24 @@ describe("Lumen Rail Nav: the slab and the flare", () => {
     expect(row().height).toBeGreaterThan(0);
   });
 
+  test("a flare sits on its row after the nav has moved without resizing, as in a scrolled page", async () => {
+    const at = (top: number, current: string) => (
+      <div style={{ paddingBlockStart: top }}>
+        <Nav current={current} />
+      </div>
+    );
+    const { screen, tree, link } = await mount(at(0, "dashboard"));
+    const { flare } = parts(tree);
+    await expect.poll(() => lightY(tree)).toBeCloseTo(middle(tree, link("Dashboard")), 0);
+    await screen.rerender(at(66, "dashboard"));
+    await screen.rerender(at(66, "tokens"));
+    await expect.poll(() => flare.hasAttribute("data-on"), { timeout: 4000 }).toBe(true);
+    const row = link("Tokens").getBoundingClientRect();
+    const box = flare.getBoundingClientRect();
+    expect(Math.abs(box.top - row.top)).toBeLessThan(1);
+    expect(Math.abs(box.left - row.left)).toBeLessThan(1);
+  });
+
   test("follows its row when the rows resize or move with no new current link", async () => {
     const { screen, tree, link } = await mount(<Nav current="tokens" />);
     const { slab } = parts(tree);

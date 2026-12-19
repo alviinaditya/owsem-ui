@@ -168,7 +168,7 @@ export function createLumenRail(
   };
 
   /** An element's box in the layer: the layer is mirrored for right to left, so x counts from its left. */
-  function layerBox(el: Element, frame: Frame = frameOf()): Box {
+  function layerBox(el: Element, frame: Frame): Box {
     const r = el.getBoundingClientRect();
     const w = r.width / scale;
     const left = (r.left - frame.left) / scale;
@@ -420,11 +420,10 @@ export function createLumenRail(
     }
   }
 
-  /** The soft flare across the row the light lands on. */
-  function flareRow(row: HTMLElement): void {
+  /** The soft flare across the row the light lands on, in the box the slab uses, wherever the nav is now. */
+  function flareRow({ box: { x, y, w, h } }: Stop): void {
     const g = glow();
     if (g <= 0 || forcedColors()) return;
-    const { x, y, w, h } = layerBox(row);
     flare.style.inlineSize = `${round(w)}px`;
     flare.style.blockSize = `${round(h)}px`;
     const at = `translate(${round(x)}px, ${round(y)}px)`;
@@ -486,7 +485,7 @@ export function createLumenRail(
       glint(stop, 3.2, 0.7 * glow());
       spark(4, true);
     }
-    flareRow(stop.el);
+    flareRow(stop);
   }
 
   function step(now: number): void {

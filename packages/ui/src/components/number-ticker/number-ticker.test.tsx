@@ -416,6 +416,93 @@ describe("Number Ticker", () => {
     expect(lineTop(entry)).toBeCloseTo(lineTop(sizer), 0);
   });
 
+  /** The most a neighbour paints in the window's band at the end of a roll, 0 to 1. */
+  async function neighbourPaint(
+    fontFamily: string,
+    lineHeight: number,
+    fontSize: number,
+    band?: string,
+  ) {
+    const baselineOf = (el: Element) => {
+      const probe = document.createElement("span");
+      probe.style.cssText = "display:inline-block;width:0;height:0";
+      el.append(probe);
+      const y = probe.getBoundingClientRect().bottom;
+      probe.remove();
+      return y;
+    };
+    const ticker = (value: number) => (
+      <p style={{ fontFamily, fontSize, lineHeight, margin: 0 }}>
+        <NumberTicker
+          value={value}
+          locale="en-US"
+          style={
+            {
+              "--ow-spring-travel-duration": "100000ms",
+              ...(band && { "--_band": band }),
+            } as CSSProperties
+          }
+        />
+      </p>
+    );
+    const screen = await render(ticker(0));
+    onTestFinished(() => screen.unmount());
+    await painted();
+    await screen.rerender(ticker(5));
+    await painted();
+    const p = screen.container.querySelector("p") as HTMLElement;
+    // The column is at its target and its neighbours are still there: the last frame of a roll.
+    for (const animation of p.getAnimations({ subtree: true })) animation.finish();
+    const digit = digits(p)[0] as HTMLElement;
+    const box = (
+      digit.querySelector(".ow-number-ticker__window") as HTMLElement
+    ).getBoundingClientRect();
+    const line = (
+      digit.querySelector(".ow-number-ticker__sizer") as HTMLElement
+    ).getBoundingClientRect();
+    const context = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+    context.font = `${fontSize}px ${fontFamily}`;
+    const ink = (entry: Element) => {
+      const glyph = context.measureText(entry.textContent ?? "");
+      const base = baselineOf(entry);
+      return [base - glyph.actualBoundingBoxAscent, base + glyph.actualBoundingBoxDescent] as const;
+    };
+    let worst = 0;
+    for (const entry of digit.querySelectorAll(".ow-number-ticker__entry")) {
+      if (entry.hasAttribute("data-to")) continue;
+      const [top, bottom] = ink(entry);
+      // The mask is 0 at the window's edge and 1 at the line: the deepest point of an overlap paints o / b.
+      const above = Math.min(bottom, line.top) - Math.max(top, box.top);
+      const below = Math.min(bottom, box.bottom) - Math.max(top, line.bottom);
+      for (const [overlap, band] of [
+        [above, line.top - box.top],
+        [below, box.bottom - line.bottom],
+      ] as const) {
+        if (overlap > 0.5) worst = Math.max(worst, band > 0 ? Math.min(1, overlap / band) : 1);
+      }
+    }
+    // The target digit is whole: the window never cuts it at rest.
+    const [top, bottom] = ink(digit.querySelector("[data-to]") as Element);
+    expect(top).toBeGreaterThanOrEqual(box.top);
+    expect(bottom).toBeLessThanOrEqual(box.bottom);
+    screen.unmount();
+    await painted();
+    return worst;
+  }
+
+  test("a neighbour paints almost nothing in the window's band as a column arrives", async () => {
+    // Fonts whose digits sit close to the middle of the line; an off-center one keeps a faint sliver.
+    const fonts = ["Arial, sans-serif", "Georgia, serif", "Times New Roman, serif"];
+    for (const fontFamily of fonts) {
+      for (const lineHeight of [1, 1.25, 1.6]) {
+        for (const fontSize of [16, 72]) {
+          const paint = await neighbourPaint(fontFamily, lineHeight, fontSize);
+          expect(paint, `${fontFamily} ${lineHeight}/${fontSize}`).toBeLessThanOrEqual(0.12);
+        }
+      }
+    }
+  });
+
   test("count: runs through the values in between and ends on the value", async () => {
     const seen = new Set<string>();
     const { root, screen } = await (async () => {

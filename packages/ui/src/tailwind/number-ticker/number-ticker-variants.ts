@@ -4,12 +4,14 @@
 
 const root = [
   // The tokens it reads. Slots grow in and shrink out on the settle spring; motion scale 0 makes
-  // that, and a roll, instant. --_band is the soft edge of a digit's window, above and below the line.
+  // that, and a roll, instant. --_band is the soft edge of a digit's window above and below the line:
+  // at most the empty space around a digit, so a neighbour has left it as the column arrives.
   "[--_motion:var(--ow-motion-scale)] [--_travel:var(--ow-spring-travel)]",
   "[--_travel-duration:var(--ow-spring-travel-duration)] [--_settle:var(--ow-spring-settle)]",
   "[--_settle-duration:var(--ow-spring-settle-duration)]",
   "[--_grow:calc(var(--_settle-duration)_*_var(--_motion))_var(--_settle)]",
-  "[--_fade:calc(0.4_*_var(--_settle-duration)_*_var(--_motion))] [--_band:0.3lh]",
+  "[--_fade:calc(0.4_*_var(--_settle-duration)_*_var(--_motion))]",
+  "[--_band:max(0px,calc((1lh_-_1cap)_/_2_-_0.08em))]",
   // Text, not a box: the font is the context's, with tabular figures.
   "relative tabular-nums whitespace-pre",
   "motion-reduce:[--_fade:150ms]",

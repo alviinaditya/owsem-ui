@@ -19,8 +19,9 @@
     /* Slots grow in and shrink out on the settle spring; motion scale 0 makes that, and a roll, instant. */
     --_grow: calc(var(--_settle-duration) * var(--_motion)) var(--_settle);
     --_fade: calc(0.4 * var(--_settle-duration) * var(--_motion));
-    /* The soft edge of a digit's window, above and below the line, where digits roll in and out. */
-    --_band: 0.3lh;
+    /* The soft edge of a digit's window above and below the line: at most the empty space around a
+     * digit, so a neighbour has left it as the column arrives. */
+    --_band: max(0px, calc((1lh - 1cap) / 2 - 0.08em));
     position: relative;
     font-variant-numeric: tabular-nums;
     white-space: pre;

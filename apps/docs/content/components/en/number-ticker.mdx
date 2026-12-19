@@ -143,7 +143,8 @@ In isolated mode the values sit on each component's root, so set yours on the nu
 Each digit is a transform on the travel spring, which is critically damped, so a digit lands without
 bouncing. Higher digits start a beat after lower ones (28 ms a place, up to six), as the carry of an
 odometer travels up; a jump takes a little longer for each extra lap. The window has a soft edge
-above and below the line, so digits roll in and out instead of being cut. A digit's slot grows in and
+above and below the line, so digits roll in and out instead of being cut; it is only as tall as
+the empty space around a digit, so no neighbour shows as the column arrives. A digit's slot grows in and
 shrinks out on the settle spring, and other text crossfades.
 
 Nothing runs at rest: a roll is CSS transitions, and `count` mode is the only thing that uses a frame

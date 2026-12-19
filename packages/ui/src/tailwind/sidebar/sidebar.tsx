@@ -68,7 +68,9 @@ function useOpenFlag(
   const [own, setOwn] = useState(initial);
   const current = value ?? own;
   const latest = useRef({ value, onChange });
-  latest.current = { value, onChange };
+  useBeforePaint(() => {
+    latest.current = { value, onChange };
+  });
   const set = useCallback((next: boolean) => {
     if (latest.current.value === undefined) setOwn(next);
     latest.current.onChange?.(next);
@@ -145,7 +147,9 @@ export function SidebarProvider({
     [mobile, mobileOpen, open, setMobileOpen, setOpen],
   );
   const toggleRef = useRef(toggle);
-  toggleRef.current = toggle;
+  useBeforePaint(() => {
+    toggleRef.current = toggle;
+  });
 
   useEffect(() => {
     if (shortcut === false) return;

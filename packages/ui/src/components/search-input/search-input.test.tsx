@@ -282,6 +282,38 @@ describe("Search Input", () => {
       .not.toBeNull();
   });
 
+  test("a form's reset without a default value takes the clear button away", async () => {
+    const screen = await render(
+      <form>
+        <SearchInput aria-label="Search" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const input = screen.container.querySelector("input") as HTMLInputElement;
+    await userEvent.type(input, "abc");
+    await expect
+      .poll(() => screen.container.querySelector(".ow-search-input__clear"))
+      .not.toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await expect.poll(() => screen.container.querySelector(".ow-search-input__clear")).toBeNull();
+  });
+
+  test("a form's reset that is cancelled leaves the clear button", async () => {
+    const screen = await render(
+      <form>
+        <SearchInput aria-label="Search" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const form = screen.container.querySelector("form") as HTMLFormElement;
+    form.addEventListener("reset", (event) => event.preventDefault(), true);
+    const input = screen.container.querySelector("input") as HTMLInputElement;
+    await userEvent.type(input, "abc");
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(input.value).toBe("abc");
+    expect(screen.container.querySelector(".ow-search-input__clear")).not.toBeNull();
+  });
+
   test("labels translate the clear button's name", async () => {
     const screen = await render(
       <SearchInput aria-label="Cari" defaultValue="a" labels={{ clear: "Hapus pencarian" }} />,

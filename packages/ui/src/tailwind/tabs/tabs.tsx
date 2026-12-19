@@ -60,79 +60,83 @@ const lines = (event: WheelEvent) => (event.deltaMode === 1 ? 16 : 1);
  * Keeps the track's overflow honest: `data-overflow-start` and `-end` say which sides have more
  * tabs, a vertical wheel scrolls a horizontal track, and the active tab is brought into view.
  */
+function watchTrack(el: HTMLElement, vertical: boolean): () => void {
+  const rtl = () => getComputedStyle(el).direction === "rtl";
+
+  const update = () => {
+    const room = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+    // scrollLeft is negative in right-to-left writing.
+    const at = Math.abs(vertical ? el.scrollTop : el.scrollLeft);
+    el.toggleAttribute("data-overflow-start", at > 1);
+    el.toggleAttribute("data-overflow-end", room - at > 1);
+  };
+
+  // Moves only this track, never the page, so the first paint does not scroll it. The gap it
+  // keeps to the edge is the track's scroll-padding.
+  const reveal = (smooth: boolean) => {
+    const tab = el.querySelector<HTMLElement>(`${TAB}[data-active]`);
+    if (!tab) return;
+    const box = el.getBoundingClientRect();
+    const at = tab.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const before = vertical
+      ? at.top - box.top - Number.parseFloat(style.scrollPaddingTop)
+      : at.left - box.left - Number.parseFloat(style.scrollPaddingLeft);
+    const after = vertical
+      ? box.bottom - at.bottom - Number.parseFloat(style.scrollPaddingBottom)
+      : box.right - at.right - Number.parseFloat(style.scrollPaddingRight);
+    const by = before < 0 ? before : after < 0 ? -after : 0;
+    if (!by) return;
+    const behavior = smooth && !prefersReducedMotion() ? "smooth" : "instant";
+    el.scrollBy(vertical ? { top: by, behavior } : { left: by, behavior });
+  };
+
+  // A wheel turns a horizontal track; at its end the page gets the wheel back.
+  const wheel = (event: WheelEvent) => {
+    if (vertical || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const room = el.scrollWidth - el.clientWidth;
+    const flip = rtl() ? -1 : 1;
+    const [min, max] = flip < 0 ? [-room, 0] : [0, room];
+    const next = Math.min(max, Math.max(min, el.scrollLeft + event.deltaY * flip * lines(event)));
+    if (room <= 0 || next === el.scrollLeft) return;
+    event.preventDefault();
+    el.scrollLeft = next;
+  };
+
+  const sizes = new ResizeObserver(update);
+  const observe = () => {
+    sizes.disconnect();
+    sizes.observe(el);
+    for (const tab of el.querySelectorAll(TAB)) sizes.observe(tab);
+  };
+  const changes = new MutationObserver((records) => {
+    if (records.some((record) => record.type === "childList")) observe();
+    if (records.some((record) => record.attributeName === "data-active")) reveal(true);
+  });
+  changes.observe(el, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-active"],
+  });
+  observe();
+  update();
+  reveal(false);
+  el.addEventListener("scroll", update, { passive: true });
+  el.addEventListener("wheel", wheel, { passive: false });
+  return () => {
+    sizes.disconnect();
+    changes.disconnect();
+    el.removeEventListener("scroll", update);
+    el.removeEventListener("wheel", wheel);
+  };
+}
+
 function useTrack(track: { current: HTMLElement | null }, vertical: boolean): void {
   useEffect(() => {
     const el = track.current;
     if (!el) return;
-    const rtl = () => getComputedStyle(el).direction === "rtl";
-
-    const update = () => {
-      const room = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-      // scrollLeft is negative in right-to-left writing.
-      const at = Math.abs(vertical ? el.scrollTop : el.scrollLeft);
-      el.toggleAttribute("data-overflow-start", at > 1);
-      el.toggleAttribute("data-overflow-end", room - at > 1);
-    };
-
-    // Moves only this track, never the page, so the first paint does not scroll it. The gap it
-    // keeps to the edge is the track's scroll-padding.
-    const reveal = (smooth: boolean) => {
-      const tab = el.querySelector<HTMLElement>(`${TAB}[data-active]`);
-      if (!tab) return;
-      const box = el.getBoundingClientRect();
-      const at = tab.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      const before = vertical
-        ? at.top - box.top - Number.parseFloat(style.scrollPaddingTop)
-        : at.left - box.left - Number.parseFloat(style.scrollPaddingLeft);
-      const after = vertical
-        ? box.bottom - at.bottom - Number.parseFloat(style.scrollPaddingBottom)
-        : box.right - at.right - Number.parseFloat(style.scrollPaddingRight);
-      const by = before < 0 ? before : after < 0 ? -after : 0;
-      if (!by) return;
-      const behavior = smooth && !prefersReducedMotion() ? "smooth" : "instant";
-      el.scrollBy(vertical ? { top: by, behavior } : { left: by, behavior });
-    };
-
-    // A wheel turns a horizontal track; at its end the page gets the wheel back.
-    const wheel = (event: WheelEvent) => {
-      if (vertical || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      const room = el.scrollWidth - el.clientWidth;
-      const flip = rtl() ? -1 : 1;
-      const [min, max] = flip < 0 ? [-room, 0] : [0, room];
-      const next = Math.min(max, Math.max(min, el.scrollLeft + event.deltaY * flip * lines(event)));
-      if (room <= 0 || next === el.scrollLeft) return;
-      event.preventDefault();
-      el.scrollLeft = next;
-    };
-
-    const sizes = new ResizeObserver(update);
-    const observe = () => {
-      sizes.disconnect();
-      sizes.observe(el);
-      for (const tab of el.querySelectorAll(TAB)) sizes.observe(tab);
-    };
-    const changes = new MutationObserver((records) => {
-      if (records.some((record) => record.type === "childList")) observe();
-      if (records.some((record) => record.attributeName === "data-active")) reveal(true);
-    });
-    changes.observe(el, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["data-active"],
-    });
-    observe();
-    update();
-    reveal(false);
-    el.addEventListener("scroll", update, { passive: true });
-    el.addEventListener("wheel", wheel, { passive: false });
-    return () => {
-      sizes.disconnect();
-      changes.disconnect();
-      el.removeEventListener("scroll", update);
-      el.removeEventListener("wheel", wheel);
-    };
+    return watchTrack(el, vertical);
   }, [track, vertical]);
 }
 

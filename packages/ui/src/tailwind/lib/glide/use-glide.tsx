@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { cn } from "../cn";
+import { useBeforePaint } from "../use-before-paint";
 import { createGlide, type Glide, type GlideOptions } from "./glide";
 import { glideSlots } from "./glide-variants";
 
@@ -37,7 +38,9 @@ export function useGlide<T extends HTMLElement = HTMLElement>(
   const highlightRef = useRef<HTMLSpanElement | null>(null);
   const instance = useRef<Glide | null>(null);
   const latest = useRef(options);
-  latest.current = options;
+  useBeforePaint(() => {
+    latest.current = options;
+  });
 
   useEffect(() => {
     const highlight = highlightRef.current;

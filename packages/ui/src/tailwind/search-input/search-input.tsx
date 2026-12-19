@@ -117,11 +117,13 @@ export function SearchInput({
     };
   }, [hinted]);
 
-  // A form's reset puts back the default value without an input event, after its reset event.
+  // A form's reset puts back the default value without an input event.
   useEffect(() => {
     const form = input.current?.form;
     if (!form) return;
-    const reset = () => setTimeout(() => setTyped((input.current?.value ?? "") !== ""));
+    const reset = (event: Event) => {
+      if (!event.defaultPrevented) setTyped((input.current?.defaultValue ?? "") !== "");
+    };
     form.addEventListener("reset", reset);
     return () => form.removeEventListener("reset", reset);
   }, []);

@@ -124,17 +124,21 @@ Berikan teks bahasa Anda di tempat Anda menerjemahkan bagian halaman lainnya.
 
 | Komponen | Teks bawaan | Ubah dengan |
 | --- | --- | --- |
+| Breadcrumb | `Breadcrumb` (`nav` milik Root) | `aria-label` pada Root |
+| Color Picker, Color Picker Popover | `Color picker`, `Saturation and brightness`, `Saturation`, `Brightness`, `Hue`, `Opacity`, `Pick a color from the screen`, `Format`, `Hex`, `Red`, `Green`, `Blue`, `Lightness`, `Swatches` | `labels`, objek dengan salah satu kunci itu |
 | Combobox, Autocomplete | `Open` (Trigger), `Clear` (Clear), `Remove` (ChipRemove) | `aria-label` pada bagian itu |
-| Toast | `Close` (Close) | `aria-label` pada `Toast.Close` |
 | Command Menu | `Close` (tombol tutup di layar sentuh) | `closeLabel` pada `CommandMenu.Popup` |
 | Copy Button | `Copy`, `Copied` (tooltip, dan nama tombol) | `labels={{ copy, copied }}` |
-| Color Picker, Color Picker Popover | `Color picker`, `Saturation and brightness`, `Saturation`, `Brightness`, `Hue`, `Opacity`, `Pick a color from the screen`, `Format`, `Hex`, `Red`, `Green`, `Blue`, `Lightness`, `Swatches` | `labels`, objek dengan salah satu kunci itu |
+| Number Field | `Decrease`, `Increase` (tombol stepper, dari Base UI) | `aria-label` pada tiap stepper |
+| Pagination | `Pagination` (`nav` milik Root), `Previous`, `Next` | `aria-label` pada Root, `label` pada Previous dan Next |
+| Password Input | `Show password` (tombol tampil), `Password strength`, `Very weak`, `Weak`, `Fair`, `Good`, `Strong` (PasswordStrength), `Password requirements`, `met`, `not met` (PasswordRequirements) | `labels={{ show }}`, dan `labels` pada PasswordStrength (`name`, `veryWeak`, `weak`, `fair`, `good`, `strong`) dan PasswordRequirements (`name`, `met`, `unmet`) |
+| Progress Steps | `Pending`, `In progress`, `Done`, `Failed`, `Skipped` (dibaca setelah label tiap langkah, dan ditampilkan Status) | `statusLabels` pada Root, objek dengan salah satu kunci itu |
+| Search Input | `Clear search` (tombol hapus) | `labels={{ clear }}` |
 | Sidebar | `Sidebar` (`nav` milik Root), `Toggle sidebar` (Trigger tanpa children) | `aria-label` pada Root atau Trigger |
 | Spinner | `Loading` (teks status yang tersembunyi secara visual) | `label` pada `Spinner` |
-| Number Field | `Decrease`, `Increase` (tombol stepper, dari Base UI) | `aria-label` pada tiap stepper |
-| Password Input | `Show password` (tombol tampil), `Password strength`, `Very weak`, `Weak`, `Fair`, `Good`, `Strong` (PasswordStrength), `Password requirements`, `met`, `not met` (PasswordRequirements) | `labels={{ show }}`, dan `labels` pada PasswordStrength (`name`, `veryWeak`, `weak`, `fair`, `good`, `strong`) dan PasswordRequirements (`name`, `met`, `unmet`) |
-| Search Input | `Clear search` (tombol hapus) | `labels={{ clear }}` |
+| Table | `Details` (ExpandableTrigger tanpa children) | `aria-label` pada trigger |
 | Tag Input | `Tags` (grid), `Remove <tag>`, `<tags> added`, `<tag> removed`, `<tag> is already added`, `Up to <n> tags`, `<tag> can't be added` | `labels={{ list, remove, added, removed, duplicate, limit, invalid }}`, masing-masing string atau fungsi dari tag |
+| Toast | `Close` (Close) | `aria-label` pada `Toast.Close` |
 
 Bagian yang Anda beri children sendiri, seperti Trigger dengan kata yang terlihat, mengambil namanya
 dari children itu. `labels` milik Color Picker juga menamai slider dan kolom di dalamnya, jadi isi

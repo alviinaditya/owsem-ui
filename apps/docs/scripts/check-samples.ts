@@ -9,12 +9,11 @@
  * Icons come from the user's own icon package, so `lucide-react` gets generated stubs.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { build } from "esbuild";
-import type { ComponentDefinition } from "../lib/examples.ts";
+import { fileURLToPath } from "node:url";
 import type { TokenSetup } from "../lib/token-setup.ts";
+import { loadSamples } from "./samples.ts";
 
 const docsDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const uiSrc = join(docsDir, "../../packages/ui/src");
@@ -30,81 +29,25 @@ const langs = ["en", "id"] as const;
 rmSync(workDir, { recursive: true, force: true });
 mkdirSync(samplesDir, { recursive: true });
 
-// The examples are TSX with CSS and Next imports: bundle them, leaving packages to Node.
-const bundle = join(workDir, "examples.mjs");
-const names = readdirSync(join(docsDir, "examples"))
-  .filter((file) => file.endsWith(".tsx"))
-  .map((file) => file.slice(0, -4));
-await build({
-  stdin: {
-    contents: `${names.map((name, i) => `import * as m${i} from "./examples/${name}.tsx";`).join("\n")}
-export const all = {${names.map((name, i) => `${JSON.stringify(name)}: m${i}`).join(",")}};`,
-    resolveDir: docsDir,
-    loader: "ts",
-  },
-  bundle: true,
-  format: "esm",
-  platform: "node",
-  outfile: bundle,
-  jsx: "automatic",
-  tsconfig: join(docsDir, "tsconfig.json"),
-  loader: { ".css": "empty", ".svg": "text", ".png": "empty" },
-  external: ["react", "react-dom", "react/*", "react-dom/*"],
-  logLevel: "error",
-  plugins: [
-    {
-      name: "externals",
-      setup(b) {
-        // Node resolves next's subpaths only with their extension.
-        b.onResolve({ filter: /^next\/[a-z]+$/ }, (a) => ({
-          path: `${a.path}.js`,
-          external: true,
-        }));
-        b.onResolve({ filter: /^(fumadocs-[a-z]+|shiki|motion|@shikijs)(\/|$)/ }, (a) => ({
-          path: a.path,
-          external: true,
-        }));
-      },
-    },
-  ],
-  banner: {
-    js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);',
-  },
-});
-
-const { all } = (await import(pathToFileURL(bundle).href)) as {
-  all: Record<string, Record<string, unknown>>;
-};
-const isDefinition = (value: unknown): value is ComponentDefinition =>
-  !!value && Array.isArray((value as ComponentDefinition).examples);
-
+const samples = await loadSamples(docsDir, workDir, setups, langs);
 let files = 0;
 const icons = new Set<string>();
-for (const [component, mod] of Object.entries(all)) {
-  for (const definition of Object.values(mod).filter(isDefinition)) {
-    for (const example of definition.examples) {
-      for (const [setupName, setup] of Object.entries(setups)) {
-        let english = "";
-        for (const lang of langs) {
-          const code = example.code(setup, lang);
-          const joined = JSON.stringify(code);
-          // Same code in the other language: one copy is enough.
-          if (lang === "en") english = joined;
-          else if (joined === english) continue;
-          for (const file of code) {
-            const path = join(samplesDir, setupName, lang, component, example.id, file.name);
-            mkdirSync(dirname(path), { recursive: true });
-            writeFileSync(path, `${file.code}\n`);
-            files++;
-            for (const match of file.code.matchAll(/import \{([^}]*)\} from "lucide-react"/g)) {
-              for (const name of (match[1] ?? "").split(",")) {
-                const icon = name.trim().replace(/^type /, "");
-                if (icon) icons.add(icon);
-              }
-            }
-          }
-        }
-      }
+for (const sample of samples) {
+  const path = join(
+    samplesDir,
+    sample.setup,
+    sample.lang,
+    sample.component,
+    sample.example,
+    sample.name,
+  );
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${sample.code}\n`);
+  files++;
+  for (const match of sample.code.matchAll(/import \{([^}]*)\} from "lucide-react"/g)) {
+    for (const name of (match[1] ?? "").split(",")) {
+      const icon = name.trim().replace(/^type /, "");
+      if (icon) icons.add(icon);
     }
   }
 }

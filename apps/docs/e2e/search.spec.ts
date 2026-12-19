@@ -63,7 +63,8 @@ test("results are the pages, every component, and the components' docs sections,
   await expect(list.getByRole("option").first()).toContainText("Tree Rail Nav");
   await expect(list.getByRole("option").first()).toContainText("Owsem");
   await field(page).fill("number ticker");
-  await expect(list.getByRole("option", { name: /Number Ticker/ })).toContainText("Soon");
+  await expect(list.getByRole("option").first()).toContainText("Number Ticker");
+  await expect(list.getByText("Soon", { exact: true })).toHaveCount(0);
   // A word in a page's headings.
   await field(page).fill("forced colors");
   await expect(list.getByRole("group", { name: "Pages" })).toBeVisible();

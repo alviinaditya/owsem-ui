@@ -1,9 +1,10 @@
 "use client";
 
+import { Field } from "owsem-ui/base";
 import { SearchInput, type SearchInputSize } from "owsem-ui/owsem";
 import { useEffect, useRef, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
-import { defineComponent, exampleFile } from "@/lib/examples";
+import { defineComponent, exampleFile, importPath } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import { isDefaultSetup, type TokenSetup } from "@/lib/token-setup";
 
@@ -18,7 +19,11 @@ const TEXT = {
     sm: "Kecil",
     md: "Sedang",
     lg: "Besar",
-    disabled: "Nonaktif",
+    invalidLabel: "Cari (tidak valid)",
+    disabledLabel: "Cari (nonaktif)",
+    readOnlyLabel: "Cari (hanya baca)",
+    tooShort: "Ketik minimal dua karakter.",
+    locked: "Dikunci",
   },
   en: {
     search: "Search",
@@ -30,7 +35,11 @@ const TEXT = {
     sm: "Small",
     md: "Medium",
     lg: "Large",
-    disabled: "Disabled",
+    invalidLabel: "Search (invalid)",
+    disabledLabel: "Search (disabled)",
+    readOnlyLabel: "Search (read-only)",
+    tooShort: "Type at least two characters.",
+    locked: "Locked",
   },
 } as const satisfies Record<Lang, Record<string, unknown>>;
 
@@ -123,6 +132,28 @@ function Sizes({ lang }: { lang: Lang }) {
           labels={{ clear: t.clear }}
         />
       ))}
+    </div>
+  );
+}
+
+function States({ lang }: { lang: Lang }) {
+  const t = TEXT[lang];
+  const labels = { clear: t.clear };
+  return (
+    <div className="demo-field demo-col">
+      <Field.Root invalid>
+        <Field.Label>{t.invalidLabel}</Field.Label>
+        <SearchInput defaultValue="a" labels={labels} />
+        <Field.Error match>{t.tooShort}</Field.Error>
+      </Field.Root>
+      <Field.Root disabled>
+        <Field.Label>{t.disabledLabel}</Field.Label>
+        <SearchInput defaultValue={t.locked} labels={labels} />
+      </Field.Root>
+      <Field.Root>
+        <Field.Label>{t.readOnlyLabel}</Field.Label>
+        <SearchInput readOnly defaultValue={t.locked} labels={labels} />
+      </Field.Root>
     </div>
   );
 }
@@ -246,6 +277,40 @@ export const searchInputDefinition = defineComponent({
           ),
         ),
       ],
+    },
+    {
+      id: "states",
+      title: { id: "Status", en: "States" },
+      description: {
+        id: "Di dalam Field yang invalid ia berwarna critical dan bergetar sekali; disabled dan readOnly menyembunyikan tombol hapus dan menahan Escape.",
+        en: "In an invalid Field it turns critical and shakes once; disabled and read-only hide the clear button and leave Escape alone.",
+      },
+      uses: ["SearchInput", "Field"],
+      demo: (lang) => <States lang={lang} />,
+      code: (setup, lang) => {
+        const t = TEXT[lang];
+        return [
+          exampleFile(
+            "SearchStates",
+            [`import { Field } from "${importPath(setup, "field")}";`, importLine(setup)],
+            [
+              "<Field.Root invalid>",
+              `  <Field.Label>${t.invalidLabel}</Field.Label>`,
+              '  <SearchInput defaultValue="a" />',
+              `  <Field.Error match>${t.tooShort}</Field.Error>`,
+              "</Field.Root>",
+              "<Field.Root disabled>",
+              `  <Field.Label>${t.disabledLabel}</Field.Label>`,
+              `  <SearchInput defaultValue="${t.locked}" />`,
+              "</Field.Root>",
+              "<Field.Root>",
+              `  <Field.Label>${t.readOnlyLabel}</Field.Label>`,
+              `  <SearchInput readOnly defaultValue="${t.locked}" />`,
+              "</Field.Root>",
+            ],
+          ),
+        ];
+      },
     },
   ],
   anatomy: {

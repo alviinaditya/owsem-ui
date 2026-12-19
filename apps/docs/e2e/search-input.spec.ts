@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { demo, pageTests, pick, visit } from "./example-page.ts";
 
 pageTests("search-input", {
-  examples: ["Default", "Shortcut", "Filter", "Sizes"],
+  examples: ["Default", "Shortcut", "Filter", "Sizes", "States"],
   parts: ["Root", "Input", "Clear", "Icon"],
   specimen: ".ow-search-input__clear",
 });

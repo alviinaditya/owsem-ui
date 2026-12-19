@@ -120,8 +120,14 @@ function States({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
   return (
     <div className="demo-tag-input demo-col">
-      <TagInput aria-label={t.locked} disabled defaultValue={TOPICS} labels={LABELS[lang]} />
-      <TagInput aria-label={t.readOnly} readOnly defaultValue={TOPICS} labels={LABELS[lang]} />
+      <Field.Root disabled>
+        <Field.Label>{t.locked}</Field.Label>
+        <TagInput defaultValue={TOPICS} labels={LABELS[lang]} />
+      </Field.Root>
+      <Field.Root>
+        <Field.Label>{t.readOnly}</Field.Label>
+        <TagInput readOnly defaultValue={TOPICS} labels={LABELS[lang]} />
+      </Field.Root>
     </div>
   );
 }
@@ -218,14 +224,20 @@ export const tagInputDefinition = defineComponent({
         id: "disabled meredupkan semuanya dan tidak mengirim apa pun; readOnly menampilkan chip tanpa tombol hapus.",
         en: "disabled dims it all and submits nothing; readOnly shows the chips without remove buttons.",
       },
-      uses: ["TagInput"],
+      uses: ["TagInput", "Field"],
       demo: (lang) => <States lang={lang} />,
       code: (setup, lang) => {
         const t = TEXT[lang];
         return [
-          exampleFile("States", withLabels(lang, [importLine(setup)]), [
-            `<TagInput aria-label="${t.locked}" disabled defaultValue={["design", "research"]}${labelsProp(lang)} />`,
-            `<TagInput aria-label="${t.readOnly}" readOnly defaultValue={["design", "research"]}${labelsProp(lang)} />`,
+          exampleFile("States", withLabels(lang, [fieldImport(setup), importLine(setup)]), [
+            "<Field.Root disabled>",
+            `  <Field.Label>${t.locked}</Field.Label>`,
+            `  <TagInput defaultValue={["design", "research"]}${labelsProp(lang)} />`,
+            "</Field.Root>",
+            "<Field.Root>",
+            `  <Field.Label>${t.readOnly}</Field.Label>`,
+            `  <TagInput readOnly defaultValue={["design", "research"]}${labelsProp(lang)} />`,
+            "</Field.Root>",
           ]),
         ];
       },

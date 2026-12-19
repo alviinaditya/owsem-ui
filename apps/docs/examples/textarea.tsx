@@ -97,9 +97,15 @@ function InField({ lang }: { lang: Lang }) {
 function States({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
   return (
-    <div className="demo-input demo-col">
-      <Textarea aria-label={t.disabled} disabled minRows={2} defaultValue={t.locked} />
-      <Textarea aria-label={t.readOnly} readOnly minRows={2} defaultValue={t.locked} />
+    <div className="demo-field demo-col">
+      <Field.Root disabled>
+        <Field.Label>{t.disabled}</Field.Label>
+        <Textarea minRows={2} defaultValue={t.locked} />
+      </Field.Root>
+      <Field.Root>
+        <Field.Label>{t.readOnly}</Field.Label>
+        <Textarea readOnly minRows={2} defaultValue={t.locked} />
+      </Field.Root>
     </div>
   );
 }
@@ -205,17 +211,23 @@ export const textareaDefinition = defineComponent({
         id: "disabled meredupkannya dan melepas fokus; readOnly tetap bisa difokus dan dipilih teksnya.",
         en: "disabled dims it and drops focus; readOnly keeps focus and lets the text be selected.",
       },
-      uses: ["Textarea"],
+      uses: ["Textarea", "Field"],
       demo: (lang) => <States lang={lang} />,
       code: (setup, lang) => {
         const t = TEXT[lang];
         return [
           exampleFile(
             "LockedNote",
-            [imp(setup)],
+            [imp(setup), `import { Field } from "${importPath(setup, "field")}";`],
             [
-              `<Textarea aria-label="${t.disabled}" disabled minRows={2} defaultValue="${t.locked}" />`,
-              `<Textarea aria-label="${t.readOnly}" readOnly minRows={2} defaultValue="${t.locked}" />`,
+              "<Field.Root disabled>",
+              `  <Field.Label>${t.disabled}</Field.Label>`,
+              `  <Textarea minRows={2} defaultValue="${t.locked}" />`,
+              "</Field.Root>",
+              "<Field.Root>",
+              `  <Field.Label>${t.readOnly}</Field.Label>`,
+              `  <Textarea readOnly minRows={2} defaultValue="${t.locked}" />`,
+              "</Field.Root>",
             ],
           ),
         ];

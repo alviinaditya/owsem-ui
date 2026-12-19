@@ -3,27 +3,15 @@
 
 import { useDirection } from "@base-ui/react/direction-provider";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import {
-  type Context,
-  createContext,
-  type ReactElement,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { type ReactElement, useContext, useEffect, useMemo, useState } from "react";
 import { cn } from "../lib/cn";
 import { GlideHighlight, useGlide } from "../lib/glide/use-glide";
 import { useMergedRefs } from "../lib/merge-refs";
 import { Placed, Placement, Unplaced } from "../lib/placed";
 import { useRestingAnchor } from "../lib/resting-anchor";
 import { trackPointerType, useScrollLock } from "../lib/scroll-lock";
-import {
-  type MenuSize,
-  type MenuVariantProps,
-  menuPopupVariants,
-  menuSlots,
-} from "./menu-variants";
+import { MenubarMenuContext, MenuModalContext, NOT_MODAL } from "./menu-context";
+import { type MenuVariantProps, menuPopupVariants, menuSlots } from "./menu-variants";
 
 /** Every kind of item Glide lights: plain, link, checkbox, radio, and submenu triggers. */
 const ITEMS = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
@@ -34,25 +22,6 @@ export type MenuTriggerProps<Payload = unknown> = BaseMenu.Trigger.Props<Payload
 export type MenuGroupProps = BaseMenu.Group.Props;
 export type MenuRadioGroupProps = BaseMenu.RadioGroup.Props;
 export type MenuSubmenuRootProps = BaseMenu.SubmenuRoot.Props;
-
-/**
- * What a menu's parts share: whether it is modal (a backdrop takes outside presses and the page's
- * scroll is locked), and the popup's size.
- */
-export interface MenuModal {
-  modal: boolean;
-  hover: boolean;
-  open: boolean;
-  size: MenuSize;
-}
-export const NOT_MODAL: MenuModal = { modal: false, hover: false, open: false, size: "md" };
-export const MenuModalContext: Context<MenuModal> = createContext(NOT_MODAL);
-
-/**
- * Set by Menubar to its size: its menus leave `modal` and the backdrop to Base UI, which cuts the
- * bar out, and their popups take the bar's size.
- */
-export const MenubarMenuContext: Context<MenuSize | false> = createContext<MenuSize | false>(false);
 
 export type MenuRootProps<Payload = unknown> = BaseMenu.Root.Props<Payload> & MenuVariantProps;
 
@@ -130,8 +99,6 @@ export function MenuPortal({ children, ...props }: MenuPortalProps): ReactElemen
 export const MenuGroup: typeof BaseMenu.Group = BaseMenu.Group;
 export const MenuRadioGroup: typeof BaseMenu.RadioGroup = BaseMenu.RadioGroup;
 export const MenuViewport: typeof BaseMenu.Viewport = BaseMenu.Viewport;
-/** Links a Root to triggers placed elsewhere (detached triggers). */
-export const createMenuHandle: typeof BaseMenu.createHandle = BaseMenu.createHandle;
 
 type Offset = NonNullable<BaseMenu.Positioner.Props["alignOffset"]>;
 

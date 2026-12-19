@@ -18,9 +18,6 @@ export const PreviewCardRoot: typeof BasePreviewCard.Root = BasePreviewCard.Root
 export const PreviewCardPortal: typeof BasePreviewCard.Portal = BasePreviewCard.Portal;
 export const PreviewCardBackdrop: typeof BasePreviewCard.Backdrop = BasePreviewCard.Backdrop;
 export const PreviewCardViewport: typeof BasePreviewCard.Viewport = BasePreviewCard.Viewport;
-/** Links a Root to triggers placed elsewhere (detached triggers), and opens it from code. */
-export const createPreviewCardHandle: typeof BasePreviewCard.createHandle =
-  BasePreviewCard.createHandle;
 
 export interface PreviewCardTriggerProps<Payload = unknown>
   extends Omit<BasePreviewCard.Trigger.Props<Payload>, "className"> {

@@ -14,7 +14,6 @@ export type {
   PopoverTriggerProps,
 } from "./popover";
 export {
-  createPopoverHandle as createHandle,
   PopoverArrow as Arrow,
   PopoverBackdrop as Backdrop,
   PopoverClose as Close,
@@ -27,3 +26,4 @@ export {
   PopoverTrigger as Trigger,
   PopoverViewport as Viewport,
 } from "./popover";
+export { createHandle } from "./popover-handle";

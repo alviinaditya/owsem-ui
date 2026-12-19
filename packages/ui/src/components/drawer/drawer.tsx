@@ -49,8 +49,6 @@ export const DrawerClose: typeof BaseDrawer.Close = BaseDrawer.Close;
 /** Keeps a drawer with a form above the software keyboard. */
 export const DrawerVirtualKeyboardProvider: typeof BaseDrawer.VirtualKeyboardProvider =
   BaseDrawer.VirtualKeyboardProvider;
-/** Links a Root to triggers placed elsewhere (detached triggers), and opens it from code. */
-export const createDrawerHandle: typeof BaseDrawer.createHandle = BaseDrawer.createHandle;
 
 export interface DrawerBackdropProps extends Omit<BaseDrawer.Backdrop.Props, "className"> {
   className?: string | undefined;

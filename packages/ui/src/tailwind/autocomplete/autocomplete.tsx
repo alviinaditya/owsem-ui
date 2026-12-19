@@ -26,7 +26,6 @@ import {
   type ComboboxItemProps,
   ComboboxList,
   type ComboboxListProps,
-  ComboboxPlacedContext,
   ComboboxPopup,
   type ComboboxPopupProps,
   ComboboxPortal,
@@ -37,12 +36,12 @@ import {
   type ComboboxRowProps,
   ComboboxSeparator,
   type ComboboxSeparatorProps,
-  ComboboxSizeContext,
   ComboboxStatus,
   type ComboboxStatusProps,
   ComboboxTrigger,
   type ComboboxTriggerProps,
 } from "../combobox/combobox";
+import { ComboboxPlacedContext, ComboboxSizeContext } from "../combobox/combobox-context";
 import type { AutocompleteVariantProps } from "./autocomplete-variants";
 
 // Base UI's Autocomplete is its Combobox with the selection taken out, so these parts are

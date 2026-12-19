@@ -37,8 +37,6 @@ export function DialogRoot<Payload = unknown>(props: DialogRootProps<Payload>): 
 export const DialogTrigger: typeof BaseDialog.Trigger = BaseDialog.Trigger;
 /** A button that shuts the dialog; pass your button to `render`. */
 export const DialogClose: typeof BaseDialog.Close = BaseDialog.Close;
-/** Links a Root to triggers placed elsewhere (detached triggers), and opens it from code. */
-export const createDialogHandle: typeof BaseDialog.createHandle = BaseDialog.createHandle;
 
 export interface DialogBackdropProps extends Omit<BaseDialog.Backdrop.Props, "className"> {
   className?: string | undefined;

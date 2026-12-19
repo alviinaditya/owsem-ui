@@ -2,20 +2,13 @@
 
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { useDirection } from "@base-ui/react/direction-provider";
-import {
-  type Context,
-  createContext,
-  type ReactElement,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { createContext, type ReactElement, useContext, useEffect, useState } from "react";
 import { cn } from "../../core/cn";
 import { GlideHighlight, useGlide } from "../../core/glide/use-glide";
 import { useMergedRefs } from "../../core/merge-refs";
 import { useShakeGate } from "../../core/shake";
+import { ComboboxPlacedContext, ComboboxSizeContext } from "./combobox-context";
 import {
-  type ComboboxSize,
   type ComboboxVariantProps,
   comboboxInputGroupVariants,
   comboboxInputVariants,
@@ -43,12 +36,8 @@ const glyph = (shape: "chevron" | "x" | "check") => (
   </svg>
 );
 
-/** The size the Root sets, for the parts in the field and in the popup (which is in a portal). */
-export const ComboboxSizeContext: Context<ComboboxSize> = createContext<ComboboxSize>("md");
 /** Whether an Input sits in an InputGroup, which draws the field; alone, the Input is the field. */
 const InGroupContext = createContext(false);
-/** Inside a Positioner; a Popup outside one draws its own. */
-export const ComboboxPlacedContext: Context<boolean> = createContext(false);
 
 export type ComboboxRootProps<
   Value,
@@ -519,7 +508,6 @@ export function ComboboxSeparator({ className, ...props }: ComboboxSeparatorProp
 export const useComboboxFilter: typeof BaseCombobox.useFilter = BaseCombobox.useFilter;
 export const useComboboxFilteredItems: typeof BaseCombobox.useFilteredItems =
   BaseCombobox.useFilteredItems;
-export const createComboboxItems: typeof BaseCombobox.createItems = BaseCombobox.createItems;
 
 export declare namespace ComboboxRoot {
   type Props<Value, Multiple extends boolean | undefined = false, Item = Value> = ComboboxRootProps<

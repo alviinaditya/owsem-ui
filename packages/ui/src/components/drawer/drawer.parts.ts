@@ -18,7 +18,6 @@ export type {
   DrawerVirtualKeyboardProviderProps,
 } from "./drawer";
 export {
-  createDrawerHandle as createHandle,
   DrawerBackdrop as Backdrop,
   DrawerClose as Close,
   DrawerContent as Content,
@@ -35,3 +34,4 @@ export {
   DrawerViewport as Viewport,
   DrawerVirtualKeyboardProvider as VirtualKeyboardProvider,
 } from "./drawer";
+export { createHandle } from "./drawer-handle";

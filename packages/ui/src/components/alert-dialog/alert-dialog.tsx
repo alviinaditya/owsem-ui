@@ -36,9 +36,6 @@ export function AlertDialogRoot<Payload = unknown>(
 }
 /** The button that opens the alert; pass your button to `render`. */
 export const AlertDialogTrigger: typeof BaseAlertDialog.Trigger = BaseAlertDialog.Trigger;
-/** Links a Root to triggers placed elsewhere (detached triggers), and opens it from code. */
-export const createAlertDialogHandle: typeof BaseAlertDialog.createHandle =
-  BaseAlertDialog.createHandle;
 
 export interface AlertDialogCloseProps extends Omit<BaseAlertDialog.Close.Props, "className"> {
   className?: string | undefined;

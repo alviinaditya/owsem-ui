@@ -12,7 +12,6 @@ export type {
   DialogViewportProps,
 } from "./dialog";
 export {
-  createDialogHandle as createHandle,
   DialogBackdrop as Backdrop,
   DialogClose as Close,
   DialogDescription as Description,
@@ -23,3 +22,4 @@ export {
   DialogTrigger as Trigger,
   DialogViewport as Viewport,
 } from "./dialog";
+export { createHandle } from "./dialog-handle";

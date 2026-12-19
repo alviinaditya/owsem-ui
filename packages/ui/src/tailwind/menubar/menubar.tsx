@@ -7,7 +7,7 @@ import { createContext, type ReactElement, useContext } from "react";
 import { cn } from "../lib/cn";
 import { GlideHighlight, useGlide } from "../lib/glide/use-glide";
 import { useMergedRefs } from "../lib/merge-refs";
-import { MenubarMenuContext } from "../menu/menu";
+import { MenubarMenuContext } from "../menu/menu-context";
 import {
   type MenubarSize,
   type MenubarVariantProps,

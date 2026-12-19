@@ -55,7 +55,7 @@ export {
   ComboboxStatus as Status,
   ComboboxTrigger as Trigger,
   ComboboxValue as Value,
-  createComboboxItems as createItems,
   useComboboxFilter as useFilter,
   useComboboxFilteredItems as useFilteredItems,
 } from "./combobox";
+export { createItems } from "./combobox-items";

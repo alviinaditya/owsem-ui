@@ -50,8 +50,6 @@ export const PopoverBackdrop: typeof BasePopover.Backdrop = BasePopover.Backdrop
 /** A button that shuts the popover; pass your button to `render`. */
 export const PopoverClose: typeof BasePopover.Close = BasePopover.Close;
 export const PopoverViewport: typeof BasePopover.Viewport = BasePopover.Viewport;
-/** Links a Root to triggers placed elsewhere (detached triggers), and opens it from code. */
-export const createPopoverHandle: typeof BasePopover.createHandle = BasePopover.createHandle;
 
 export interface PopoverPositionerProps extends Omit<BasePopover.Positioner.Props, "className"> {
   className?: string | undefined;

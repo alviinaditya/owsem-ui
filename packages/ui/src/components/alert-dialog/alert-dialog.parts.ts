@@ -21,5 +21,5 @@ export {
   AlertDialogTitle as Title,
   AlertDialogTrigger as Trigger,
   AlertDialogViewport as Viewport,
-  createAlertDialogHandle as createHandle,
 } from "./alert-dialog";
+export { createHandle } from "./alert-dialog-handle";

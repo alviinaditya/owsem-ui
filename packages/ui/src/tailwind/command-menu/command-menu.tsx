@@ -12,6 +12,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -130,24 +131,46 @@ export function CommandMenuRoot({
   }, [key, dialog]);
 
   const close = useCallback(() => dialog.close(), [dialog]);
-  const list: ListProps<unknown> = {
-    items,
-    filteredItems,
-    filter,
-    value,
-    defaultValue,
-    onValueChange,
-    limit,
-    locale,
-    itemToStringValue,
-    onItemHighlighted,
-    loopFocus,
-  };
+  const lock = open && (props.modal ?? true) === true;
+  const context = useMemo(
+    () => ({
+      list: {
+        items,
+        filteredItems,
+        filter,
+        value,
+        defaultValue,
+        onValueChange,
+        limit,
+        locale,
+        itemToStringValue,
+        onItemHighlighted,
+        loopFocus,
+      } satisfies ListProps<unknown>,
+      shortcut: key,
+      close,
+      lock,
+    }),
+    [
+      items,
+      filteredItems,
+      filter,
+      value,
+      defaultValue,
+      onValueChange,
+      limit,
+      locale,
+      itemToStringValue,
+      onItemHighlighted,
+      loopFocus,
+      key,
+      close,
+      lock,
+    ],
+  );
 
   return (
-    <RootContext.Provider
-      value={{ list, shortcut: key, close, lock: open && (props.modal ?? true) === true }}
-    >
+    <RootContext.Provider value={context}>
       <Dialog.Root handle={dialog} {...props} onOpenChange={onOpenChange}>
         {children}
       </Dialog.Root>
@@ -529,6 +552,3 @@ export function CommandMenuFooter({ className, ...props }: CommandMenuFooterProp
     />
   );
 }
-
-/** A handle to open and close a Root from anywhere, such as a button outside it. */
-export const createCommandMenuHandle: typeof Dialog.createHandle = Dialog.createHandle;

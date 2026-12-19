@@ -10,7 +10,6 @@ export type {
   TooltipTriggerProps,
 } from "./tooltip";
 export {
-  createTooltipHandle as createHandle,
   TooltipArrow as Arrow,
   TooltipPopup as Popup,
   TooltipPortal as Portal,
@@ -20,3 +19,4 @@ export {
   TooltipTrigger as Trigger,
   TooltipViewport as Viewport,
 } from "./tooltip";
+export { createHandle } from "./tooltip-handle";

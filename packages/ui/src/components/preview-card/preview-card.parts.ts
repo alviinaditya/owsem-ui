@@ -10,7 +10,6 @@ export type {
   PreviewCardTriggerProps,
 } from "./preview-card";
 export {
-  createPreviewCardHandle as createHandle,
   PreviewCardArrow as Arrow,
   PreviewCardBackdrop as Backdrop,
   PreviewCardPopup as Popup,
@@ -20,3 +19,4 @@ export {
   PreviewCardTrigger as Trigger,
   PreviewCardViewport as Viewport,
 } from "./preview-card";
+export { createHandle } from "./preview-card-handle";

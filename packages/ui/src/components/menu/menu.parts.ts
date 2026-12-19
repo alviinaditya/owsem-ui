@@ -20,7 +20,6 @@ export type {
   MenuTriggerProps,
 } from "./menu";
 export {
-  createMenuHandle as createHandle,
   MenuCheckboxItem as CheckboxItem,
   MenuCheckboxItemIndicator as CheckboxItemIndicator,
   MenuGroup as Group,
@@ -40,4 +39,5 @@ export {
   MenuTrigger as Trigger,
   MenuViewport as Viewport,
 } from "./menu";
+export { createHandle } from "./menu-handle";
 export type { MenuSize } from "./menu-variants";

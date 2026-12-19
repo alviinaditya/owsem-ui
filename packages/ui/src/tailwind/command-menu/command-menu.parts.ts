@@ -16,5 +16,5 @@ export {
   CommandMenuRoot as Root,
   CommandMenuShortcut as Shortcut,
   CommandMenuTrigger as Trigger,
-  createCommandMenuHandle as createHandle,
 } from "./command-menu";
+export { createHandle } from "./command-menu-handle";

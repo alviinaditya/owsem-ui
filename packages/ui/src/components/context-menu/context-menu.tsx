@@ -16,7 +16,6 @@ import {
   type MenuItemProps,
   MenuLinkItem,
   type MenuLinkItemProps,
-  MenuModalContext,
   MenuPopup,
   type MenuPopupProps,
   MenuPositioner,
@@ -29,8 +28,8 @@ import {
   MenuSubmenuRoot,
   MenuSubmenuTrigger,
   type MenuSubmenuTriggerProps,
-  NOT_MODAL,
 } from "../menu/menu";
+import { MenuModalContext, NOT_MODAL } from "../menu/menu-context";
 import { type MenuVariantProps, menuSlots } from "../menu/menu-variants";
 import { contextMenuSlots } from "./context-menu-variants";
 import "./context-menu.css";

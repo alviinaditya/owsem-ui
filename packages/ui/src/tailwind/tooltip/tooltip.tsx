@@ -22,8 +22,6 @@ export const TooltipRoot: typeof BaseTooltip.Root = BaseTooltip.Root;
 export const TooltipTrigger: typeof BaseTooltip.Trigger = BaseTooltip.Trigger;
 export const TooltipPortal: typeof BaseTooltip.Portal = BaseTooltip.Portal;
 export const TooltipViewport: typeof BaseTooltip.Viewport = BaseTooltip.Viewport;
-/** Links a Root to triggers placed elsewhere (detached triggers). */
-export const createTooltipHandle: typeof BaseTooltip.createHandle = BaseTooltip.createHandle;
 
 export interface TooltipPositionerProps extends Omit<BaseTooltip.Positioner.Props, "className"> {
   className?: string | undefined;

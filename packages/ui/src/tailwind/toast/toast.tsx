@@ -34,8 +34,6 @@ export const ToastProvider: typeof BaseToast.Provider = BaseToast.Provider;
 export const ToastPortal: typeof BaseToast.Portal = BaseToast.Portal;
 /** Reads the toasts and adds, updates, closes, or tracks a promise with them. */
 export const useToastManager: typeof BaseToast.useToastManager = BaseToast.useToastManager;
-/** A manager that lives outside React, to add toasts from code; pass it to the Provider. */
-export const createToastManager: typeof BaseToast.createToastManager = BaseToast.createToastManager;
 
 export interface ToastViewportProps extends Omit<BaseToast.Viewport.Props, "className"> {
   className?: string | undefined;

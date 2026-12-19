@@ -16,7 +16,6 @@ export type {
   ToastViewportProps,
 } from "./toast";
 export {
-  createToastManager,
   ToastAction as Action,
   ToastArrow as Arrow,
   ToastClose as Close,
@@ -31,3 +30,4 @@ export {
   ToastViewport as Viewport,
   useToastManager,
 } from "./toast";
+export { createToastManager } from "./toast-manager";

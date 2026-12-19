@@ -7,11 +7,16 @@
  * sizes, from input.css. This adds the rows. It grows with its text where the browser can size a
  * field to its content, between a floor of --_min-rows lines and a ceiling of --_max-rows, then
  * scrolls; elsewhere `rows` sets the height. The person can still drag it taller or shorter.
- * Two classes, so it wins over input.css's textarea rule wherever a bundle puts that file.
+ * Several lines are set at 1.5, not Input's one-line 1.25. The side padding stays Input's (it
+ * follows the line height), so the vertical padding gives back the extra half leading: the text
+ * sits as far from the top as from the sides. Two classes, so it wins over input.css's textarea
+ * rule wherever a bundle puts that file.
  */
 @layer owsem.components {
   .ow-input.ow-textarea {
     --_min-rows: 3;
+    line-height: 1.5;
+    --_py: calc(max(var(--py), (24px - 1lh) / 2) - 0.125em);
     /* Without --_max-rows the calc is invalid, so the height has no ceiling. */
     min-block-size: calc(2 * var(--_py) + var(--_min-rows) * 1lh);
     max-block-size: calc(2 * var(--_py) + var(--_max-rows) * 1lh);

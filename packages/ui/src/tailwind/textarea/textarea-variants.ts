@@ -9,8 +9,11 @@ export type { InputSize as TextareaSize } from "../input/input-variants";
 
 // The rows. Input's twin sets a textarea's floor through --_min-h with the same variant, so this
 // one replaces it when the classes merge. Without --_max-rows the ceiling is invalid: no ceiling.
-// It grows with its text where the browser can size a field to its content.
+// It grows with its text where the browser can size a field to its content. Several lines are set
+// at 1.5; the vertical padding gives back the extra half leading, so --px stays Input's.
 const root = [
+  "leading-[1.5]",
+  "[--_py:calc(max(var(--py),calc((24px_-_1lh)_/_2))_-_0.125em)]",
   "[--_min-rows:3]",
   "[&:where(textarea)]:[--_min-h:calc(2_*_var(--_py)_+_var(--_min-rows)_*_1lh)]",
   "max-h-[calc(2_*_var(--_py)_+_var(--_max-rows)_*_1lh)]",

@@ -35,6 +35,17 @@ const lineHeight = (el: Element) => px(getComputedStyle(el).lineHeight);
 const height = (el: Element) => el.getBoundingClientRect().height;
 
 describe("Textarea", () => {
+  test("sets several lines at 1.5, with the side padding of an Input", async () => {
+    const area = await mount(<Textarea aria-label="A" />);
+    const style = getComputedStyle(area);
+    expect(lineHeight(area) / px(style.fontSize)).toBeCloseTo(1.5, 2);
+    const one = document.createElement("input");
+    one.className = "ow-input";
+    document.body.append(one);
+    onTestFinished(() => one.remove());
+    expect(px(style.paddingLeft)).toBeCloseTo(px(getComputedStyle(one).paddingLeft), 1);
+  });
+
   test("is a textarea with Input's classes and its own, that fills its parent", async () => {
     const area = await mount(
       <div style={{ inlineSize: 321 }}>

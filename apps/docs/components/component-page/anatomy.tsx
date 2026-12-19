@@ -1236,7 +1236,10 @@ export function Anatomy({
   // The name under the pointer or focus: its part lights up and the rest step back.
   const [hot, setHot] = useState<string | null>(null);
   const latest = useRef({ parts, openPart, leaving, prefix });
-  latest.current = { parts, openPart, leaving, prefix };
+  // Read by compute, which runs from the layout effect below and from observers, after this.
+  useLayoutEffect(() => {
+    latest.current = { parts, openPart, leaving, prefix };
+  });
   const signature = useRef("");
   const frame = useRef(0);
   // "new" until the first placement; "on" while shown; "off" once sent back to the demo.
@@ -1252,74 +1255,76 @@ export function Anatomy({
   }, []);
 
   const compute = useRef(() => {});
-  compute.current = () => {
-    const body = bodyRef.current;
-    const demo = demoRef.current;
-    const wrap = wrapRef.current;
-    const mark = probe.current;
-    const sheet = rootRef.current;
-    const rootPart = latest.current.parts[0];
-    if (!body || !demo || !wrap || !mark || !sheet || !rootPart) return;
-    const now = latest.current;
+  useLayoutEffect(() => {
+    compute.current = () => {
+      const body = bodyRef.current;
+      const demo = demoRef.current;
+      const wrap = wrapRef.current;
+      const mark = probe.current;
+      const sheet = rootRef.current;
+      const rootPart = latest.current.parts[0];
+      if (!body || !demo || !wrap || !mark || !sheet || !rootPart) return;
+      const now = latest.current;
 
-    if (now.leaving) {
-      // The mirror of the open: the specimen fades out where it is, then the demo fades in.
-      if (phase.current === "off") return;
-      phase.current = "off";
-      applied.current = null;
-      fade(wrap, "out");
-      return;
-    }
-
-    const result = measure({
-      ...now,
-      body,
-      wrap,
-      charWidth: mark.getBoundingClientRect().width / 10,
-      probe: mark,
-    });
-    if (!result) return;
-    const { plan } = result;
-
-    const was = applied.current;
-    const same =
-      was &&
-      Math.abs(was.tx - plan.tx) < 0.5 &&
-      Math.abs(was.ty - plan.ty) < 0.5 &&
-      Math.abs(was.k - plan.k) < 0.002;
-    if (!same) {
-      applied.current = plan;
-      if (phase.current === "new") {
-        // Mount: already in its place, it fades in once the demo has faded out.
-        phase.current = "on";
-        glide.current = false;
-        place(wrap, plan);
-        fade(wrap, "in", FADE_MS);
-      } else if (phase.current === "off") {
-        phase.current = "on";
-        place(wrap, plan);
-        fade(wrap, "in", FADE_MS);
-      } else if (glide.current) {
-        // The layout moved (the Docs panel): the specimen and the sheet fade out, move while
-        // hidden, and fade back in.
-        glide.current = false;
-        sheet.dataset.settling = "";
-        clearTimeout(settle.current);
-        settle.current = window.setTimeout(() => {
-          if (applied.current) place(wrap, applied.current);
-          delete sheet.dataset.settling;
-          compute.current();
-        }, FADE_MS);
-      } else if (!sheet.dataset.settling) {
-        place(wrap, plan);
+      if (now.leaving) {
+        // The mirror of the open: the specimen fades out where it is, then the demo fades in.
+        if (phase.current === "off") return;
+        phase.current = "off";
+        applied.current = null;
+        fade(wrap, "out");
+        return;
       }
-    }
 
-    const key = JSON.stringify(result.model);
-    if (key === signature.current) return;
-    signature.current = key;
-    setModel(result.model);
-  };
+      const result = measure({
+        ...now,
+        body,
+        wrap,
+        charWidth: mark.getBoundingClientRect().width / 10,
+        probe: mark,
+      });
+      if (!result) return;
+      const { plan } = result;
+
+      const was = applied.current;
+      const same =
+        was &&
+        Math.abs(was.tx - plan.tx) < 0.5 &&
+        Math.abs(was.ty - plan.ty) < 0.5 &&
+        Math.abs(was.k - plan.k) < 0.002;
+      if (!same) {
+        applied.current = plan;
+        if (phase.current === "new") {
+          // Mount: already in its place, it fades in once the demo has faded out.
+          phase.current = "on";
+          glide.current = false;
+          place(wrap, plan);
+          fade(wrap, "in", FADE_MS);
+        } else if (phase.current === "off") {
+          phase.current = "on";
+          place(wrap, plan);
+          fade(wrap, "in", FADE_MS);
+        } else if (glide.current) {
+          // The layout moved (the Docs panel): the specimen and the sheet fade out, move while
+          // hidden, and fade back in.
+          glide.current = false;
+          sheet.dataset.settling = "";
+          clearTimeout(settle.current);
+          settle.current = window.setTimeout(() => {
+            if (applied.current) place(wrap, applied.current);
+            delete sheet.dataset.settling;
+            compute.current();
+          }, FADE_MS);
+        } else if (!sheet.dataset.settling) {
+          place(wrap, plan);
+        }
+      }
+
+      const key = JSON.stringify(result.model);
+      if (key === signature.current) return;
+      signature.current = key;
+      setModel(result.model);
+    };
+  });
 
   // Right away when what is drawn changes; frame-coalesced when the page or the preview changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each of these is a new sheet to measure

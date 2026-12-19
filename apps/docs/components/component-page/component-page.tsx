@@ -314,11 +314,14 @@ export function ComponentPage({
     setDocs(false);
     buttons.current.get("docs")?.focus({ preventScroll: true });
   };
-  const setInspect = (on: boolean) => {
-    if (!inspectable) return;
-    setInspectOn(on);
-    if (!on) setPart(null);
-  };
+  const setInspect = useCallback(
+    (on: boolean) => {
+      if (!inspectable) return;
+      setInspectOn(on);
+      if (!on) setPart(null);
+    },
+    [inspectable],
+  );
 
   // Escape inside the open sheet shuts it.
   useEffect(() => {
@@ -335,7 +338,9 @@ export function ComponentPage({
 
   // Escape turns Inspect off, unless a part's popover or another layer is open to take it first.
   const escapeState = useRef({ inspecting, part, installOpen });
-  escapeState.current = { inspecting, part, installOpen };
+  useLayoutEffect(() => {
+    escapeState.current = { inspecting, part, installOpen };
+  });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const now = escapeState.current;
@@ -480,22 +485,25 @@ export function ComponentPage({
   const importLine = `import { ${names} } from "${importPath(setup, definition.item)}";`;
   const docsId = `${id}-docs`;
 
-  const context: PageContext = {
-    lang,
-    definition,
-    labels,
-    common,
-    install,
-    activeId: active?.id ?? "",
-    showExample: setActiveId,
-    inspecting,
-    inspectPart: (name) => {
-      setPart(name);
-      setInspect(true);
-    },
-    inspectedPart: inspecting ? (part ?? undefined) : undefined,
-    setInspect,
-  };
+  const context = useMemo<PageContext>(
+    () => ({
+      lang,
+      definition,
+      labels,
+      common,
+      install,
+      activeId: active?.id ?? "",
+      showExample: setActiveId,
+      inspecting,
+      inspectPart: (name) => {
+        setPart(name);
+        setInspect(true);
+      },
+      inspectedPart: inspecting ? (part ?? undefined) : undefined,
+      setInspect,
+    }),
+    [lang, definition, labels, common, install, active?.id, inspecting, part, setInspect],
+  );
 
   const sheetStyle =
     dragHeight === null ? undefined : ({ "--sheet-drag": `${dragHeight}px` } as CSSProperties);

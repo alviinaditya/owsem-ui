@@ -90,10 +90,10 @@ const chip = [
   // Invisible until forced colors draw it as the edge.
   "outline-1 -outline-offset-1 outline-transparent",
   "text-(color:--_fg) whitespace-nowrap cursor-default",
-  "will-change-transform",
   "focus:[--_bg:color-mix(in_oklab,var(--ow-accent)_14%,var(--ow-raised-bg))]",
   "focus:[--_fg:color-mix(in_oklab,var(--ow-accent)_70%,var(--ow-fg))] focus:outline-transparent",
   "data-duplicate:[--_bg:color-mix(in_oklab,var(--ow-accent)_14%,var(--ow-raised-bg))]",
+  "data-duplicate:will-change-transform",
   "data-duplicate:animate-[ow-input-shake_320ms_var(--ow-ease-out)]",
   // Entering: the text stays where it was typed, so it never blinks; the pill fades in around it.
   // Only then, so a change of focus or theme later is not drawn out.

@@ -581,7 +581,11 @@ describe("Tag Input", () => {
     expect(field.querySelector("[data-starting-style], [data-entering]")).toBeNull();
     const still = chips()[0] as HTMLElement;
     expect(getComputedStyle(still).transitionDuration).toBe("0s");
+    // A layer only while the duplicate shake runs, not per chip at rest.
+    expect(getComputedStyle(still).willChange).toBe("auto");
+    still.setAttribute("data-duplicate", "");
     expect(getComputedStyle(still).willChange).toBe("transform");
+    still.removeAttribute("data-duplicate");
 
     // Its starting style, as the first frame draws it: the text in full, the pill not yet there. A
     // new chip is born with it; this one takes it before it may transition, as a new one does.

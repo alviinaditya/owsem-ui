@@ -156,7 +156,6 @@
     color: var(--_fg);
     white-space: nowrap;
     cursor: default;
-    will-change: transform;
   }
 
   /* The remove button ends the chip, flush with its edge. */
@@ -174,6 +173,7 @@
   /* A tag typed again: its twin shakes, in the accent tint while it does. */
   .ow-tag-input__chip:where([data-duplicate]) {
     --_bg: color-mix(in oklab, var(--ow-accent) 14%, var(--ow-raised-bg));
+    will-change: transform;
     animation: ow-input-shake 320ms var(--ow-ease-out);
   }
 

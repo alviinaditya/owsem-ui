@@ -21,7 +21,16 @@ const DELIBERATE: Record<string, string> = {
   "avatar / Fallback": "captions of different widths under cells of one width",
   "meter / Breakdown": "legend items of different widths",
   "collapsible / Controlled": "a left-aligned trigger over a button and its state text",
+  "progress-steps / Orientation": "labels of different widths centered in equal columns",
+  "pagination / Range":
+    "the range text is flush with the edge, the ghost chevron is inset by its padding",
+  "pagination / Rows per page":
+    "the range text is flush with the edge, the ghost chevron is inset by its padding",
+  "breadcrumb / Long labels":
+    "a trail that wraps on a phone is start-aligned text with a ragged edge",
 };
+/** A bound looser than LOOSE, for an example whose lopsidedness is larger and still has a limit. */
+const BOUNDS: Record<string, number> = { "breadcrumb / Long labels": 42 };
 
 /** Ends every running animation and transition, so nothing is measured mid-way. */
 const finish = (page: Page) =>
@@ -134,7 +143,7 @@ async function offCentre(page: Page, docsOpen: boolean): Promise<string[]> {
       const box = await measure(page);
       if (!box) continue;
       const key = `${name} / ${title || "(one)"}`;
-      const allowed = key in DELIBERATE ? LOOSE : TOLERANCE;
+      const allowed = key in DELIBERATE ? (BOUNDS[key] ?? LOOSE) : TOLERANCE;
       if (Math.abs(box.dx) > allowed) {
         off.push(
           `${key}: ${box.dx.toFixed(1)}px (content ${box.width.toFixed(0)} of ${box.stage.toFixed(0)})`,

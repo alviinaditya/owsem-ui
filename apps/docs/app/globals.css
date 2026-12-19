@@ -4995,7 +4995,7 @@ body {
 .demo-alert {
   display: grid;
   gap: 12px;
-  inline-size: min(100%, 440px);
+  inline-size: min(440px, calc(100cqw - 64px));
 }
 
 .demo-alert-note {
@@ -5044,6 +5044,10 @@ body {
 
 .demo-pagination-bar > .ow-pagination {
   margin-inline-start: auto;
+}
+
+.demo-pagination-sizes {
+  justify-items: center;
 }
 
 .demo-pagination-range {

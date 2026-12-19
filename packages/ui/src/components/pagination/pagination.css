@@ -40,7 +40,8 @@
     gap: 4px;
     margin: 0;
     padding: 0;
-    list-style: none;
+    /* An empty string, not none: Safari drops the list role for none. */
+    list-style-type: "";
   }
 
   .ow-pagination__item {

@@ -10,7 +10,7 @@ export type ProgressStepsOrientation = "vertical" | "horizontal";
 
 // Side by side, the steps are equal columns.
 const root = [
-  "m-0 p-0 list-none text-(color:--ow-fg) text-[0.875rem] leading-[1.25rem]",
+  "m-0 p-0 list-[''] text-(color:--ow-fg) text-[0.875rem] leading-[1.25rem]",
   "data-[orientation=horizontal]:flex data-[orientation=horizontal]:items-start",
 ];
 

@@ -8,7 +8,7 @@ const root = ["min-w-0"];
 const list = [
   "[--_muted:var(--ow-muted)] [--_fg:var(--ow-fg)] [--_focus:var(--ow-focus)]",
   "flex flex-wrap items-center gap-x-[0.375em] gap-y-[0.25em] min-w-0 m-0 p-0",
-  "text-(color:--_muted) text-[0.875rem] leading-[1.25] list-none",
+  "text-(color:--_muted) text-[0.875rem] leading-[1.25] list-['']",
 ];
 
 const item = ["inline-flex items-center gap-[0.25em] min-w-0"];

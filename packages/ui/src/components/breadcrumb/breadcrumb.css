@@ -25,7 +25,8 @@
     color: var(--_muted);
     font-size: 0.875rem;
     line-height: 1.25;
-    list-style: none;
+    /* An empty string, not none: Safari drops the list role for none. */
+    list-style-type: "";
   }
 
   .ow-breadcrumb__item {

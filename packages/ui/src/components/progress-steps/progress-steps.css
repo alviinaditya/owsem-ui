@@ -19,7 +19,8 @@
   .ow-progress-steps {
     margin: 0;
     padding: 0;
-    list-style: none;
+    /* An empty string, not none: Safari drops the list role for none. */
+    list-style-type: "";
     color: var(--ow-fg);
     font-size: 0.875rem;
     line-height: 1.25rem;

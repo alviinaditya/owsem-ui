@@ -24,7 +24,7 @@ export interface CardVariantProps {
 const root = [
   // The theme tokens it reads.
   "[--_fg:var(--ow-fg)] [--_muted:var(--ow-muted)] [--_hover:var(--ow-hover)]",
-  "[--_focus:var(--ow-focus)] [--_radius:var(--ow-radius)]",
+  "[--_focus:var(--ow-focus)] [--_radius:var(--ow-radius)] [--_pressed:var(--ow-pressed-bg)]",
   // Box.
   "flex flex-col gap-(--_gap) box-border min-w-0 py-(--_pad) rounded-(--_radius)",
   "bg-(color:--_bg) shadow-(shadow:--_shadow)",
@@ -37,6 +37,10 @@ const root = [
   "[&:where(button)]:w-full",
   // The hover tone over the fill.
   "pointer-fine:hover:[&:where(a,button)]:bg-[linear-gradient(var(--_hover)_0_0)]",
+  // Held down: the pressed tone instead, on touch as well.
+  // Under a fine pointer the hover rule sits in a media query, which the plain one would lose to.
+  "active:[&:where(a,button)]:bg-[linear-gradient(var(--_pressed)_0_0)]",
+  "pointer-fine:hover:active:[&:where(a,button)]:bg-[linear-gradient(var(--_pressed)_0_0)]",
   // 2px outside the card.
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--_focus)",
   // The fill and the shadow drop out, so an outline draws the edge in the system color.

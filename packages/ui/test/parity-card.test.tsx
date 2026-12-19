@@ -170,6 +170,10 @@ describe("Card in Tailwind CSS v4 against card.css", () => {
     await tw.states(cases, "default md", "hover");
   });
 
+  test("held down, a link or a button card takes the pressed tone", async () => {
+    for (const name of states) await tw.states(cases, name, "held");
+  });
+
   test("keyboard focus draws the ring, also in forced colors", async () => {
     for (const name of states) await tw.states(cases, name, "focus");
     await setMedia("forced-colors");

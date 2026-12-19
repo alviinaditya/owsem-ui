@@ -14,7 +14,7 @@
     --_bar: 0.8em;
     display: block;
     box-sizing: border-box;
-    animation: ow-skeleton-pulse 2s ease-in-out infinite;
+    animation: ow-skeleton-pulse 2s var(--ow-ease-in-out) infinite;
   }
 
   /* The shapes carry the tint; a text Skeleton is only the stack of its lines. */

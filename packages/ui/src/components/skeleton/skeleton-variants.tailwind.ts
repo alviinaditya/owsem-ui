@@ -17,7 +17,7 @@ export interface SkeletonVariantProps {
 // A placeholder: it pulses with opacity alone, and holds still when motion is reduced.
 const root = [
   "block box-border [--_bar:0.8em]",
-  "animate-[ow-skeleton-pulse_2s_ease-in-out_infinite] motion-reduce:animate-none",
+  "animate-[ow-skeleton-pulse_2s_var(--ow-ease-in-out)_infinite] motion-reduce:animate-none",
 ];
 
 // The shapes carry the tint, a tint of the text color with no edge. The outline is invisible

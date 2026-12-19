@@ -16,6 +16,7 @@
     --_fg: var(--ow-fg);
     --_muted: var(--ow-muted);
     --_hover: var(--ow-hover);
+    --_pressed: var(--ow-pressed-bg);
     --_focus: var(--ow-focus);
     --_radius: var(--ow-radius);
     --_pad: 20px;
@@ -69,6 +70,11 @@
     .ow-card:where(a, button):hover {
       background-image: linear-gradient(var(--_hover) 0 0);
     }
+  }
+
+  /* Held down: the pressed tone instead, on touch as well. */
+  .ow-card:where(a, button):active {
+    background-image: linear-gradient(var(--_pressed) 0 0);
   }
 
   /* FR-13: 2px outside the card. */

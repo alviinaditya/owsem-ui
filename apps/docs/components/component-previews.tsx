@@ -53,11 +53,11 @@ import {
   ColorPicker,
   CommandMenu,
   CopyButton,
+  LumenRailNav,
+  NumberTicker,
   PasswordInput,
   ProgressSteps,
   SearchInput,
-  LumenRailNav,
-  NumberTicker,
   Sidebar,
   SpotlightCard,
   Table,
@@ -1334,55 +1334,10 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
 };
 
 /*
- * Components not built yet: a line sketch of each, in a 160 × 96 box. `F` is a filled bar (text),
- * `B` an outlined box.
+ * Components not built yet (`planned` in the catalog): a line sketch of each, in a 160 × 96 box. None
+ * is planned now.
  */
-const F = (x: number, y: number, w: number, h = 5, o = 0.5) => (
-  <rect x={x} y={y} width={w} height={h} rx={h / 2} fill="currentColor" stroke="none" opacity={o} />
-);
-const B = (x: number, y: number, w: number, h: number, r = 5) => (
-  <rect x={x} y={y} width={w} height={h} rx={r} />
-);
-
-const SKETCHES: Partial<Record<ComponentName, ReactNode>> = {
-  combobox: (
-    <>
-      {B(30, 12, 100, 20, 5)}
-      {F(38, 20, 30)}
-      <path d="m114 19 4 4 4-4" />
-      {B(30, 38, 100, 46, 6)}
-      <rect x={34} y={42} width={92} height={13} rx={4} fill="currentColor" opacity={0.18} />
-      {F(40, 46, 44)}
-      {F(40, 61, 52, 5, 0.35)}
-      {F(40, 73, 36, 5, 0.35)}
-    </>
-  ),
-  autocomplete: (
-    <>
-      {B(30, 14, 100, 20, 5)}
-      {F(38, 22, 26)}
-      <path d="M68 19v10" />
-      {B(30, 40, 100, 34, 6)}
-      <rect x={34} y={44} width={92} height={12} rx={4} fill="currentColor" opacity={0.18} />
-      {F(40, 47, 50)}
-      {F(40, 62, 38, 5, 0.35)}
-    </>
-  ),
-  "spotlight-card": (
-    <>
-      <defs>
-        <radialGradient id="sketch-spotlight">
-          <stop offset="0" stopColor="currentColor" stopOpacity={0.35} />
-          <stop offset="1" stopColor="currentColor" stopOpacity={0} />
-        </radialGradient>
-      </defs>
-      <circle cx={58} cy={34} r={34} fill="url(#sketch-spotlight)" stroke="none" />
-      {B(30, 14, 100, 68, 8)}
-      {F(42, 52, 46, 6, 0.6)}
-      {F(42, 64, 64, 4, 0.35)}
-    </>
-  ),
-};
+const SKETCHES: Partial<Record<ComponentName, ReactNode>> = {};
 
 /**
  * The preview at the top of an index card: the component itself while it is built, else a sketch.
@@ -1417,7 +1372,7 @@ export function ComponentPreview({
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            {SKETCHES[name] ?? B(30, 18, 100, 60, 8)}
+            {SKETCHES[name] ?? <rect x={30} y={18} width={100} height={60} rx={8} />}
           </svg>
           <span className="component-preview-soon">{soon}</span>
         </>

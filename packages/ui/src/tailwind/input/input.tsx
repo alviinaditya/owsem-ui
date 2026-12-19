@@ -2,9 +2,10 @@
 "use client";
 
 import { Input as BaseInput } from "@base-ui/react/input";
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { useShakeGate } from "../lib/shake";
+import { styleVars } from "../lib/style-vars";
 import {
   type InputSize,
   type InputVariantProps,
@@ -30,14 +31,6 @@ const icon = (node: ReactNode, side: "start" | "end") =>
       {node}
     </span>
   );
-
-/** What in the input's `style` also sizes or colors its icons: custom properties and font size. */
-function forIcons(style: InputProps["style"]): CSSProperties | undefined {
-  if (typeof style !== "object") return undefined;
-  return Object.fromEntries(
-    Object.entries(style).filter(([key]) => key.startsWith("--") || key === "fontSize"),
-  );
-}
 
 /**
  * A text field: the page's fill with a 3:1 edge, as tall as Button. It fills its parent. `ref`,
@@ -69,7 +62,7 @@ export function Input({
       data-slot="input-wrapper"
       data-size={size}
       className={inputWrapperVariants({ size })}
-      style={forIcons(props.style)}
+      style={styleVars(props.style)}
     >
       {icon(startIcon, "start")}
       {input}

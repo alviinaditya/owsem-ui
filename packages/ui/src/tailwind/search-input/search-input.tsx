@@ -1,18 +1,15 @@
 // Generated from components/search-input by scripts/build-tailwind.ts; do not edit.
 "use client";
 
-import {
-  type CSSProperties,
-  type MouseEvent,
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "../lib/cn";
+import { Glyph } from "../lib/glyph";
+import { keepFocus } from "../lib/keep-focus";
 import { useMergedRefs } from "../lib/merge-refs";
+import { styleVars } from "../lib/style-vars";
 import { useBeforePaint } from "../lib/use-before-paint";
+import { useLocked } from "../lib/use-locked";
+import { X_GLYPH } from "../lib/x-glyph";
 import { IconButton } from "../button/button";
 import { Input, type InputProps } from "../input/input";
 import { Kbd } from "../kbd/kbd";
@@ -22,49 +19,13 @@ import {
   searchInputVariants,
 } from "./search-input-variants";
 
-/** A Lucide icon's frame (ISC): a 24px grid, 2px round strokes in the text color. */
-function Glyph({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {children}
-    </svg>
-  );
-}
-
-// Lucide icons (ISC): search and x.
+// Lucide icon (ISC): search.
 const SEARCH = (
   <Glyph>
     <path d="m21 21-4.34-4.34" />
     <circle cx="11" cy="11" r="8" />
   </Glyph>
 );
-const X = (
-  <Glyph>
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
-  </Glyph>
-);
-
-/** What in the input's `style` also sizes the root: custom properties and font size. */
-function forRoot(style: InputProps["style"]): CSSProperties | undefined {
-  if (typeof style !== "object") return undefined;
-  return Object.fromEntries(
-    Object.entries(style).filter(([key]) => key.startsWith("--") || key === "fontSize"),
-  );
-}
-
-/** A press on the clear button leaves the focus in the input. */
-const keepFocus = (event: MouseEvent<HTMLButtonElement>) => event.preventDefault();
-
 /**
  * Empties the input as typing would: React and Base UI see an input event, so `onValueChange`
  * fires with its details, a Field updates, and a controlled value follows only if its owner sets it.
@@ -73,33 +34,6 @@ function empty(input: HTMLInputElement): void {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
   setter?.call(input, "");
   input.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
-/**
- * Whether the input is disabled or read-only, read from the element: a disabled Field disables it
- * through Base UI without the prop, and the end button follows it either way.
- */
-function useLocked(
-  input: { current: HTMLInputElement | null },
-  disabled: boolean | undefined,
-  readOnly: boolean | undefined,
-): { disabled: boolean; readOnly: boolean } {
-  const [locked, setLocked] = useState({ disabled: !!disabled, readOnly: !!readOnly });
-  useBeforePaint(() => {
-    const el = input.current;
-    if (!el) return;
-    const read = () =>
-      setLocked((was) =>
-        was.disabled === el.disabled && was.readOnly === el.readOnly
-          ? was
-          : { disabled: el.disabled, readOnly: el.readOnly },
-      );
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(el, { attributes: true, attributeFilter: ["disabled", "readonly"] });
-    return () => watch.disconnect();
-  }, [input]);
-  return locked;
 }
 
 export interface SearchInputLabels {
@@ -193,7 +127,7 @@ export function SearchInput({
       data-size={size}
       data-filled={filled ? "" : undefined}
       className={searchInputVariants({ size })}
-      style={forRoot(style)}
+      style={styleVars(style)}
     >
       <Input
         {...props}
@@ -233,7 +167,7 @@ export function SearchInput({
           className={searchInputSlots.clear}
           size={size}
           aria-label={labels?.clear ?? "Clear search"}
-          icon={X}
+          icon={X_GLYPH}
           onMouseDown={keepFocus}
           onClick={clear}
         />

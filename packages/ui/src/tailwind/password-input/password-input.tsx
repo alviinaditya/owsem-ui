@@ -1,19 +1,14 @@
 // Generated from components/password-input by scripts/build-tailwind.ts; do not edit.
 "use client";
 
-import {
-  type ComponentPropsWithRef,
-  type CSSProperties,
-  Fragment,
-  type MouseEvent,
-  type ReactElement,
-  type ReactNode,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentPropsWithRef, Fragment, type ReactElement, useRef, useState } from "react";
 import { cn } from "../lib/cn";
+import { Glyph } from "../lib/glyph";
+import { keepFocus } from "../lib/keep-focus";
 import { useMergedRefs } from "../lib/merge-refs";
+import { styleVars } from "../lib/style-vars";
 import { useBeforePaint } from "../lib/use-before-paint";
+import { useLocked } from "../lib/use-locked";
 import { IconButton } from "../button/button";
 import { IconMorph } from "../icon-morph/icon-morph";
 import { Input, type InputProps } from "../input/input";
@@ -25,25 +20,6 @@ import {
   passwordInputVariants,
 } from "./password-input-variants";
 import type { PasswordRequirement } from "./password-rules";
-
-/** A Lucide icon's frame (ISC): a 24px grid, 2px round strokes in the text color. */
-function Glyph({ children, className }: { children: ReactNode; className?: string }): ReactElement {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {children}
-    </svg>
-  );
-}
 
 // Lucide icons (ISC): eye and eye-off.
 const EYE = (
@@ -60,44 +36,6 @@ const EYE_OFF = (
     <path d="m2 2 20 20" />
   </Glyph>
 );
-
-/** What in the input's `style` also sizes the root: custom properties and font size. */
-function forRoot(style: InputProps["style"]): CSSProperties | undefined {
-  if (typeof style !== "object") return undefined;
-  return Object.fromEntries(
-    Object.entries(style).filter(([key]) => key.startsWith("--") || key === "fontSize"),
-  );
-}
-
-/** A press on the toggle leaves the focus, and so the caret, in the input. */
-const keepFocus = (event: MouseEvent<HTMLButtonElement>) => event.preventDefault();
-
-/**
- * Whether the input is disabled or read-only, read from the element: a disabled Field disables it
- * through Base UI without the prop, and the toggle follows it either way.
- */
-function useLocked(
-  input: { current: HTMLInputElement | null },
-  disabled: boolean | undefined,
-  readOnly: boolean | undefined,
-): { disabled: boolean; readOnly: boolean } {
-  const [locked, setLocked] = useState({ disabled: !!disabled, readOnly: !!readOnly });
-  useBeforePaint(() => {
-    const el = input.current;
-    if (!el) return;
-    const read = () =>
-      setLocked((was) =>
-        was.disabled === el.disabled && was.readOnly === el.readOnly
-          ? was
-          : { disabled: el.disabled, readOnly: el.readOnly },
-      );
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(el, { attributes: true, attributeFilter: ["disabled", "readonly"] });
-    return () => watch.disconnect();
-  }, [input]);
-  return locked;
-}
 
 export interface PasswordInputLabels {
   /** The toggle's name; `aria-pressed` says whether the password shows. @default "Show password" */
@@ -175,7 +113,7 @@ export function PasswordInput({
       data-size={size}
       data-revealed={revealed ? "" : undefined}
       className={passwordInputVariants({ size })}
-      style={forRoot(style)}
+      style={styleVars(style)}
     >
       <Input
         spellCheck={false}

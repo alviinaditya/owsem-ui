@@ -60,14 +60,19 @@ describe("src/tailwind (generated)", () => {
       "lib/glide/glide-variants.ts",
       "lib/glide/glide.ts",
       "lib/glide/use-glide.tsx",
+      "lib/glyph.tsx",
+      "lib/keep-focus.ts",
       "lib/merge-refs.ts",
       "lib/placed.tsx",
       "lib/reduced-motion.ts",
       "lib/resting-anchor.ts",
       "lib/scroll-lock.ts",
       "lib/shake.ts",
+      "lib/style-vars.ts",
       "lib/use-before-paint.ts",
+      "lib/use-locked.ts",
       "lib/use-ripple.ts",
+      "lib/x-glyph.tsx",
     ]);
     expect(actual["lib/shake.ts"]).toContain('from "./merge-refs"');
     expect(actual["lib/resting-anchor.ts"]).toContain('from "./merge-refs"');

@@ -15,6 +15,7 @@ import {
 import { cn } from "../../core/cn";
 import { useMergedRefs } from "../../core/merge-refs";
 import { ARMED_ATTR } from "../../core/shake";
+import { X_GLYPH } from "../../core/x-glyph";
 import { type TagInputVariantProps, tagInputSlots, tagInputVariants } from "./tag-input-variants";
 import "./tag-input.css";
 
@@ -230,23 +231,6 @@ function useFresh(keys: string[]): ReadonlySet<string> {
   return fresh;
 }
 
-// Lucide icon (ISC): x.
-const X = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
-  </svg>
-);
-
 interface ChipProps {
   tag: string;
   entering: boolean;
@@ -325,7 +309,7 @@ function Chip({
             onMouseDown={(event) => event.preventDefault()}
             onClick={onRemove}
           >
-            {X}
+            {X_GLYPH}
           </button>
         ) : null}
       </span>

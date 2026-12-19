@@ -64,17 +64,24 @@ function useShown(
   options: Intl.NumberFormatOptions | undefined,
 ): number {
   const start = from ?? value;
-  // `from` shows on the server and in the first client render, so hydration matches; the value
-  // follows once mounted.
-  const [begun, setBegun] = useState(false);
-  useEffect(() => setBegun(true), []);
+  // `from` shows on the server and in the first client render, so hydration matches, and it is
+  // painted once; the value follows on the next frame. Without `from` there is nothing to wait for.
+  const [begun, setBegun] = useState(from === undefined);
+  useEffect(() => {
+    if (begun) return;
+    const frame = requestAnimationFrame(() => setBegun(true));
+    return () => cancelAnimationFrame(frame);
+  }, [begun]);
   const target = begun ? value : start;
 
   const [counted, setCounted] = useState(start);
   const current = useRef(start);
-  const optionsKey = JSON.stringify(options ?? null);
+  // Read when a count starts; a new format or locale does not start one.
+  const latest = useRef({ locale, options });
+  useBeforePaint(() => {
+    latest.current = { locale, options };
+  });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: options and locale are read by value.
   useEffect(() => {
     if (mode !== "count") {
       current.current = target;
@@ -96,7 +103,7 @@ function useShown(
       setCounted(target);
       return;
     }
-    const factor = 10 ** decimalsFor(begin, target, locale, options);
+    const factor = 10 ** decimalsFor(begin, target, latest.current.locale, latest.current.options);
     const t0 = performance.now();
     let frame = 0;
     const step = (now: number) => {
@@ -112,7 +119,7 @@ function useShown(
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [target, mode, locale, optionsKey, root]);
+  }, [target, mode, root]);
 
   return mode === "count" ? counted : target;
 }
@@ -129,16 +136,18 @@ interface Slot {
   fresh: boolean;
 }
 
+/** The slots on screen, and the id the next new one gets: never one that was used before. */
+interface Slots {
+  slots: Slot[];
+  next: number;
+}
+
 /**
  * Matches the new tokens to the slots on screen by key. A slot with no token leaves, where it
  * is: it stays between its neighbors until it has shrunk away. A token with no slot gets one.
  */
-function reconcile(
-  slots: Slot[],
-  tokens: Token[],
-  last: Map<string, Token>,
-  nextId: () => number,
-): Slot[] {
+function reconcile({ slots, next }: Slots, tokens: Token[], last: Map<string, Token>): Slots {
+  let id = next;
   const live = new Map<string, Slot>();
   for (const slot of slots) if (!slot.leaving) live.set(slot.key, slot);
   const keep = new Set(tokens.map((token) => token.key));
@@ -159,10 +168,10 @@ function reconcile(
       flush(slots.indexOf(slot));
       out.push(slot);
       at = Math.max(at, slots.indexOf(slot) + 1);
-    } else out.push({ id: nextId(), key: token.key, token, leaving: false, fresh: true });
+    } else out.push({ id: id++, key: token.key, token, leaving: false, fresh: true });
   }
   flush(slots.length);
-  return out;
+  return { slots: out, next: id };
 }
 
 const sameSlots = (a: Slot[], b: Slot[]) => a.length === b.length && a.every((s, i) => s === b[i]);
@@ -399,13 +408,14 @@ interface SymbolProps extends SlotProps {
 function TextSlot({ text, fresh, leaving, onGone }: SymbolProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const starting = useSlotLife(ref, fresh, leaving, onGone);
-  const ids = useRef(0);
-  const [state, setState] = useState<{ text: string; old: { text: string; id: number } | null }>({
-    text,
-    old: null,
-  });
+  const [state, setState] = useState<{
+    text: string;
+    old: { text: string; id: number } | null;
+    /** The id the next leaving text gets. */
+    next: number;
+  }>({ text, old: null, next: 0 });
   if (!leaving && text !== state.text) {
-    setState({ text, old: { text: state.text, id: ++ids.current } });
+    setState({ text, old: { text: state.text, id: state.next }, next: state.next + 1 });
   }
   const old = leaving ? null : state.old;
   useAnimationsEnd(ref, old !== null, () =>
@@ -468,22 +478,22 @@ export function NumberTicker({
   }
 
   // The slots on screen, with the ones that are leaving.
-  const ids = useRef(0);
-  const nextId = () => ++ids.current;
   const last = useRef(new Map<string, Token>());
-  const [slots, setSlots] = useState<Slot[]>(() =>
-    tokens.map((token) => ({ id: nextId(), key: token.key, token, leaving: false, fresh: false })),
-  );
-  const next = reconcile(slots, tokens, last.current, nextId);
-  let list = slots;
-  if (!sameSlots(slots, next)) {
-    list = next;
-    setSlots(next);
+  const [state, setState] = useState<Slots>(() => ({
+    slots: tokens.map((token, id) => ({ id, key: token.key, token, leaving: false, fresh: false })),
+    next: tokens.length,
+  }));
+  const next = reconcile(state, tokens, last.current);
+  let list = state.slots;
+  if (!sameSlots(list, next.slots)) {
+    list = next.slots;
+    setState(next);
   }
   useBeforePaint(() => {
     last.current = new Map(tokens.map((token) => [token.key, token]));
   });
-  const gone = (id: number) => () => setSlots((all) => all.filter((slot) => slot.id !== id));
+  const gone = (id: number) => () =>
+    setState((all) => ({ ...all, slots: all.slots.filter((slot) => slot.id !== id) }));
 
   const byKey = new Map(tokens.map((token) => [token.key, token]));
   const nodes = list.map((slot) => {

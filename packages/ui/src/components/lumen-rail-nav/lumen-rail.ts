@@ -134,8 +134,9 @@ export function createLumenRail(
     rails = [setting("--_r0", rails[0] ?? 9), setting("--_r1", rails[1] ?? 22)];
     locate();
     const els = [...tree.querySelectorAll<HTMLElement>(STOP)];
+    const here = new Set(els);
     for (const [el, stop] of stopsOf) {
-      if (!els.includes(el)) {
+      if (!here.has(el)) {
         stop.node.remove();
         stopsOf.delete(el);
       }

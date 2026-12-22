@@ -24,6 +24,7 @@ export function numpadVariants({ size = "md" }: NumpadVariantProps = {}): string
  * `quietKey` is Clear's and Backspace's, besides `key`.
  */
 export const numpadSlots = {
+  input: "ow-numpad__input",
   display: "ow-numpad__display",
   value: "ow-numpad__value",
   dots: "ow-numpad__dots",

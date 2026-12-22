@@ -12,6 +12,8 @@
   .ow-numpad {
     --_key: 3.5rem;
     --_key-font: 1.375rem;
+    /* Holds the hidden input. */
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.75em;
@@ -35,6 +37,20 @@
     --_key: 4rem;
     --_key-font: 1.5rem;
     font-size: 1rem;
+  }
+
+  /* What a form submits and the Field validates. */
+  .ow-numpad__input {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 50%;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* A total: large, tabular, from the end edge. A value too long for the line wraps, never cut. */
@@ -102,6 +118,11 @@
 
   /* The shake's place is the display; data-armed is set while valid (core/shake.ts). */
   .ow-numpad:where([data-invalid]) .ow-numpad__display {
+    color: var(--ow-critical);
+  }
+
+  /* An empty one too: a required amount is invalid while it shows its muted zero. */
+  .ow-numpad:where([data-invalid]) .ow-numpad__display .ow-numpad__value {
     color: var(--ow-critical);
   }
 

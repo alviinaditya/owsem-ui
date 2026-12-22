@@ -95,6 +95,16 @@ const cases: Case[] = [
       <Numpad.Display />
     </Numpad.Root>
   )),
+  make("invalid and empty", (Numpad) => (
+    <Numpad.Root aria-label="A" invalid>
+      <Numpad.Display />
+    </Numpad.Root>
+  )),
+  make("required, with its hidden input", (Numpad) => (
+    <Numpad.Root aria-label="A" required name="a">
+      <Numpad.Display />
+    </Numpad.Root>
+  )),
   make("decimal", (Numpad) => (
     <Numpad.Root aria-label="A" value="1.5">
       <Numpad.Display />

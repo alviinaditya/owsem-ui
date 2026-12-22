@@ -6,6 +6,8 @@ import { render } from "vitest-browser-react";
 import { axeReport } from "../../../test/a11y.ts";
 import { composite, contrast, resolvedColor } from "../../../test/contrast.ts";
 import { measureIdle, settle } from "../../../test/raf-counter.ts";
+import { Field } from "../field";
+import { Fieldset } from "../fieldset";
 import { Form } from "../form";
 import { Numpad } from "./index";
 import { applyAction, type NumpadAction, type NumpadRules } from "./numpad-value";
@@ -657,9 +659,304 @@ describe("Numpad's look and cost", () => {
         <Numpad.Keys />
       </Numpad.Root>,
     );
-    expect(html).toContain('type="hidden"');
+    expect(html).toMatch(/<input[^>]*name="cash"[^>]*value="1500"/);
     expect(html).toContain("1.500");
     expect(warn).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
+  });
+});
+
+const STATE = ["touched", "dirty", "filled", "focused", "valid", "invalid"] as const;
+const stateOf = (element: HTMLElement) =>
+  STATE.filter((name) => element.hasAttribute(`data-${name}`));
+
+describe("Numpad in a Field", () => {
+  const cash = (
+    <Numpad.Root required>
+      <Numpad.Display />
+      <Numpad.Keys />
+    </Numpad.Root>
+  );
+
+  test("the label names the group, the description describes it, and its click focuses", async () => {
+    const { screen, pad, key } = await mount(
+      <Field.Root>
+        <Field.Label>Cash received</Field.Label>
+        {cash}
+        <Field.Description>In rupiah</Field.Description>
+      </Field.Root>,
+    );
+    const group = screen.getByRole("group", { name: "Cash received" });
+    await expect.element(group).toHaveAccessibleDescription("In rupiah");
+    await userEvent.click(screen.getByText("Cash received"));
+    await expect.poll(() => document.activeElement).toBe(key("1"));
+    expect(pad().getAttribute("aria-label")).toBeNull();
+  });
+
+  test("its own name wins over the label", async () => {
+    const { screen } = await mount(
+      <Field.Root>
+        <Field.Label>Cash</Field.Label>
+        <Numpad.Root aria-label="Tip" />
+        <span id="other">Other</span>
+        <Numpad.Root aria-labelledby="other" />
+      </Field.Root>,
+    );
+    await expect.element(screen.getByRole("group", { name: "Tip" })).toBeInTheDocument();
+    await expect.element(screen.getByRole("group", { name: "Other" })).toBeInTheDocument();
+  });
+
+  test("required holds a submit back: error, invalid look, one shake, focus on the keys", async () => {
+    const submit = vi.fn();
+    const { screen, pad, key, display } = await mount(
+      <Form onFormSubmit={submit}>
+        <Field.Root name="cash">
+          <Field.Label>Cash</Field.Label>
+          {cash}
+          <Field.Error match="valueMissing">Enter the cash</Field.Error>
+        </Field.Root>
+        <button type="submit">Pay</button>
+      </Form>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Pay" }));
+    await expect.element(screen.getByText("Enter the cash")).toBeVisible();
+    expect(submit).not.toHaveBeenCalled();
+    expect(pad().hasAttribute("data-invalid")).toBe(true);
+    // Empty, and critical all the same.
+    const zero = display().querySelector("[data-slot=numpad-value]") as Element;
+    expect(composite(getComputedStyle(zero).color)).toEqual(
+      composite(resolvedColor("var(--ow-critical)")),
+    );
+    await expect.poll(() => document.activeElement).toBe(key("1"));
+    await expect.poll(() => getComputedStyle(display()).animationName).toBe("ow-numpad-shake");
+    await expect
+      .element(screen.getByRole("group", { name: "Cash" }))
+      .toHaveAccessibleDescription("Enter the cash");
+    expect((await axeReport(screen.container)).violations).toEqual([]);
+    await press(key, ["5"]);
+    await expect.poll(() => pad().hasAttribute("data-invalid")).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Pay" }));
+    expect(submit.mock.lastCall?.[0]).toEqual({ cash: "5" });
+  });
+
+  test("validate sees the digits, on the validationMode asked for", async () => {
+    const validate = vi.fn((value: unknown) => (Number(value) < 50 ? "Too little" : null));
+    const { screen, pad, key } = await mount(
+      <Field.Root validate={validate} validationMode="onChange">
+        {cash}
+        <Field.Error />
+      </Field.Root>,
+    );
+    expect(validate).not.toHaveBeenCalled();
+    await press(key, ["4"]);
+    await expect.element(screen.getByText("Too little")).toBeVisible();
+    expect(validate.mock.lastCall?.[0]).toBe("4");
+    expect(pad().hasAttribute("data-invalid")).toBe(true);
+    await press(key, ["9", "0"]);
+    await expect.poll(() => pad().hasAttribute("data-valid")).toBe(true);
+    expect(pad().hasAttribute("data-invalid")).toBe(false);
+  });
+
+  test("onBlur validates when focus leaves the keypad, not between its keys", async () => {
+    const validate = vi.fn(() => null);
+    const { screen, key } = await mount(
+      <>
+        <Field.Root validate={validate} validationMode="onBlur">
+          {cash}
+        </Field.Root>
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    await press(key, ["4", "2"]);
+    expect(validate).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
+    await expect.poll(() => validate.mock.calls.length).toBe(1);
+  });
+
+  test("Form errors show by the Field's name, and a press clears them", async () => {
+    const { screen, pad, key } = await mount(
+      <Form errors={{ paid: "The drawer disagrees" }}>
+        <Field.Root name="paid">
+          {cash}
+          <Field.Error />
+        </Field.Root>
+      </Form>,
+    );
+    await expect.element(screen.getByText("The drawer disagrees")).toBeVisible();
+    expect(pad().hasAttribute("data-invalid")).toBe(true);
+    await press(key, ["1"]);
+    await expect.poll(() => pad().hasAttribute("data-invalid")).toBe(false);
+  });
+
+  test("the Field's state reaches the root", async () => {
+    const { screen, pad, key } = await mount(
+      <>
+        <Field.Root>{cash}</Field.Root>
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    expect(stateOf(pad())).toEqual([]);
+    await press(key, ["7"]);
+    await expect.poll(() => stateOf(pad())).toEqual(["dirty", "filled", "focused"]);
+    await userEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
+    await expect.poll(() => stateOf(pad())).toEqual(["touched", "dirty", "filled"]);
+    await press(key, ["clear"]);
+    await expect.poll(() => pad().hasAttribute("data-filled")).toBe(false);
+  });
+
+  test("a disabled Field or Fieldset disables the keypad", async () => {
+    const actions = createRef<Numpad.Root.Actions>();
+    const onValueChange = vi.fn();
+    const loose = (
+      <Numpad.Root aria-label="Loose" actionsRef={actions} onValueChange={onValueChange} />
+    );
+    const { screen } = await mount(
+      <>
+        <Field.Root disabled>{cash}</Field.Root>
+        <Fieldset.Root disabled>
+          <Field.Root>{cash}</Field.Root>
+        </Fieldset.Root>
+        <Fieldset.Root disabled>{loose}</Fieldset.Root>
+      </>,
+    );
+    const pads = [...screen.container.querySelectorAll("[data-slot=numpad]")];
+    for (const each of pads) {
+      for (const key of each.querySelectorAll("button"))
+        expect(key.matches(":disabled")).toBe(true);
+    }
+    expect(pads[0]?.hasAttribute("data-disabled")).toBe(true);
+    expect(pads[1]?.hasAttribute("data-disabled")).toBe(true);
+    actions.current?.keyDown(new KeyboardEvent("keydown", { key: "1" }));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test("without a Field there is no state and no label of another's", async () => {
+    const { pad, key } = await mount(<Numpad.Root aria-label="Amount" />);
+    await press(key, ["7"]);
+    expect(stateOf(pad())).toEqual([]);
+    expect(pad().hasAttribute("aria-labelledby")).toBe(false);
+    expect(pad().hasAttribute("aria-describedby")).toBe(false);
+  });
+});
+
+describe("Numpad and a form's reset", () => {
+  const inForm = (props: Partial<Numpad.Root.Props> = {}) => (
+    <form>
+      <Numpad.Root aria-label="Cash" name="cash" {...props}>
+        <Numpad.Display />
+        <Numpad.Keys />
+      </Numpad.Root>
+      <button type="reset">Reset</button>
+    </form>
+  );
+  const form = () => document.querySelector("form") as HTMLFormElement;
+  const sent = () => new FormData(form()).get("cash");
+
+  test("goes back to defaultValue, with the reason", async () => {
+    const onValueChange = vi.fn();
+    const { screen, key, text } = await mount(inForm({ defaultValue: "4", onValueChange }));
+    await press(key, ["2"]);
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await expect.poll(text).toBe("4");
+    expect(sent()).toBe("4");
+    expect(onValueChange.mock.lastCall?.[0]).toBe("4");
+    expect(onValueChange.mock.lastCall?.[1].reason).toBe("reset");
+    // Nothing to reset, nothing said.
+    onValueChange.mockClear();
+    form().reset();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test("a controlled value follows, or cancel() keeps it", async () => {
+    function App({ cancel }: { cancel: boolean }) {
+      const [value, setValue] = useState("");
+      return inForm({
+        value,
+        onValueChange: (next, details) => {
+          if (cancel && details.reason === "reset") details.cancel();
+          else setValue(next);
+        },
+      });
+    }
+    const { screen, key, text } = await mount(<App cancel={false} />);
+    await press(key, ["2"]);
+    form().reset();
+    await expect.poll(text).toBe("0");
+    expect(sent()).toBe("");
+    await screen.rerender(<App cancel />);
+    await press(key, ["3"]);
+    form().reset();
+    await settle();
+    expect(text()).toBe("3");
+    expect(sent()).toBe("3");
+  });
+
+  test("an onReset that prevents the reset keeps the value", async () => {
+    const onValueChange = vi.fn();
+    const { screen, key } = await mount(
+      <form onReset={(event) => event.preventDefault()}>
+        <Numpad.Root aria-label="Cash" onValueChange={onValueChange} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    await press(key, ["2"]);
+    onValueChange.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test("another form's reset leaves it, and unmounting removes the listener", async () => {
+    const add = vi.spyOn(document, "addEventListener");
+    const remove = vi.spyOn(document, "removeEventListener");
+    onTestFinished(() => {
+      add.mockRestore();
+      remove.mockRestore();
+    });
+    const onValueChange = vi.fn();
+    const { screen, key, text } = await mount(
+      <>
+        {inForm({ onValueChange })}
+        <form data-other="" />
+      </>,
+    );
+    await press(key, ["2"]);
+    onValueChange.mockClear();
+    (document.querySelector("[data-other]") as HTMLFormElement).reset();
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(text()).toBe("2");
+    const listener = add.mock.calls.find(([type]) => type === "reset")?.[1];
+    expect(listener).toBeDefined();
+    await screen.unmount();
+    expect(remove.mock.calls).toContainEqual(["reset", listener]);
+  });
+
+  test("after a submit that passed, a reset raises no error", async () => {
+    const submit = vi.fn();
+    const validate = vi.fn((value: unknown) => (value ? null : "Empty"));
+    const { screen, pad, key, text } = await mount(
+      <Form onFormSubmit={submit}>
+        <Field.Root name="cash" validate={validate}>
+          <Numpad.Root required>
+            <Numpad.Display />
+            <Numpad.Keys />
+          </Numpad.Root>
+          <Field.Error />
+        </Field.Root>
+        <button type="submit">Pay</button>
+        <button type="reset">Reset</button>
+      </Form>,
+    );
+    await press(key, ["5"]);
+    await userEvent.click(screen.getByRole("button", { name: "Pay" }));
+    expect(submit).toHaveBeenCalledOnce();
+    validate.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await expect.poll(text).toBe("0");
+    await expect.poll(() => pad().hasAttribute("data-filled")).toBe(false);
+    expect(pad().hasAttribute("data-invalid")).toBe(false);
+    expect(validate).not.toHaveBeenCalled();
+    // What is typed after it is checked again.
+    await press(key, ["1", "backspace"]);
+    await expect.poll(() => pad().hasAttribute("data-invalid")).toBe(true);
   });
 });

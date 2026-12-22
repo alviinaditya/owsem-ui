@@ -13,7 +13,7 @@ export interface NumpadVariantProps {
 
 // A keypad stretched across a page is hard to hit, so it has a widest size.
 const root = [
-  "group/ow-numpad box-border flex w-full max-w-[20em] min-w-0 flex-col gap-[0.75em]",
+  "group/ow-numpad relative box-border flex w-full max-w-[20em] min-w-0 flex-col gap-[0.75em]",
   "text-(color:--ow-fg)",
 ];
 
@@ -28,6 +28,11 @@ export function numpadVariants({ size = "md" }: NumpadVariantProps = {}): string
   return cn(root.join(" "), sizeClass[size]);
 }
 
+// What a form submits and the Field validates.
+const input = [
+  "absolute bottom-0 start-[50%] size-px m-0 p-0 border-0 opacity-0 pointer-events-none",
+];
+
 // A total: large, tabular, from the end edge. A value too long for the line wraps, never cut.
 const display = [
   "relative m-0 box-border block min-h-[1.25em] min-w-0 px-[0.25em] text-end text-[2em] leading-[1.25]",
@@ -39,7 +44,11 @@ const display = [
   "group-data-invalid/ow-numpad:group-data-armed/ow-numpad:motion-reduce:animate-[ow-numpad-blink_160ms_var(--ow-ease-out)]",
 ];
 
-const value = ["in-data-empty:text-(color:--ow-muted)"];
+// An empty invalid one is critical too: a required amount is invalid while it shows its zero.
+const value = [
+  "in-data-empty:text-(color:--ow-muted)",
+  "group-data-invalid/ow-numpad:in-data-empty:text-(color:--ow-critical)",
+];
 
 // Fills from the left in any page, as the keys read.
 const dots = ["flex flex-wrap justify-center gap-[0.5em] [direction:ltr]"];
@@ -69,9 +78,10 @@ const key = [
 const quietKey = ["text-(color:--ow-muted)"];
 
 export const numpadSlots: Record<
-  "display" | "value" | "dots" | "dot" | "label" | "keys" | "key" | "quietKey",
+  "input" | "display" | "value" | "dots" | "dot" | "label" | "keys" | "key" | "quietKey",
   string
 > = {
+  input: input.join(" "),
   display: display.join(" "),
   value: value.join(" "),
   dots: dots.join(" "),

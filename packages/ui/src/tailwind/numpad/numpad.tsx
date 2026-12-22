@@ -1,14 +1,19 @@
 // Generated from components/numpad by scripts/build-tailwind.ts; do not edit.
 "use client";
 
+import { Field as BaseField } from "@base-ui/react/field";
 import { useRender } from "@base-ui/react/use-render";
 import {
+  type ChangeEvent,
+  type FocusEvent,
+  type HTMLProps,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
   type Ref,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -17,7 +22,9 @@ import {
   useState,
 } from "react";
 import { cn } from "../lib/cn";
+import { useMergedRefs } from "../lib/merge-refs";
 import { useShakeGate } from "../lib/shake";
+import { useBeforePaint } from "../lib/use-before-paint";
 import { Button, type ButtonProps } from "../button/button";
 import { NumpadContext, NumpadKeysContext, useNumpadContext } from "./numpad-context";
 import { decimalSymbol, formatValue } from "./numpad-format";
@@ -27,8 +34,9 @@ import { type NumpadVariantProps, numpadSlots, numpadVariants } from "./numpad-v
 
 /** What changed the value, as Base UI's change events describe it. */
 export interface NumpadChangeEventDetails {
-  reason: NumpadAction["type"];
-  /** The click or key event behind the change. */
+  /** `"reset"` is the reset of the form around the keypad. */
+  reason: NumpadAction["type"] | "reset";
+  /** The click, key, or reset event behind the change. */
   event: Event;
   /** The on-screen key that was pressed, or its twin of the physical key. */
   trigger: HTMLElement | undefined;
@@ -84,20 +92,53 @@ export interface NumpadRootProps
   readOnly?: boolean | undefined;
   /** The Display turns critical and shakes once. */
   invalid?: boolean | undefined;
+  /** A form cannot be submitted without a value. */
+  required?: boolean | undefined;
   /** Submits the value with a form, through a hidden input. */
   name?: string | undefined;
   actionsRef?: Ref<NumpadActions> | undefined;
   labels?: NumpadLabels | undefined;
 }
 
-/**
- * A keypad for amounts, quantities, and PINs. Without children it draws the twelve default keys;
- * with children, lay out Display and Keys. While focus is inside, a physical keyboard types too.
- * Name it with `aria-label` or `aria-labelledby`.
- */
-export function NumpadRoot({
+interface ViewProps extends NumpadRootProps {
+  value: string;
+  setOwn: (value: string) => void;
+  controlled: boolean;
+  /** Base UI's props for the hidden input, and the state, from the Field around it. */
+  control: HTMLProps<HTMLInputElement>;
+  field: BaseField.Control.State;
+}
+
+type FieldFocus = FocusEvent<HTMLInputElement>;
+
+/** What is said about a change: `cancel()` keeps the value. */
+function detailsOf(
+  reason: NumpadChangeEventDetails["reason"],
+  event: Event,
+  trigger: HTMLElement | undefined,
+): NumpadChangeEventDetails {
+  let canceled = false;
+  return {
+    reason,
+    event,
+    trigger,
+    cancel: () => {
+      canceled = true;
+    },
+    get isCanceled() {
+      return canceled;
+    },
+  };
+}
+
+/** The root's element, its hidden input, and what the parts share. */
+function View({
   size = "md",
-  value: controlled,
+  value,
+  setOwn,
+  controlled,
+  control,
+  field,
   defaultValue = "",
   onValueChange,
   onValueComplete,
@@ -105,10 +146,11 @@ export function NumpadRoot({
   allowLeadingZeros = false,
   maxFractionDigits = 2,
   locale = "en-US",
-  disabled = false,
+  disabled: _disabled,
   readOnly = false,
-  invalid = false,
-  name,
+  invalid: ownInvalid = false,
+  required,
+  name: _name,
   actionsRef,
   labels,
   className,
@@ -116,33 +158,29 @@ export function NumpadRoot({
   render,
   ref,
   onKeyDown,
+  onFocus,
+  onBlur,
   ...props
-}: NumpadRootProps): ReactElement {
-  const [own, setOwn] = useState(defaultValue);
-  const value = controlled ?? own;
+}: ViewProps): ReactElement {
   const rootRef = useRef<HTMLElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const mergedInput = useMergedRefs<HTMLInputElement>(inputRef, control.ref);
   const shakeRef = useShakeGate<HTMLElement>(ref);
+  const disabled = field.disabled;
+  const invalid = ownInvalid || field.valid === false;
+  // The value a reset went to, which the Field is not to check as if it were typed.
+  const resetTo = useRef<string | null>(null);
 
   const press = useCallback(
     (action: NumpadAction, event: Event, trigger: HTMLElement | undefined) => {
       if (disabled || readOnly) return;
       const next = applyAction(value, action, { maxLength, allowLeadingZeros, maxFractionDigits });
       if (next === value) return;
-      let canceled = false;
-      const details: NumpadChangeEventDetails = {
-        reason: action.type,
-        event,
-        trigger,
-        cancel: () => {
-          canceled = true;
-        },
-        get isCanceled() {
-          return canceled;
-        },
-      };
+      const details = detailsOf(action.type, event, trigger);
       onValueChange?.(next, details);
-      if (canceled) return;
-      if (controlled === undefined) setOwn(next);
+      if (details.isCanceled) return;
+      resetTo.current = null;
+      if (!controlled) setOwn(next);
       if (
         maxLength !== undefined &&
         digitCount(next) === maxLength &&
@@ -153,6 +191,7 @@ export function NumpadRoot({
     },
     [
       value,
+      setOwn,
       controlled,
       disabled,
       readOnly,
@@ -178,8 +217,47 @@ export function NumpadRoot({
     [value, size, locale, maxLength, allowLeadingZeros, disabled, readOnly, labels, press],
   );
 
+  // The Field hears of each new value as if it were typed into the hidden input.
+  const seen = useRef(value);
+  useBeforePaint(() => {
+    if (seen.current === value) return;
+    seen.current = value;
+    const reset = resetTo.current;
+    resetTo.current = null;
+    if (reset === value) return;
+    control.onChange?.({
+      currentTarget: inputRef.current,
+      nativeEvent: new Event("change"),
+    } as ChangeEvent<HTMLInputElement>);
+  });
+
+  // A form's reset goes back to `defaultValue`, whatever the keys allow.
+  const reset = useRef<(event: Event) => void>(null);
+  useBeforePaint(() => {
+    reset.current = (event) => {
+      if (value === defaultValue) return;
+      const details = detailsOf("reset", event, undefined);
+      onValueChange?.(defaultValue, details);
+      if (details.isCanceled) return;
+      resetTo.current = defaultValue;
+      if (!controlled) setOwn(defaultValue);
+    };
+  });
+  useEffect(() => {
+    // Heard above the form, so an `onReset` that prevents the reset has run.
+    const node = inputRef.current?.getRootNode();
+    const onReset = (event: Event) => {
+      if (!event.defaultPrevented && event.target === inputRef.current?.form) {
+        reset.current?.(event);
+      }
+    };
+    node?.addEventListener("reset", onReset);
+    return () => node?.removeEventListener("reset", onReset);
+  }, []);
+
   const keyDown = (event: NumpadKeyboardEvent) => {
-    if (disabled || readOnly) return;
+    // A disabled fieldset around it disables the input too.
+    if (disabled || readOnly || inputRef.current?.matches(":disabled")) return;
     const stroke = strokeOf(event);
     if (!stroke) return;
     const key = rootRef.current?.querySelector<HTMLElement>(`[data-key="${stroke.key}"]`);
@@ -203,28 +281,95 @@ export function NumpadRoot({
     props: {
       role: "group",
       "data-slot": "numpad",
+      // A name of its own wins over the Field's label.
+      "aria-labelledby": props["aria-label"] ? undefined : control["aria-labelledby"],
+      "aria-describedby": control["aria-describedby"],
       ...props,
       "data-size": size,
       "data-disabled": disabled ? "" : undefined,
       "data-readonly": readOnly ? "" : undefined,
       "data-invalid": invalid ? "" : undefined,
+      // The Field's state, as Base UI's own controls show it.
+      "data-valid": field.valid && !ownInvalid ? "" : undefined,
+      "data-touched": field.touched ? "" : undefined,
+      "data-dirty": field.dirty ? "" : undefined,
+      "data-filled": field.filled ? "" : undefined,
+      "data-focused": field.focused ? "" : undefined,
       className: cn(numpadVariants({ size }), className),
       onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
         onKeyDown?.(event);
         keyDown(event);
       },
+      // Focus in and out of the whole keypad is focus and blur of the field.
+      onFocus: (event: FocusEvent<HTMLDivElement>) => {
+        onFocus?.(event);
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          control.onFocus?.({ ...event, currentTarget: inputRef.current } as FieldFocus);
+        }
+      },
+      onBlur: (event: FocusEvent<HTMLDivElement>) => {
+        onBlur?.(event);
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          control.onBlur?.({ ...event, currentTarget: inputRef.current } as FieldFocus);
+        }
+      },
       children: (
         <>
           {children ?? <NumpadKeys />}
-          {name === undefined ? null : (
-            <input type="hidden" name={name} value={value} disabled={disabled} />
-          )}
+          {/* What a form submits and the Field validates; `type="hidden"` would skip `required`. */}
+          <input
+            ref={mergedInput}
+            type="text"
+            tabIndex={-1}
+            aria-hidden="true"
+            data-slot="numpad-input"
+            className={numpadSlots.input}
+            id={control.id}
+            name={control.name}
+            value={value}
+            required={required}
+            disabled={disabled}
+            onChange={() => {}}
+            // A form that finds it invalid, or its label's click, focuses it: the keys take that.
+            onFocus={() =>
+              rootRef.current?.querySelector<HTMLElement>('[data-key][tabindex="0"]')?.focus()
+            }
+          />
         </>
       ),
     },
   });
 
   return <NumpadContext.Provider value={context}>{element}</NumpadContext.Provider>;
+}
+
+/**
+ * A keypad for amounts, quantities, and PINs. Without children it draws the twelve default keys;
+ * with children, lay out Display and Keys. While focus is inside, a physical keyboard types too.
+ * Name it with `aria-label` or `aria-labelledby`, or put it in a Field, which also gives it its
+ * description and validation. A form's reset puts `defaultValue` back.
+ */
+export function NumpadRoot(props: NumpadRootProps): ReactElement {
+  const [own, setOwn] = useState(props.defaultValue ?? "");
+  const value = props.value ?? own;
+  return (
+    <BaseField.Control
+      name={props.name}
+      disabled={props.disabled}
+      // Only so the Field reads the input again for `data-filled`; the input is controlled.
+      defaultValue={value}
+      render={(control, state) => (
+        <View
+          {...props}
+          value={value}
+          setOwn={setOwn}
+          controlled={props.value !== undefined}
+          control={control}
+          field={state}
+        />
+      )}
+    />
+  );
 }
 
 export interface NumpadDisplayProps

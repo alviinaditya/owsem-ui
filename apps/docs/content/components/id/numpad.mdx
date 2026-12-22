@@ -1,0 +1,224 @@
+---
+title: Numpad
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin sumbernya ke proyek Anda, pakai item `numpad` di
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+"use client";
+
+import { Numpad } from "owsem-ui/base";
+import { useState } from "react";
+
+export function Amount() {
+  const [value, setValue] = useState("");
+  return (
+    <Numpad.Root aria-label="Nominal" value={value} onValueChange={setValue}>
+      <Numpad.Display />
+      <Numpad.Keys />
+    </Numpad.Root>
+  );
+}
+```
+
+Numpad adalah keypad untuk nominal tunai, jumlah barang, dan PIN di layar kasir. Base UI tidak punya
+keypad, jadi ini buatan OwsemUI sendiri, dengan bentuk seperti komponen Base UI. `Numpad.Root` tanpa
+children menggambar dua belas tombol bawaan: 1 sampai 9, Clear, 0, dan Backspace, dengan 1 2 3 di
+atas seperti di ponsel dan PIN pad. Dengan children, Anda yang menyusun `Numpad.Display` dan
+`Numpad.Keys`.
+
+Value-nya string angka dengan `.` sebagai titik desimal, apa pun locale-nya, jadi `Number(value)`
+bisa membacanya. Nominal tidak punya nol di depan: `000` pada value kosong menjadi `0`. Pakai
+`allowLeadingZeros` untuk PIN atau kode.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-numpad` | `role="group"`; menggambar Keys tanpa children; input tersembunyi bila ada `name` |
+| <Part name="Display" /> | `output.ow-numpad__display` | Value sesuai locale, atau titik-titik |
+| <Part name="Keys" /> | `div.ow-numpad__keys` | Grid; menggambar tombol bawaan tanpa children |
+| <Part name="Key" /> | `button.ow-numpad__key` | Button secondary yang mengetik `value`-nya |
+| <Part name="Clear" /> | `button.ow-numpad__key` | Button ghost yang mengosongkan value |
+| <Part name="Decimal" /> | `button.ow-numpad__key` | Button secondary dengan pemisah sesuai locale |
+| <Part name="Backspace" /> | `button.ow-numpad__key` | Button ghost yang menghapus angka terakhir |
+
+## Referensi API [#api]
+
+### Numpad.Root
+
+| Prop | Tipe | Default | Keterangan |
+| --- | --- | --- | --- |
+| `value` | `string` | | Angkanya, controlled |
+| `defaultValue` | `string` | `""` | Angka awal, uncontrolled |
+| `onValueChange` | `(value: string, eventDetails) => void` | | Sebelum value uncontrolled berubah; `eventDetails.cancel()` mempertahankan yang lama |
+| `onValueComplete` | `(value: string, eventDetails) => void` | | Saat jumlah angka mencapai `maxLength` |
+| `maxLength` | `number` | | Jumlah angka terbanyak; titik desimal tidak dihitung. Tombol yang akan melewatinya tidak menambah apa pun |
+| `allowLeadingZeros` | `boolean` | `false` | Nol dihitung seperti angka lain |
+| `maxFractionDigits` | `number` | `2` | Angka di belakang titik desimal |
+| `locale` | `string` | `"en-US"` | Untuk tombol desimal dan Display |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Tombol setinggi 48, 56, atau 64 px |
+| `disabled` | `boolean` | `false` | Meredupkan dan mengeluarkan tombol dari urutan tab |
+| `readOnly` | `boolean` | `false` | Tombol bisa difokuskan tetapi tidak mengubah apa pun |
+| `invalid` | `boolean` | `false` | Display menjadi critical dan bergetar sekali |
+| `name` | `string` | | Mengirim value bersama form lewat input tersembunyi |
+| `actionsRef` | `Ref<{ keyDown(event): void }>` | | Mengetik tombol dari listener Anda |
+| `labels` | `{ clear?, backspace?, decimal?, count? }` | English | Nama tombol bawaan dan bacaan value yang disamarkan |
+
+`eventDetails` berisi `reason` (`"digit"`, `"decimal"`, `"delete"`, atau `"clear"`), `event`,
+`trigger` (tombol di layar), `cancel()`, dan `isCanceled`.
+
+Untuk mengetik dari mana saja di halaman, teruskan event `keydown` halaman ke `actionsRef`. Tombol
+yang diketik di kolom teks, dengan modifier, atau sudah ditangani dibiarkan.
+
+```tsx
+"use client";
+
+import { Numpad } from "owsem-ui/base";
+import { useEffect, useRef } from "react";
+
+export function Register() {
+  const actions = useRef<Numpad.Root.Actions>(null);
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => actions.current?.keyDown(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+  return <Numpad.Root aria-label="Nominal" actionsRef={actions} />;
+}
+```
+
+### Numpad.Display
+
+| Prop | Tipe | Default | Keterangan |
+| --- | --- | --- | --- |
+| `format` | `Intl.NumberFormatOptions` | | Cara menulis nominal; pemisah dan pecahan yang diketik tetap terlihat |
+| `mask` | `boolean` | `false` | Satu titik per angka, dan titik kosong sampai `maxLength` |
+| `placeholder` | `ReactNode` | | Tampil saat kosong; bawaannya 0 sesuai format, atau kosong bila `allowLeadingZeros` |
+
+Dengan `allowLeadingZeros` dan tanpa `format`, value tampil seperti diketik.
+
+### Numpad.Keys
+
+Menerima props `div`. Tiga kolom; atur `grid-template-columns` untuk susunan lain, dan letakkan
+tombol dengan `grid-area` agar membentang beberapa baris.
+
+### Numpad.Key, Numpad.Decimal, Numpad.Clear, Numpad.Backspace
+
+Masing-masing menerima props Button, dengan `variant` dan `size` sudah diatur. `Numpad.Key` juga
+menerima `value`, angka yang diketiknya, yang ditampilkan bila tidak ada children. Memanggil
+`preventDefault()` di `onClick` Anda mempertahankan value.
+
+### Data attributes
+
+| Data attribute | Ada saat |
+| --- | --- |
+| `data-size` | Selalu, pada root dan tombol |
+| `data-disabled`, `data-readonly` | Pada root dan tombol, bila demikian |
+| `data-invalid` | Pada root, saat invalid |
+| `data-empty`, `data-mask` | Pada display, saat kosong atau disamarkan |
+| `data-key` | Pada tiap tombol: angkanya, `decimal`, `clear`, atau `backspace` |
+| `data-held` | Pada tombol selama tombol fisiknya ditekan |
+| `data-filled` | Pada titik yang sudah berisi angka |
+
+### CSS classes
+
+| CSS class | Bagian |
+| --- | --- |
+| `ow-numpad` | Root |
+| `ow-numpad--sm`, `ow-numpad--md`, `ow-numpad--lg` | Root, menurut `size` |
+| `ow-numpad__display` | Display |
+| `ow-numpad__value` | Value yang ditulis |
+| `ow-numpad__dots`, `ow-numpad__dot` | Titik value yang disamarkan |
+| `ow-numpad__label` | Jumlah tersembunyi dari value yang disamarkan |
+| `ow-numpad__keys` | Keys |
+| `ow-numpad__key` | Semua tombol, di samping class Button |
+| `ow-numpad__key--quiet` | Clear dan Backspace |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab | Masuk ke keypad, satu stop untuk semua tombolnya, dan keluar |
+| Panah | Bergerak di grid sesuai gambarnya |
+| Home, End | Ke tombol pertama dan terakhir |
+| Enter atau Space | Menekan tombol yang fokus |
+| 0 sampai 9 | Mengetik angka, dari mana saja di dalamnya |
+| Backspace | Menghapus angka terakhir |
+| Delete, Escape | Mengosongkan. Bila sudah kosong, Escape diteruskan, untuk menutup dialog |
+| `,` atau `.` | Mengetik pemisah, bila ada tombol Decimal |
+
+- Root adalah group. Beri nama dengan `aria-label` atau `aria-labelledby`. Ia bukan kontrol form
+  milik `Field`: ia tidak membaca label atau status invalid Field, jadi atur `invalid` dan tulis
+  pesannya di sebelahnya.
+- Display adalah `<output>`, live region yang sopan. Setiap perubahan diumumkan utuh, sehingga kasir
+  yang tidak melihat layar mendengar totalnya setelah tiap tekan; tekan yang cepat menggantikan
+  pengumuman sebelumnya, bukan mengantre.
+- Value yang disamarkan tidak pernah membuka angkanya: titiknya disembunyikan dari teknologi bantu,
+  yang diberi tahu jumlahnya saja.
+- Tombol di layar tampak ditekan selama tombol fisiknya ditekan.
+- Tombol setinggi minimal 48px. Di forced colors tiap tombol tetap bergaris tepi, dan titik berisi
+  dan kosong tetap berbeda.
+- Di halaman kanan-ke-kiri keypad tetap kiri-ke-kanan, seperti ponsel dan PIN pad, begitu juga
+  angkanya; totalnya pindah ke tepi akhir halaman.
+
+### Label dan terjemahan
+
+Nama bawaannya berbahasa Inggris. Atur sendiri dengan `labels` di Root; `aria-label` pada tombol
+mengalahkannya.
+
+| Kunci `labels` | Default |
+| --- | --- |
+| `clear` | Clear |
+| `backspace` | Delete |
+| `decimal` | Decimal separator |
+| `count`: `(count, maxLength) => string`, untuk value yang disamarkan | `3 of 6 digits`, atau `3 digits` tanpa `maxLength` |
+
+## Tema [#theming]
+
+Numpad membaca token tema berikut, tombolnya lewat Button. Atur di root, atau di elemen mana pun di
+sekelilingnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Angka, tint tombol, dan titik berisi |
+| `--ow-muted` | Clear, Backspace, value kosong, dan titik kosong |
+| `--ow-critical` | Display saat invalid |
+| `--ow-hover`, `--ow-pressed-bg` | Tombol saat hover, dan tombol ghost saat ditekan |
+| `--ow-radius` | Sudut tombol |
+| `--ow-focus` | Cincin fokus |
+| `--ow-ease-out`, `--ow-motion-scale` | Tekanan dan getaran |
+
+<ForMode mode="isolated">
+
+Dalam mode isolated nilainya ada di root tiap Numpad, jadi atur di Numpad-nya sendiri.
+
+</ForMode>
+
+Root selebar wadahnya, sampai `20em`; atur `max-inline-size` untuk mengubahnya. Class pada tombol atau
+`Numpad.Keys` menang atas nilainya tanpa `!important`, begitu juga utility Tailwind.
+
+## Gerak [#motion]
+
+Tombol menekan seperti Button, mengecil ke 0,97 dalam 90 ms, lalu kembali dengan spring Core, dengan
+ripple Button dari titik tekan. Saat Numpad menjadi invalid, display bergetar sekali, 4px ke tiap
+sisi dalam 320 ms. Dengan `prefers-reduced-motion` tombol tidak mengecil dan tanpa ripple, dan
+getaran menjadi kedip. Tidak ada yang bergerak atau berjalan saat diam.

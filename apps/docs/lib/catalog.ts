@@ -1,8 +1,9 @@
 /**
- * Every v1.0 component, in PRD order: Base phases 1 to 3, then Owsem components. Base is a Base UI
- * component with OwsemUI's styling; Owsem is OwsemUI's own, beyond Base UI (PRD, principle 3). The docs
- * sidebar, index, and component routes and the registry build read it. Descriptions live in the
- * dictionaries. Run by Node too (build-registry.ts): erasable TypeScript only.
+ * Every v1.0 component, in PRD order: Base phases 1 to 3, then Owsem components. Base is the
+ * standard components every app needs, built on Base UI where Base UI has a primitive; Owsem is
+ * OwsemUI's own, beyond those (PRD, principle 3). The docs sidebar, index, and component routes and
+ * the registry build read it. Descriptions live in the dictionaries. Run by Node too
+ * (build-registry.ts): erasable TypeScript only.
  */
 
 export type Family = "base" | "owsem";
@@ -82,6 +83,7 @@ export const catalog = [
   { name: "breadcrumb", title: "Breadcrumb", family: "base", category: "navigation", phase: 3, status: "prototype" },
   { name: "pagination", title: "Pagination", family: "base", category: "navigation", phase: 3, expressions: ["tactile"], status: "prototype" },
   { name: "textarea", title: "Textarea", family: "base", category: "form", phase: 3, status: "prototype" },
+  { name: "numpad", title: "Numpad", family: "base", category: "form", phase: 3, expressions: ["tactile"], status: "prototype" },
   { name: "sidebar", title: "Sidebar", family: "owsem", category: "navigation", status: "prototype" },
   { name: "tree-rail-nav", title: "Tree Rail Nav", family: "owsem", category: "navigation", expressions: ["kinetic"], status: "prototype" },
   { name: "lumen-rail-nav", title: "Lumen Rail Nav", family: "owsem", category: "navigation", expressions: ["lumen", "kinetic"], status: "prototype" },

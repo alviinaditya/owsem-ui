@@ -25,6 +25,7 @@ import {
   Meter,
   NavigationMenu,
   NumberField,
+  Numpad,
   OTPField,
   Pagination,
   Popover,
@@ -834,6 +835,20 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       aria-label={t.volume}
       className="component-preview-bar"
     />
+  ),
+  numpad: (t) => (
+    <Numpad.Root
+      size="sm"
+      defaultValue="250"
+      aria-label={t.quantity}
+      className="component-preview-bar"
+    >
+      <Numpad.Keys>
+        <Numpad.Key value="7" />
+        <Numpad.Key value="8" />
+        <Numpad.Key value="9" />
+      </Numpad.Keys>
+    </Numpad.Root>
   ),
   "otp-field": (t) => <OTPField.Root size="sm" length={4} defaultValue="48" aria-label={t.code} />,
   accordion: (t) => (

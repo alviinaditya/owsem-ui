@@ -202,6 +202,7 @@ export const en = {
     accordion: "Sections that expand and collapse with animated height.",
     collapsible: "A single panel that expands and collapses.",
     "otp-field": "One-time code slots that accept a pasted code.",
+    numpad: "A keypad for cash amounts, quantities, and PINs.",
     drawer: "A panel that slides in from an edge and swipes to close.",
     "preview-card": "A preview of a link's content on hover.",
     "context-menu": "A menu opened with a right click.",

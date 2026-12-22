@@ -123,6 +123,8 @@ for (const path of [
   "/id/password-input",
   "/en/search-input",
   "/id/search-input",
+  "/en/numpad",
+  "/id/numpad",
   "/en/accordion",
   "/id/checkbox-group",
   "/en/number-field",

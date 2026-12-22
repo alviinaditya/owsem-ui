@@ -1,0 +1,224 @@
+---
+title: Numpad
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `numpad`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+"use client";
+
+import { Numpad } from "owsem-ui/base";
+import { useState } from "react";
+
+export function Amount() {
+  const [value, setValue] = useState("");
+  return (
+    <Numpad.Root aria-label="Amount" value={value} onValueChange={setValue}>
+      <Numpad.Display />
+      <Numpad.Keys />
+    </Numpad.Root>
+  );
+}
+```
+
+Numpad is a keypad for cash amounts, quantities, and PINs on a point-of-sale screen. Base UI has no
+keypad, so this one is OwsemUI's own, shaped as Base UI's components are. `Numpad.Root` with no
+children draws the twelve default keys: 1 to 9, Clear, 0, and Backspace, with 1 2 3 on top as on a
+phone and a PIN pad. With children, you lay out `Numpad.Display` and `Numpad.Keys`.
+
+The value is a string of digits with `.` as its decimal point, whatever the locale, so
+`Number(value)` reads it. An amount has no leading zeros: `000` on an empty value gives `0`. Set
+`allowLeadingZeros` for a PIN or a code.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-numpad` | `role="group"`; draws Keys without children; a hidden input with `name` |
+| <Part name="Display" /> | `output.ow-numpad__display` | The value for the locale, or dots |
+| <Part name="Keys" /> | `div.ow-numpad__keys` | The grid; draws the default keys without children |
+| <Part name="Key" /> | `button.ow-numpad__key` | A secondary Button that types its `value` |
+| <Part name="Clear" /> | `button.ow-numpad__key` | A ghost Button that empties the value |
+| <Part name="Decimal" /> | `button.ow-numpad__key` | A secondary Button with the locale's separator |
+| <Part name="Backspace" /> | `button.ow-numpad__key` | A ghost Button that deletes the last digit |
+
+## API reference [#api]
+
+### Numpad.Root
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | | The digits, controlled |
+| `defaultValue` | `string` | `""` | The digits at first, uncontrolled |
+| `onValueChange` | `(value: string, eventDetails) => void` | | Before an uncontrolled value changes; `eventDetails.cancel()` keeps the old one |
+| `onValueComplete` | `(value: string, eventDetails) => void` | | When the digits reach `maxLength` |
+| `maxLength` | `number` | | The most digits; the decimal point does not count. A key that would pass it adds nothing |
+| `allowLeadingZeros` | `boolean` | `false` | Zeros are digits like any other |
+| `maxFractionDigits` | `number` | `2` | The digits after the decimal point |
+| `locale` | `string` | `"en-US"` | For the decimal key and the Display |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Keys 48, 56, or 64 px tall |
+| `disabled` | `boolean` | `false` | Dims it and takes the keys out of the tab order |
+| `readOnly` | `boolean` | `false` | The keys take focus and change nothing |
+| `invalid` | `boolean` | `false` | The Display turns critical and shakes once |
+| `name` | `string` | | Submits the value with a form, through a hidden input |
+| `actionsRef` | `Ref<{ keyDown(event): void }>` | | Types a key from your own listener |
+| `labels` | `{ clear?, backspace?, decimal?, count? }` | English | The default keys' names and what a masked value is read as |
+
+`eventDetails` has `reason` (`"digit"`, `"decimal"`, `"delete"`, or `"clear"`), `event`, `trigger`
+(the on-screen key), `cancel()`, and `isCanceled`.
+
+To type from anywhere on the page, pass the page's `keydown` events to `actionsRef`. Keys typed in a
+text field, with a modifier, or already handled are left alone.
+
+```tsx
+"use client";
+
+import { Numpad } from "owsem-ui/base";
+import { useEffect, useRef } from "react";
+
+export function Register() {
+  const actions = useRef<Numpad.Root.Actions>(null);
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => actions.current?.keyDown(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+  return <Numpad.Root aria-label="Amount" actionsRef={actions} />;
+}
+```
+
+### Numpad.Display
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `format` | `Intl.NumberFormatOptions` | | How an amount is written; a typed separator and fraction stay in sight |
+| `mask` | `boolean` | `false` | A dot for each digit, and empty ones up to `maxLength` |
+| `placeholder` | `ReactNode` | | Shown while empty; by default 0 in the format, or nothing with `allowLeadingZeros` |
+
+With `allowLeadingZeros` and no `format`, the value shows as typed.
+
+### Numpad.Keys
+
+It takes a `div`'s props. It has three columns; set `grid-template-columns` for another layout, and
+place a key with `grid-area` to make it span rows.
+
+### Numpad.Key, Numpad.Decimal, Numpad.Clear, Numpad.Backspace
+
+Each takes Button's props, with `variant` and `size` set for you. `Numpad.Key` also takes `value`,
+the digits it types, which it shows unless it has children. Calling `preventDefault()` in your
+`onClick` keeps the value.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always, on the root and the keys |
+| `data-disabled`, `data-readonly` | On the root and the keys, when so |
+| `data-invalid` | On the root, when invalid |
+| `data-empty`, `data-mask` | On the display, while empty or masked |
+| `data-key` | On each key: its digits, `decimal`, `clear`, or `backspace` |
+| `data-held` | On a key while its physical key is down |
+| `data-filled` | On a masked dot that has a digit |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-numpad` | Root |
+| `ow-numpad--sm`, `ow-numpad--md`, `ow-numpad--lg` | Root, by `size` |
+| `ow-numpad__display` | Display |
+| `ow-numpad__value` | The written value |
+| `ow-numpad__dots`, `ow-numpad__dot` | The masked value's dots |
+| `ow-numpad__label` | The masked value's hidden count |
+| `ow-numpad__keys` | Keys |
+| `ow-numpad__key` | Every key, beside Button's classes |
+| `ow-numpad__key--quiet` | Clear and Backspace |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Tab | Moves to the keypad, one stop for all its keys, and out of it |
+| Arrow keys | Move through the grid as it is drawn |
+| Home, End | Go to the first and last key |
+| Enter or Space | Presses the key with focus |
+| 0 to 9 | Type a digit, from anywhere inside |
+| Backspace | Deletes the last digit |
+| Delete, Escape | Clear. With nothing to clear, Escape goes on, to close a dialog |
+| `,` or `.` | Type the separator, if there is a Decimal key |
+
+- The Root is a group. Name it with `aria-label` or `aria-labelledby`. It is not a form control of a
+  `Field`: it does not read a Field's label or invalid state, so set `invalid` and write the message
+  beside it.
+- The Display is an `<output>`, a polite live region. Each change is announced in full, so a cashier
+  who cannot see the screen hears the total after every press; a quick press replaces the last
+  announcement instead of queueing behind it.
+- A masked value never exposes its digits: the dots are hidden from assistive technology, which is
+  told the count.
+- The on-screen key shows as pressed while its physical key is down.
+- The keys are at least 48px tall. In forced colors each keeps its edge, and filled and empty dots
+  still differ.
+- In a right-to-left page the keypad stays left to right, as phones and PIN pads do, and so do the
+  digits; the total moves to the page's end edge.
+
+### Labels and translation
+
+The default names are English. Set your own with `labels` on the Root; a key's own `aria-label`
+beats it.
+
+| `labels` key | Default |
+| --- | --- |
+| `clear` | Clear |
+| `backspace` | Delete |
+| `decimal` | Decimal separator |
+| `count`: `(count, maxLength) => string`, for a masked value | `3 of 6 digits`, or `3 digits` without `maxLength` |
+
+## Theming [#theming]
+
+Numpad reads these theme tokens, its keys through Button. Set one on the root, or on anything around
+it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | Digits, the keys' tint, and the filled dots |
+| `--ow-muted` | Clear, Backspace, the empty value, and the empty dots |
+| `--ow-critical` | The display when invalid |
+| `--ow-hover`, `--ow-pressed-bg` | A key hovered, and a ghost key held |
+| `--ow-radius` | The keys' corners |
+| `--ow-focus` | The focus ring |
+| `--ow-ease-out`, `--ow-motion-scale` | The press and the shake |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Numpad's root, so set yours on the Numpad itself.
+
+</ForMode>
+
+The root is as wide as its container, up to `20em`; set `max-inline-size` to change that. A class on
+a key or on `Numpad.Keys` wins over its values with no `!important`, and Tailwind utilities win the
+same way.
+
+## Motion [#motion]
+
+A key presses in as a Button does, scaled to 0.97 within 90 ms, and settles back on the Core spring,
+with Button's ripple from the press point. When the Numpad becomes invalid, the display shakes once,
+4px to each side in 320 ms. With `prefers-reduced-motion` the keys do not scale and have no ripple,
+and the shake becomes a blink. Nothing moves or runs at rest.

@@ -206,6 +206,7 @@ export const id = {
     accordion: "Bagian yang bisa dibuka dan ditutup, dengan tinggi beranimasi.",
     collapsible: "Satu panel yang bisa dibuka dan ditutup.",
     "otp-field": "Slot kode sekali pakai yang menerima paste kode utuh.",
+    numpad: "Keypad untuk nominal tunai, jumlah barang, dan PIN.",
     drawer: "Panel yang masuk dari sisi layar dan bisa di-swipe untuk menutup.",
     "preview-card": "Pratinjau isi link saat di-hover.",
     "context-menu": "Menu yang muncul dari klik kanan.",

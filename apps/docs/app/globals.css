@@ -2592,6 +2592,58 @@ body {
   color: var(--ow-muted);
 }
 
+/* Numpad's demos: a keypad's width, and the cash example's totals. */
+.demo-numpad {
+  display: grid;
+  gap: 12px;
+  inline-size: min(280px, calc(100cqw - 48px));
+}
+
+.demo-numpad.ow-numpad {
+  display: flex;
+}
+
+.demo-numpad-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-numpad-quick {
+  display: grid;
+  /* "Exact amount" takes what it needs; the two sums share the rest. */
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.demo-numpad-result {
+  min-block-size: 1.5em;
+  margin: 0;
+  text-align: center;
+}
+
+.demo-numpad-result[data-result="wrong"] {
+  color: var(--ow-critical);
+}
+
+.demo-numpad-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 24px;
+}
+
+/* Three sizes side by side on a desktop stage. */
+.demo-numpad-set > .demo-numpad {
+  inline-size: min(240px, calc(100cqw - 48px));
+}
+
+.demo-numpad-specimen {
+  inline-size: 260px;
+}
+
 /* Number Field's demos: a comfortable width, and the labels above the fields. */
 .demo-number-field {
   inline-size: fit-content;

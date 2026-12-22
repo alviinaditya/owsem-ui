@@ -35,6 +35,7 @@ import MeterPage from "./meter";
 import NavigationMenuPage from "./navigation-menu";
 import NumberFieldPage from "./number-field";
 import NumberTickerPage from "./number-ticker";
+import NumpadPage from "./numpad";
 import OTPFieldPage from "./otp-field";
 import PaginationPage from "./pagination";
 import PasswordInputPage from "./password-input";
@@ -111,6 +112,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   meter: MeterPage,
   "checkbox-group": CheckboxGroupPage,
   "number-field": NumberFieldPage,
+  numpad: NumpadPage,
   slider: SliderPage,
   "otp-field": OTPFieldPage,
   "alert-dialog": AlertDialogPage,

@@ -13,6 +13,9 @@
     "clean": "rm -rf .next .source .registry public/r"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.24",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-table": "^9.3.3",
     "fumadocs-core": "^16.17.3",
     "fumadocs-mdx": "^15.4.7",
     "motion": "^14.3.0",
@@ -20,7 +23,9 @@
     "owsem-ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-hook-form": "^7.94.0",
     "shiki": "^4.5.0",
+    "yup": "^1.7.1",
     "zod": "catalog:"
   },
   "devDependencies": {

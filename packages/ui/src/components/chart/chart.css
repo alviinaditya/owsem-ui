@@ -169,21 +169,23 @@
     color: var(--ow-muted);
   }
 
+  /* A gap only between neighbors on a line: a value that wraps needs no more room than itself. */
   .ow-chart__tooltip-item {
     display: flex;
     flex-wrap: wrap;
+    column-gap: 8px;
     align-items: center;
   }
 
   /* The name takes the free room, which holds the value at the end of the row. */
   .ow-chart__tooltip-item .ow-chart__name {
     flex: 1 0 auto;
-    margin-inline-start: 8px;
+    padding-inline-end: 8px;
   }
 
-  /* Swatch and gap wide, so a value that wraps lines up under its name. */
+  /* At the end of its row, and of its own line when it wraps. */
   .ow-chart__value {
-    padding-inline-start: 20px;
+    margin-inline-start: auto;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
   }

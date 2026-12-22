@@ -157,7 +157,7 @@ export const chartSlots: Record<
   area: "",
   fill: "",
   // Takes the free room, which holds the value at the end of the row.
-  name: "grow shrink-0 ms-[8px]",
+  name: "grow shrink-0 pe-[8px]",
   gridLine: gridLine.join(" "),
   baseline: baseline.join(" "),
   axis: axis.join(" "),
@@ -172,9 +172,10 @@ export const chartSlots: Record<
   dot: "fill-(--_color) [stroke:var(--ow-panel)] stroke-2 forced-colors:[stroke:Canvas]",
   tooltip: tooltip.join(" "),
   tooltipLabel: "text-(color:--ow-muted)",
-  item: "flex flex-wrap items-center",
-  // Swatch and gap wide, so a value that wraps lines up under its name.
-  value: "ps-[20px] tabular-nums font-semibold",
+  // A gap only between neighbors on a line: a value that wraps needs no more room than itself.
+  item: "flex flex-wrap gap-x-[8px] items-center",
+  // At the end of its row, and of its own line when it wraps.
+  value: "ms-auto tabular-nums font-semibold",
   legend: "flex [grid-area:2/1] flex-wrap justify-center gap-[4px] mt-[8px]",
   legendItem: legendItem.join(" "),
   swatch: swatch.join(" "),

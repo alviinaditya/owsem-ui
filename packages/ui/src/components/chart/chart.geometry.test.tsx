@@ -71,7 +71,12 @@ describe("Chart geometry", () => {
 
   for (const dir of ["ltr", "rtl"] as const) {
     test(`a phone's chart keeps the card inside and off the bars it reads (${dir})`, async () => {
-      const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "IDR" });
+      // Rupiah without cents, as a till shows it.
+      const money = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      });
       await render(
         <div dir={dir} style={{ inlineSize: 334 }}>
           <Chart.Root

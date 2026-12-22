@@ -121,6 +121,35 @@ test("the example picker switches the demo, and the docs' code follows the examp
   await expect(docs(page).locator("#example-controlled")).toContainText("onCheckedChange={setOn}");
 });
 
+test("examples that do not fit scroll inside the picker, with a chevron where more hide", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-390", "Form's examples fit a wide screen");
+  await visit(page, "/en/form");
+  const list = page.getByRole("group", { name: "Examples" });
+  const start = page.locator('.cp-picker-scroll[data-edge="start"]');
+  const end = page.locator('.cp-picker-scroll[data-edge="end"]');
+  await expect(list).toHaveAttribute("data-overflow-end", "");
+  await expect(list).not.toHaveAttribute("data-overflow-start");
+  await expect(end).toBeVisible();
+  await expect(start).toBeHidden();
+
+  await end.click();
+  await expect(list).toHaveAttribute("data-overflow-start", "");
+  await expect(list).not.toHaveAttribute("data-overflow-end");
+  await expect(start).toBeVisible();
+  await expect(end).toBeHidden();
+
+  // The last example is picked where it is; the preview never scrolls sideways for it.
+  await list.getByRole("button", { name: "TanStack Form" }).click();
+  await expect(demo(page).locator('.cp-demo[data-example="tanstack-form"]')).toBeAttached();
+  expect(await preview(page).evaluate((el) => el.scrollLeft)).toBe(0);
+
+  await start.click();
+  await expect(list).not.toHaveAttribute("data-overflow-start");
+  await expect(list).toHaveAttribute("data-overflow-end", "");
+});
+
 test("a new example fades in, with no scale, and the stage keeps its size", async ({ page }) => {
   await visit(page, "/en/button");
   const size = () => preview(page).evaluate((el) => el.getBoundingClientRect().height);

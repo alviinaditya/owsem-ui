@@ -1,0 +1,210 @@
+---
+title: Calendar
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `calendar`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Calendar } from "owsem-ui/base";
+import { useState } from "react";
+
+export function PickDay() {
+  const [date, setDate] = useState<Date | null>(null);
+  return <Calendar.Root value={date} onValueChange={setDate} />;
+}
+```
+
+Calendar is a month grid for one date or a range, with no date library: `Date` and `Intl` only.
+
+### Values
+
+A date is a `Date` at local midnight, and only its year, month, and day are read, so time zones and
+daylight saving time cannot shift a day. A range, with `mode="range"`, is
+`{ start: Date | null, end: Date | null }`.
+
+`Date` and `toISOString()` count in UTC: west or east of it, `toISOString()` can give the day before
+or after. Send `getFullYear()`, `getMonth()`, and `getDate()` to a server, or let a
+[Date Picker](/en/date-picker) submit them as `YYYY-MM-DD`.
+
+### The week's first day
+
+It follows `locale`, from `Intl.Locale`'s week info. CLDR starts the week on Sunday for both `en-US`
+and `id-ID`, and on Monday for `en-GB` and most of Europe. Set `weekStartsOn={1}` to start on Monday
+whatever the locale says. Where the engine has no week info (Firefox), a short list of Sunday-first
+regions stands in, and every other region starts on Monday.
+
+### Server rendering
+
+Without a `value`, `defaultValue`, `defaultMonth`, or `month`, the month shown is today's, which the
+server does not know: its markup keeps the calendar's room, empty, and the browser fills it in.
+Pass `defaultMonth` to render a month on the server.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Without children, Root draws Previous, Next, and a Month for each month shown, each a Title over a
+Grid. Give it children to lay the parts out yourself.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-calendar` | Holds the value and the month shown |
+| <Part name="Previous" /> | `button.ow-calendar__previous` | Button's ghost, a chevron |
+| <Part name="Next" /> | `button.ow-calendar__next` | As Previous |
+| Month | `div.ow-calendar__month` | One month; `index` 0 or 1 |
+| <Part name="Title" /> | `div.ow-calendar__title` | The month and year |
+| <Part name="Grid" /> | `div.ow-calendar__grid` | `role="grid"`: the weekday names and six weeks |
+| <Part name="Day" /> | `button.ow-calendar__day` | One day, in a `div.ow-calendar__cell` |
+
+## API reference [#api]
+
+Calendar is OwsemUI's own, with no Base UI parts. Every part takes `className`, `style`, `render`, and
+`ref`; other props pass through to its element.
+
+### Calendar.Root
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `mode` | `"single" \| "range"` | `"single"` | One date, or a range |
+| `value`, `defaultValue` | `Date \| null`, or `DateRange` | none | Controlled, or the value at first |
+| `onValueChange` | `(value, details) => void` | | After a choice. `details` are Base UI's: `reason` is `"day-press"`, and `details.cancel()` keeps the value |
+| `min`, `max` | `Date` | | The first and last day that can be chosen |
+| `isDateDisabled` | `(date: Date) => boolean` | | Days that cannot be chosen |
+| `maxDays` | `number` | | With `mode="range"`: the longest range, counting both ends |
+| `locale` | `string` | `"en-US"` | Month and weekday names, digits, and the week's first day |
+| `weekStartsOn` | `0` to `6` | the locale's | 0 is Sunday |
+| `month`, `defaultMonth` | `Date` | the value's, or today's | The first month shown |
+| `onMonthChange` | `(month: Date) => void` | | The first month shown changed |
+| `numberOfMonths` | `1 \| 2` | `1` | Side by side, stacked where there is no room |
+| `showOutsideDays` | `boolean` | with one month | The neighboring months' days, muted |
+| `disabled` | `boolean` | `false` | Nothing can be chosen or browsed |
+| `readOnly` | `boolean` | `false` | Months can be browsed, nothing chosen |
+| `renderDay` | `(day) => ReactNode` | the number | A day's content; `day.text` is its number |
+| `labels` | `CalendarLabels` | English | See Labels and translation |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Days of 32, 40, or 48px |
+
+#### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | Always; the chosen size |
+| `data-months` | Always; the number of months |
+| `data-disabled`, `data-readonly` | The prop is set |
+| `data-pending` | The server's markup, before the browser knows today |
+
+### Calendar.Grid and Calendar.Day
+
+Grid's `children` may be a function of each day, which returns a `Calendar.Day` with your own
+`className`, `render`, or content:
+
+```tsx
+import { Calendar } from "owsem-ui/base";
+
+<Calendar.Root>
+  <Calendar.Previous />
+  <Calendar.Next />
+  <Calendar.Month>
+    <Calendar.Title />
+    <Calendar.Grid>
+      {(day) => <Calendar.Day day={day} className={day.today ? "now" : undefined} />}
+    </Calendar.Grid>
+  </Calendar.Month>
+</Calendar.Root>;
+```
+
+`day` has `date`, `text`, `fullText`, and the flags of the data attributes.
+
+#### Data attributes
+
+| Data attribute on a Day | Present when |
+| --- | --- |
+| `data-today` | It is today |
+| `data-selected` | It is chosen, or in a chosen range |
+| `data-range-start`, `data-range-middle`, `data-range-end` | Its place in the range |
+| `data-preview` | In the range a click on the hovered or focused day would choose |
+| `data-outside` | It belongs to a neighboring month |
+| `data-disabled` | It cannot be chosen |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-calendar` | Root |
+| `ow-calendar--sm`, `ow-calendar--md`, `ow-calendar--lg` | Root, by `size` |
+| `ow-calendar__previous`, `ow-calendar__next` | The month buttons |
+| `ow-calendar__month` | Month |
+| `ow-calendar__title` | Title |
+| `ow-calendar__grid` | Grid |
+| `ow-calendar__weekdays`, `ow-calendar__weekday` | The weekday row and its names |
+| `ow-calendar__weeks`, `ow-calendar__week` | The weeks and each week |
+| `ow-calendar__cell` | A day's cell, which draws the range's band |
+| `ow-calendar__day` | Day |
+
+## Accessibility [#accessibility]
+
+The grid follows the WAI-ARIA date picker pattern. One day is a Tab stop.
+
+| Key | Action |
+| --- | --- |
+| Arrow Left, Arrow Right | The day before or after, mirrored in right-to-left writing |
+| Arrow Up, Arrow Down | The same day a week before or after |
+| Home, End | The week's first or last day |
+| Page Up, Page Down | The month before or after |
+| Shift + Page Up, Page Down | The year before or after |
+| Enter, Space | Chooses the day |
+
+- The Title names the grid, and a change of month is announced.
+- Each day is named by its full date, today has `aria-current="date"`, and a chosen day's cell has
+  `aria-selected`.
+- A day that cannot be chosen has `aria-disabled`, so it can still be focused and read. The keys stop
+  at `min` and `max`.
+- A range's start and its whole range are announced from a status region.
+- When there is no earlier or later month to show, the button is dimmed and keeps focus.
+
+### Labels and translation
+
+| `labels` key | Default |
+| --- | --- |
+| `previousMonth` | `Previous month` |
+| `nextMonth` | `Next month` |
+| `day` | `(date, formatted) => formatted`, a day's name |
+| `startSelected` | `(start) => "<start> selected. Choose the end date."` |
+| `rangeSelected` | `(range) => "Selected <range>"` |
+
+The month, weekday, and date names come from `locale`.
+
+## Theming [#theming]
+
+Calendar reads these theme tokens. Set one on the Root, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The days and the title |
+| `--ow-muted` | Weekday names and outside days |
+| `--ow-accent` | The chosen day, the range's ends and its band, and today's ring |
+| `--ow-on-accent` | The chosen day's number |
+| `--ow-hover` | A day under the pointer |
+| `--ow-focus` | Focus ring |
+
+## Motion [#motion]
+
+The month that arrives slides 16px in from the side it was reached from, on the settle spring. A day
+sinks while pressed. Nothing runs at rest. With `prefers-reduced-motion` the month fades in place and
+nothing scales.

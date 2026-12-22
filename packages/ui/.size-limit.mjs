@@ -30,6 +30,8 @@ export default [
   entry("autocomplete", "dist/components/autocomplete/index.js", "3 kB"),
   entry("avatar", "dist/components/avatar/index.js", "3 kB"),
   entry("button", "dist/components/button/index.js", "3 kB"),
+  // Calendar is its own date math, grid, and keys.
+  entry("calendar", "dist/components/calendar/index.js", "6 kB"),
   entry("checkbox", "dist/components/checkbox/index.js", "3 kB"),
   entry("checkbox-group", "dist/components/checkbox-group/index.js", "3 kB"),
   entry("collapsible", "dist/components/collapsible/index.js", "3 kB"),

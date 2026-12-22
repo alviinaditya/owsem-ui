@@ -1,0 +1,211 @@
+---
+title: Calendar
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `calendar`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Calendar } from "owsem-ui/base";
+import { useState } from "react";
+
+export function PickDay() {
+  const [date, setDate] = useState<Date | null>(null);
+  return <Calendar.Root locale="id-ID" value={date} onValueChange={setDate} />;
+}
+```
+
+Calendar adalah grid bulan untuk satu tanggal atau rentang, tanpa library tanggal: hanya `Date` dan
+`Intl`.
+
+### Nilai
+
+Tanggal adalah `Date` pada tengah malam waktu setempat, dan hanya tahun, bulan, dan harinya yang
+dibaca, jadi zona waktu dan daylight saving time tidak bisa menggeser hari. Rentang, dengan
+`mode="range"`, berbentuk `{ start: Date | null, end: Date | null }`.
+
+`toISOString()` menghitung dalam UTC: di zona yang berbeda, hasilnya bisa hari sebelum atau
+sesudahnya. Kirim `getFullYear()`, `getMonth()`, dan `getDate()` ke server, atau biarkan
+[Date Picker](/id/date-picker) mengirimnya sebagai `YYYY-MM-DD`.
+
+### Hari pertama minggu
+
+Mengikuti `locale`, dari info minggu `Intl.Locale`. Menurut CLDR, minggu dimulai hari Minggu untuk
+`id-ID` maupun `en-US`, dan hari Senin untuk `en-GB` serta sebagian besar Eropa. Pakai
+`weekStartsOn={1}` agar mulai hari Senin apa pun locale-nya. Bila mesin tidak punya info minggu
+(Firefox), daftar pendek wilayah yang mulai hari Minggu dipakai, dan wilayah lain mulai hari Senin.
+
+### Server rendering
+
+Tanpa `value`, `defaultValue`, `defaultMonth`, atau `month`, bulan yang tampil adalah bulan hari
+ini, yang tidak diketahui server: markup-nya menyisakan tempat kalender yang kosong, lalu browser
+mengisinya. Berikan `defaultMonth` untuk merender bulan di server.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tanpa children, Root menggambar Previous, Next, dan satu Month untuk tiap bulan yang tampil, masing
+masing Title di atas Grid. Beri children untuk menata bagiannya sendiri.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-calendar` | Menyimpan nilai dan bulan yang tampil |
+| <Part name="Previous" /> | `button.ow-calendar__previous` | Ghost milik Button, sebuah chevron |
+| <Part name="Next" /> | `button.ow-calendar__next` | Seperti Previous |
+| Month | `div.ow-calendar__month` | Satu bulan; `index` 0 atau 1 |
+| <Part name="Title" /> | `div.ow-calendar__title` | Bulan dan tahun |
+| <Part name="Grid" /> | `div.ow-calendar__grid` | `role="grid"`: nama hari dan enam minggu |
+| <Part name="Day" /> | `button.ow-calendar__day` | Satu hari, di dalam `div.ow-calendar__cell` |
+
+## Referensi API [#api]
+
+Calendar buatan OwsemUI sendiri, tanpa bagian Base UI. Setiap bagian menerima `className`, `style`,
+`render`, dan `ref`; prop lain diteruskan ke elemennya.
+
+### Calendar.Root
+
+#### Prop
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `mode` | `"single" \| "range"` | `"single"` | Satu tanggal, atau rentang |
+| `value`, `defaultValue` | `Date \| null`, atau `DateRange` | kosong | Terkontrol, atau nilai awal |
+| `onValueChange` | `(value, details) => void` | | Setelah memilih. `details` milik Base UI: `reason` adalah `"day-press"`, dan `details.cancel()` mempertahankan nilai |
+| `min`, `max` | `Date` | | Hari pertama dan terakhir yang bisa dipilih |
+| `isDateDisabled` | `(date: Date) => boolean` | | Hari yang tidak bisa dipilih |
+| `maxDays` | `number` | | Dengan `mode="range"`: rentang terpanjang, kedua ujung dihitung |
+| `locale` | `string` | `"en-US"` | Nama bulan dan hari, angka, dan hari pertama minggu |
+| `weekStartsOn` | `0` sampai `6` | dari locale | 0 adalah Minggu |
+| `month`, `defaultMonth` | `Date` | bulan nilai, atau hari ini | Bulan pertama yang tampil |
+| `onMonthChange` | `(month: Date) => void` | | Bulan pertama yang tampil berganti |
+| `numberOfMonths` | `1 \| 2` | `1` | Bersebelahan, menumpuk bila sempit |
+| `showOutsideDays` | `boolean` | bila satu bulan | Hari bulan tetangga, redup |
+| `disabled` | `boolean` | `false` | Tidak bisa memilih atau berpindah bulan |
+| `readOnly` | `boolean` | `false` | Bulan bisa dilihat, tak bisa memilih |
+| `renderDay` | `(day) => ReactNode` | angkanya | Isi sebuah hari; `day.text` adalah angkanya |
+| `labels` | `CalendarLabels` | Inggris | Lihat Label dan terjemahan |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Hari berukuran 32, 40, atau 48px |
+
+#### Atribut data
+
+| Atribut data | Ada ketika |
+| --- | --- |
+| `data-size` | Selalu; ukuran yang dipilih |
+| `data-months` | Selalu; jumlah bulan |
+| `data-disabled`, `data-readonly` | Prop-nya diset |
+| `data-pending` | Markup server, sebelum browser tahu hari ini |
+
+### Calendar.Grid dan Calendar.Day
+
+`children` milik Grid boleh berupa fungsi untuk tiap hari, yang mengembalikan `Calendar.Day` dengan
+`className`, `render`, atau isi Anda sendiri:
+
+```tsx
+import { Calendar } from "owsem-ui/base";
+
+<Calendar.Root>
+  <Calendar.Previous />
+  <Calendar.Next />
+  <Calendar.Month>
+    <Calendar.Title />
+    <Calendar.Grid>
+      {(day) => <Calendar.Day day={day} className={day.today ? "now" : undefined} />}
+    </Calendar.Grid>
+  </Calendar.Month>
+</Calendar.Root>;
+```
+
+`day` punya `date`, `text`, `fullText`, dan penanda seperti atribut data.
+
+#### Atribut data
+
+| Atribut data pada Day | Ada ketika |
+| --- | --- |
+| `data-today` | Hari ini |
+| `data-selected` | Dipilih, atau di dalam rentang terpilih |
+| `data-range-start`, `data-range-middle`, `data-range-end` | Posisinya dalam rentang |
+| `data-preview` | Masuk rentang yang akan dipilih bila hari yang di-hover atau fokus diklik |
+| `data-outside` | Milik bulan tetangga |
+| `data-disabled` | Tidak bisa dipilih |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-calendar` | Root |
+| `ow-calendar--sm`, `ow-calendar--md`, `ow-calendar--lg` | Root, menurut `size` |
+| `ow-calendar__previous`, `ow-calendar__next` | Tombol bulan |
+| `ow-calendar__month` | Month |
+| `ow-calendar__title` | Title |
+| `ow-calendar__grid` | Grid |
+| `ow-calendar__weekdays`, `ow-calendar__weekday` | Baris nama hari dan namanya |
+| `ow-calendar__weeks`, `ow-calendar__week` | Semua minggu dan tiap minggu |
+| `ow-calendar__cell` | Sel sebuah hari, yang menggambar pita rentang |
+| `ow-calendar__day` | Day |
+
+## Aksesibilitas [#accessibility]
+
+Grid mengikuti pola date picker WAI-ARIA. Satu hari menjadi perhentian Tab.
+
+| Tombol | Aksi |
+| --- | --- |
+| Panah Kiri, Panah Kanan | Hari sebelum atau sesudah, dibalik pada tulisan kanan-ke-kiri |
+| Panah Atas, Panah Bawah | Hari yang sama seminggu sebelum atau sesudah |
+| Home, End | Hari pertama atau terakhir minggu itu |
+| Page Up, Page Down | Bulan sebelum atau sesudah |
+| Shift + Page Up, Page Down | Tahun sebelum atau sesudah |
+| Enter, Spasi | Memilih hari |
+
+- Title menamai grid, dan pergantian bulan diumumkan.
+- Setiap hari bernama tanggal lengkapnya, hari ini memiliki `aria-current="date"`, dan sel hari
+  terpilih memiliki `aria-selected`.
+- Hari yang tidak bisa dipilih memiliki `aria-disabled`, jadi tetap bisa difokuskan dan dibaca.
+  Tombol berhenti di `min` dan `max`.
+- Awal rentang dan seluruh rentang diumumkan lewat region status.
+- Bila tidak ada bulan lebih awal atau lebih akhir, tombolnya redup dan tetap memegang fokus.
+
+### Label dan terjemahan
+
+| Kunci `labels` | Bawaan |
+| --- | --- |
+| `previousMonth` | `Previous month` |
+| `nextMonth` | `Next month` |
+| `day` | `(date, formatted) => formatted`, nama sebuah hari |
+| `startSelected` | `(start) => "<start> selected. Choose the end date."` |
+| `rangeSelected` | `(range) => "Selected <range>"` |
+
+Nama bulan, hari, dan tanggal datang dari `locale`.
+
+## Tema [#theming]
+
+Calendar membaca token tema berikut. Set pada Root, atau pada apa pun di sekitarnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Hari dan judul |
+| `--ow-muted` | Nama hari dan hari bulan tetangga |
+| `--ow-accent` | Hari terpilih, ujung rentang dan pitanya, serta cincin hari ini |
+| `--ow-on-accent` | Angka hari terpilih |
+| `--ow-hover` | Hari di bawah pointer |
+| `--ow-focus` | Cincin fokus |
+
+## Gerak [#motion]
+
+Bulan yang datang bergeser 16px dari arah asalnya, dengan settle spring. Hari mengecil saat
+ditekan. Tidak ada yang berjalan saat diam. Dengan `prefers-reduced-motion` bulan hanya memudar dan
+tidak ada yang berubah ukuran.

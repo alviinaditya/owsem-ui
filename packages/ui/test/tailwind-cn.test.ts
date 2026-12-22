@@ -11,6 +11,7 @@ import { avatarSlots, avatarVariants } from "../src/tailwind/avatar/avatar-varia
 import { badgeVariants } from "../src/tailwind/badge/badge-variants";
 import { breadcrumbSlots } from "../src/tailwind/breadcrumb/breadcrumb-variants";
 import { buttonSlots, buttonVariants } from "../src/tailwind/button/button-variants";
+import { calendarSlots, calendarVariants } from "../src/tailwind/calendar/calendar-variants";
 import { cardSlots, cardVariants } from "../src/tailwind/card/card-variants";
 import { checkboxSlots, checkboxVariants } from "../src/tailwind/checkbox/checkbox-variants";
 import { checkboxGroupVariants } from "../src/tailwind/checkbox-group/checkbox-group-variants";
@@ -196,6 +197,7 @@ const all = classNames(
     cardSlots,
     emptyStateSlots,
     paginationSlots,
+    calendarSlots,
     passwordInputSlots,
     numpadSlots,
     fileUploadSlots,
@@ -236,6 +238,7 @@ const all = classNames(
     cardVariants({ size, variant: "well" }),
     emptyStateVariants({ size }),
     emptyStateVariants({ size, tone: "critical" }),
+    calendarVariants({ size }),
     paginationVariants({ size }),
     ...(["link", "previous", "next"] as const).map((part) =>
       paginationLinkVariants({ size, part }),
@@ -704,5 +707,20 @@ describe("a user's className wins over File Upload", () => {
       "h-[40px]",
       "rounded-[calc(var(--ow-radius)_*_0.5)]",
     ]);
+  });
+});
+
+describe("a user's className wins over Calendar", () => {
+  const tokens = (value: string) => value.split(" ");
+  const gone = (value: string, names: string[]) => {
+    for (const name of names) expect(tokens(value), name).not.toContain(name);
+  };
+
+  test("on the day and the root", () => {
+    gone(cn(calendarSlots.day, "rounded-none bg-red-500"), [
+      "rounded-[calc(var(--_cell)/2)]",
+      "bg-transparent",
+    ]);
+    gone(cn(calendarVariants({ size: "md" }), "gap-1 text-lg"), ["gap-[16px]", "text-[0.875rem]"]);
   });
 });

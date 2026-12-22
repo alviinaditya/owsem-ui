@@ -260,6 +260,20 @@
   }
 }
 
+/* Calendar: the month that arrives slides in, and fades with reduced motion. */
+@keyframes ow-calendar-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(16px * var(--_from) * var(--ow-motion-scale)));
+  }
+}
+
+@keyframes ow-calendar-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /*
  * A Toolbar item's rules have no specificity, so a control rendered as an item (a Toggle, a
  * Button) keeps its own look. Write it last: `hover:ow-toolbar-quiet:bg-ow-hover`.

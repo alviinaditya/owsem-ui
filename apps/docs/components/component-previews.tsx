@@ -8,6 +8,7 @@ import {
   Badge,
   Breadcrumb,
   Button,
+  Calendar,
   Card,
   Checkbox,
   CheckboxGroup,
@@ -72,6 +73,8 @@ import type { ComponentName } from "@/lib/catalog";
 import type { Lang } from "@/lib/i18n";
 import { FrozenMorph } from "./frozen-morph";
 import { Icon } from "./icons/icon";
+
+const PREVIEW_DATE = new Date(2026, 11, 9);
 
 const TEXT = {
   id: {
@@ -1317,6 +1320,10 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       </FileUpload.Dropzone>
       <FileUpload.List />
     </FileUpload.Root>
+  ),
+  calendar: () => (
+    // A month is taller than the card, so it is drawn small.
+    <Calendar.Root size="sm" defaultValue={PREVIEW_DATE} style={{ zoom: 0.52 }} />
   ),
   "progress-steps": (t) => (
     <ProgressSteps.Root aria-label={t.stepRelease}>

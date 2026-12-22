@@ -5394,3 +5394,52 @@ body {
 .demo-table-pager > .ow-pagination {
   margin-inline-start: auto;
 }
+
+/* Calendar's demos: the chosen date under the calendar, two months, and calendars side by side. */
+.demo-calendar {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.demo-calendar-out {
+  min-block-size: 1.5em;
+  color: var(--ow-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.demo-calendar-wide {
+  display: flex;
+  justify-content: center;
+  max-inline-size: calc(100cqw - 32px);
+}
+
+.demo-calendar-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+}
+
+.demo-calendar-pair > figure {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.demo-calendar-pair figcaption {
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}
+
+/* A dot under a day with sales, in the day's own text color. */
+.demo-calendar-dot {
+  inline-size: 4px;
+  block-size: 4px;
+  margin-block-start: 2px;
+  border-radius: 50%;
+  background: currentColor;
+}

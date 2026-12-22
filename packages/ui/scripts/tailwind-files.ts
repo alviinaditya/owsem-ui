@@ -78,6 +78,7 @@ export const components: string[] = [
   "search-input",
   "numpad",
   "file-upload",
+  "calendar",
 ];
 
 const HEADER = "// Generated from";

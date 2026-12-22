@@ -28,6 +28,10 @@ const DELIBERATE: Record<string, string> = {
     "the range text is flush with the edge, the ghost chevron is inset by its padding",
   "breadcrumb / Long labels":
     "a trail that wraps on a phone is start-aligned text with a ragged edge",
+  "calendar / Two months":
+    "the range's band reaches the last column's edge, the first column has only an inset chevron",
+  "calendar / Sizes":
+    "calendars of three sizes in a row: each size insets its chevrons differently",
 };
 /** A bound looser than LOOSE, for an example whose lopsidedness is larger and still has a limit. */
 const BOUNDS: Record<string, number> = { "breadcrumb / Long labels": 42 };

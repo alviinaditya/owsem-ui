@@ -1,0 +1,331 @@
+@import "../button/button.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * A month grid for a date or a range. Each day is a round key; a range is one soft band of accent
+ * tint between two accent pills. The header's buttons are Button's ghost, over the month's title.
+ * Only the month that arrives moves, a short slide the way it was reached.
+ */
+@layer owsem.components {
+  .ow-calendar {
+    /* A day's side, Button's height for the size. */
+    --_cell: 40px;
+    --_fg: var(--ow-fg);
+    --_muted: var(--ow-muted);
+    --_hover: var(--ow-hover);
+    --_accent: var(--ow-accent);
+    --_on-accent: var(--ow-on-accent);
+    --_focus: var(--ow-focus);
+    --_band: color-mix(in oklab, var(--ow-accent) 14%, transparent);
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+    color: var(--_fg);
+    font-size: 0.875rem;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Two months side by side, or one month wide when they stack, so the buttons stay at its
+     edges: a width that jumps between the two. */
+  .ow-calendar[data-months="2"] {
+    --_two: calc(var(--_cell) * 14 + 16px);
+    /* The pixel of slack keeps a rounded-down fit side by side. */
+    inline-size: clamp(var(--_cell) * 7, (100% - var(--_two) + 1px) * 9999, var(--_two));
+  }
+
+  .ow-calendar--sm {
+    --_cell: 32px;
+    font-size: 0.8125rem;
+  }
+
+  .ow-calendar--lg {
+    --_cell: 48px;
+    font-size: 1rem;
+  }
+
+  .ow-calendar .ow-calendar__previous,
+  .ow-calendar .ow-calendar__next {
+    position: absolute;
+    inset-block-start: 0;
+  }
+
+  .ow-calendar .ow-calendar__previous {
+    inset-inline-start: 0;
+  }
+
+  .ow-calendar .ow-calendar__next {
+    inset-inline-end: 0;
+  }
+
+  /* The chevrons point back and forth in time, so they turn around in right-to-left writing. */
+  .ow-calendar :is(.ow-calendar__previous, .ow-calendar__next) svg:dir(rtl) {
+    scale: -1 1;
+  }
+
+  .ow-calendar__month {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ow-calendar:where([data-pending]) .ow-calendar__month {
+    visibility: hidden;
+  }
+
+  /* Between the two buttons, at their height. */
+  .ow-calendar__title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--_cell);
+    padding-inline: var(--_cell);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .ow-calendar__grid {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ow-calendar__weekdays,
+  .ow-calendar__week {
+    display: grid;
+    grid-template-columns: repeat(7, var(--_cell));
+  }
+
+  .ow-calendar__weekday {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: 2em;
+    color: var(--_muted);
+    font-size: 0.86em;
+    font-weight: 500;
+  }
+
+  .ow-calendar__weeks {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* The month that arrives slides in from where it was. */
+  .ow-calendar__weeks[data-direction] {
+    --_from: 1;
+    will-change: transform;
+    animation: ow-calendar-slide var(--ow-spring-settle-duration) var(--ow-spring-settle);
+  }
+
+  .ow-calendar__weeks[data-direction="previous"] {
+    --_from: -1;
+  }
+
+  .ow-calendar__weeks[data-direction="next"]:dir(rtl) {
+    --_from: -1;
+  }
+
+  .ow-calendar__weeks[data-direction="previous"]:dir(rtl) {
+    --_from: 1;
+  }
+
+  @keyframes ow-calendar-slide {
+    from {
+      opacity: 0;
+      transform: translateX(calc(16px * var(--_from) * var(--ow-motion-scale)));
+    }
+  }
+
+  @keyframes ow-calendar-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .ow-calendar__cell {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    block-size: var(--_cell);
+  }
+
+  /* The band behind a range: half a cell at each end, so it meets the pills. */
+  .ow-calendar__cell[data-band]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--_band);
+  }
+
+  .ow-calendar__cell[data-band="start"]::before {
+    inset-inline-start: 50%;
+  }
+
+  .ow-calendar__cell[data-band="end"]::before {
+    inset-inline-end: 50%;
+  }
+
+  .ow-calendar__cell[data-preview]::before {
+    background-color: color-mix(in oklab, var(--_accent) 8%, transparent);
+  }
+
+  /* It rounds off at the ends of a week and of the month. */
+  .ow-calendar__cell[data-band]:is(:first-child, [data-first])::before {
+    border-start-start-radius: calc(var(--_cell) / 2);
+    border-end-start-radius: calc(var(--_cell) / 2);
+  }
+
+  .ow-calendar__cell[data-band]:is(:last-child, [data-last])::before {
+    border-start-end-radius: calc(var(--_cell) / 2);
+    border-end-end-radius: calc(var(--_cell) / 2);
+  }
+
+  .ow-calendar__day {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--_cell) / 2);
+    /* Invisible until forced colors draw it. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: transparent;
+    color: var(--_fg);
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ow-calendar__day:where([data-outside]) {
+    color: var(--_muted);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-calendar__day:where(:hover:not([data-disabled], [data-selected])) {
+      background-color: var(--_hover);
+    }
+  }
+
+  /* Today: a ring in the accent. */
+  .ow-calendar__day:where([data-today]) {
+    box-shadow: inset 0 0 0 1.5px var(--_accent);
+    font-weight: 600;
+  }
+
+  /* The end a click would choose, while it is only previewed. */
+  .ow-calendar__day:where([data-preview]:is([data-range-start], [data-range-end])) {
+    box-shadow: inset 0 0 0 1.5px var(--_accent);
+  }
+
+  .ow-calendar__day:where([data-selected]:not([data-range-middle])) {
+    background-color: var(--_accent);
+    box-shadow: none;
+    color: var(--_on-accent);
+    font-weight: 600;
+  }
+
+  /* A press sinks a day at once; nothing is left on its own layer at rest. */
+  .ow-calendar__day:where(:active:not([data-disabled], :disabled)) {
+    transform: scale(calc(1 - 0.06 * var(--ow-motion-scale)));
+  }
+
+  .ow-calendar__day:focus-visible {
+    z-index: 1;
+    outline: 2px solid var(--_focus);
+    outline-offset: 1px;
+  }
+
+  .ow-calendar__day:where([data-disabled]) {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .ow-calendar:where([data-readonly]) .ow-calendar__day {
+    cursor: default;
+  }
+
+  /* A disabled calendar is dimmed once, not again on each day and button. */
+  .ow-calendar:where([data-disabled]) {
+    opacity: 0.5;
+  }
+
+  .ow-calendar:where([data-disabled])
+    :is(.ow-calendar__day, .ow-calendar__previous, .ow-calendar__next) {
+    opacity: 1;
+  }
+
+  .ow-calendar__hidden,
+  .ow-calendar__status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* FR-20: the month fades in place, and a press does not scale. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-calendar__weeks[data-direction] {
+      animation: ow-calendar-fade 150ms var(--ow-ease-out);
+    }
+
+    .ow-calendar__day:where(:active) {
+      transform: none;
+    }
+  }
+
+  /* More contrast asked for: a deeper band and a ringed one at its ends. */
+  @media (prefers-contrast: more) {
+    .ow-calendar {
+      --_band: color-mix(in oklab, var(--ow-accent) 30%, transparent);
+    }
+  }
+
+  /* DP-8: fills are the system highlight; the band is two lines, today an inner outline. */
+  @media (forced-colors: active) {
+    .ow-calendar__day:where([data-today]) {
+      outline: 1px solid CanvasText;
+      outline-offset: -4px;
+    }
+
+    .ow-calendar__day:where([data-selected]:not([data-range-middle])) {
+      background-color: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    .ow-calendar__cell[data-band="middle"]::before {
+      border-block: 1px solid Highlight;
+    }
+
+    .ow-calendar__day:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+
+    .ow-calendar__day:where([data-disabled]) {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    /* A chosen day that cannot be chosen again keeps its number readable. */
+    .ow-calendar__day:where([data-disabled][data-selected]:not([data-range-middle])) {
+      color: HighlightText;
+    }
+  }
+}

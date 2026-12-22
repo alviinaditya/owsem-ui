@@ -9,6 +9,7 @@ import AvatarPage from "./avatar";
 import BadgePage from "./badge";
 import BreadcrumbPage from "./breadcrumb";
 import ButtonPage from "./button";
+import CalendarPage from "./calendar";
 import CardPage from "./card";
 import CheckboxPage from "./checkbox";
 import CheckboxGroupPage from "./checkbox-group";
@@ -140,5 +141,6 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "tag-input": TagInputPage,
   textarea: TextareaPage,
   "password-input": PasswordInputPage,
+  calendar: CalendarPage,
   "search-input": SearchInputPage,
 };

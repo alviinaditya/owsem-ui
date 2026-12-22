@@ -172,7 +172,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Calendar**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
@@ -1761,6 +1761,27 @@ async function upload(file: File, { onProgress, signal, id }: FileUpload.UploadC
 - The single image is square: reshape the Dropzone with a class (`aspect-4/3`).
 - Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-critical`, `--ow-panel`, `--ow-raised-bg`,
   `--ow-surface-shadow`, `--ow-radius`, `--ow-focus`, and `--ow-motion-scale`.
+
+### Calendar
+
+A month grid for one date or a range, on `Date` and `Intl` only (no date library). Registry item:
+`calendar`.
+
+```tsx
+import { Calendar } from "owsem-ui/base"; // or "@/components/owsem/calendar"
+<Calendar.Root value={date} onValueChange={setDate} />
+<Calendar.Root mode="range" numberOfMonths={2} defaultValue={{ start: null, end: null }} />
+```
+
+- A date is a `Date` at local midnight, compared by year, month, and day. A range is
+  `{ start: Date | null, end: Date | null }`. Do not use `toISOString()` for the day.
+- `min`, `max`, `isDateDisabled(date)`, `maxDays` (range), `locale` (default `"en-US"`),
+  `weekStartsOn` (0 is Sunday), `month`/`onMonthChange`, `numberOfMonths` 1 or 2,
+  `showOutsideDays`, `disabled`, `readOnly`, `size`.
+- `renderDay={(day) => ...}` replaces a day's content (`day.text` is the number); name anything it
+  adds through `labels.day`.
+- Parts: `Root`, `Previous`, `Next`, `Month`, `Title`, `Grid`, `Day`. Root draws them without children.
+- Pass `defaultMonth` when the month must be in the server's markup.
 
 ### Textarea
 

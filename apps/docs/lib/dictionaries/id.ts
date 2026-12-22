@@ -250,6 +250,7 @@ export const id = {
     alert: "Pesan di dalam halaman dengan tint nadanya, ikon, judul, dan aksi.",
     breadcrumb: "Letak halaman ini di situs, sebagai jejak tautan.",
     pagination: "Halaman-halaman dari daftar panjang, dengan Sebelumnya dan Berikutnya.",
+    calendar: "Grid bulan untuk satu tanggal atau rentang, hanya dengan Date dan Intl.",
     "progress-steps": "Langkah-langkah pekerjaan panjang, masing-masing dengan statusnya.",
     "tag-input":
       "Kolom berisi tag teks bebas: Enter, koma, atau tempelan menjadikannya chip yang bisa dihapus dengan keyboard.",

@@ -210,30 +210,33 @@ function Empty({ lang }: { lang: Lang }) {
   );
 }
 
+// The legend as a list: a column beside the donut where two fit, under it where they don't.
+const TILE_CHART = {
+  maxInlineSize: "none",
+  gridTemplateColumns: "repeat(auto-fit, minmax(11rem, 1fr))",
+  columnGap: 16,
+};
+const TILE_LEGEND = {
+  gridArea: "auto",
+  flexDirection: "column",
+  flexWrap: "nowrap",
+  alignSelf: "center",
+} as const;
+
 function Dashboard({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
-  const rupiah = money(lang);
-  const percent = new Intl.NumberFormat(t.locale, { style: "percent", maximumFractionDigits: 1 });
-  const config = methodConfig(lang);
   return (
     <Card.Root className="demo-pie-tile">
       <Card.Header>
         <Card.Description>{t.today}</Card.Description>
-        <Card.Title className="demo-pie-sum">{rupiah.full(TOTAL)}</Card.Title>
+        <Card.Title className="demo-pie-sum">{money(lang).full(TOTAL)}</Card.Title>
       </Card.Header>
-      <Card.Content className="demo-pie-split">
-        <PieChart.Root {...methodProps(lang)} variant="donut" className="demo-pie-small">
+      <Card.Content>
+        <PieChart.Root {...methodProps(lang)} variant="donut" style={TILE_CHART}>
           <PieChart.Pie />
           <PieChart.Tooltip />
+          <PieChart.Legend aria-label={t.slices} style={TILE_LEGEND} />
         </PieChart.Root>
-        <dl className="demo-pie-list">
-          {METHODS.map((row) => (
-            <div key={row.method}>
-              <dt>{config[row.method]?.label}</dt>
-              <dd>{percent.format(row.total / TOTAL)}</dd>
-            </div>
-          ))}
-        </dl>
       </Card.Content>
     </Card.Root>
   );
@@ -471,10 +474,10 @@ export const pieChartDefinition = defineComponent({
       id: "dashboard",
       title: { id: "Dasbor", en: "Dashboard" },
       description: {
-        id: "Kartu dasbor POS: donat dengan daftar singkat di sampingnya, atau di bawahnya di ponsel.",
-        en: "A POS dashboard tile: a donut with a short list beside it, or under it on a phone.",
+        id: "Kartu dasbor POS: donat dengan legendanya sebagai daftar di sampingnya, atau di bawahnya di ponsel.",
+        en: "A POS dashboard tile: a donut with its legend as a list beside it, or under it on a phone.",
       },
-      uses: ["PieChart", "Card"],
+      uses: ["PieChart", "PieChart.Legend", "Card"],
       demo: (lang) => <Dashboard lang={lang} />,
       code: (setup, lang) => [
         exampleFile(
@@ -486,33 +489,36 @@ export const pieChartDefinition = defineComponent({
             `    <Card.Description>${TEXT[lang].today}</Card.Description>`,
             "    <Card.Title>{full.format(total)}</Card.Title>",
             "  </Card.Header>",
-            `  <Card.Content style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>`,
-            ...rootCode(lang, [`  variant="donut"`, "  style={{ maxInlineSize: 180 }}"]).map(
+            "  <Card.Content>",
+            ...rootCode(lang, [`  variant="donut"`, "  style={tileChart}"]).map(
               (line) => `    ${line}`,
             ),
             "      <PieChart.Pie />",
             "      <PieChart.Tooltip />",
+            `      <PieChart.Legend aria-label="${TEXT[lang].slices}" style={tileLegend} />`,
             "    </PieChart.Root>",
-            "    <ul>",
-            "      {sales.map((row) => (",
-            "        <li key={row.method}>",
-            "          {config[row.method]?.label}: {percent.format(row.total / total)}",
-            "        </li>",
-            "      ))}",
-            "    </ul>",
             "  </Card.Content>",
             "</Card.Root>",
           ],
           [],
           [
             ...fullCode(lang),
-            `const percent = new Intl.NumberFormat("${TEXT[lang].locale}", {`,
-            `  style: "percent",`,
-            "  maximumFractionDigits: 1,",
-            "});",
             "",
             ...methodsCode(lang),
             "const total = sales.reduce((sum, row) => sum + row.total, 0);",
+            "",
+            "// The legend as a list: beside the donut where two columns fit, under it where they don't.",
+            "const tileChart = {",
+            `  maxInlineSize: "none",`,
+            `  gridTemplateColumns: "repeat(auto-fit, minmax(11rem, 1fr))",`,
+            "  columnGap: 16,",
+            "};",
+            "const tileLegend = {",
+            `  gridArea: "auto",`,
+            `  flexDirection: "column",`,
+            `  flexWrap: "nowrap",`,
+            `  alignSelf: "center",`,
+            "} as const;",
           ],
         ),
       ],

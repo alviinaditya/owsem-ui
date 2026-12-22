@@ -106,7 +106,11 @@ export const pieChartSlots: Record<
   tooltipLabel: "flex gap-[8px] items-center text-(color:--ow-muted)",
   item: "flex flex-wrap gap-x-[8px] items-baseline",
   value: "tabular-nums font-semibold",
-  percent: "text-(color:--ow-muted) tabular-nums contrast-more:text-(color:--ow-fg)",
+  // The legend's own goes to the end of its row when the legend is laid out as a list.
+  percent: [
+    "text-(color:--ow-muted) tabular-nums contrast-more:text-(color:--ow-fg)",
+    "data-[slot=pie-chart-percent]:ms-auto",
+  ].join(" "),
   legend: "flex [grid-area:2/1] flex-wrap justify-center gap-[4px] mt-[8px]",
   legendItem: legendItem.join(" "),
   swatch: swatch.join(" "),

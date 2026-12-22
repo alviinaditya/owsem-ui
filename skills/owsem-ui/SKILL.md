@@ -1589,6 +1589,7 @@ import { PieChart } from "owsem-ui/base"; // or "@/components/owsem/pie-chart"
 - `Legend` shows each slice's percent of those shown (`percent={false}` leaves them out) and hides
   slices; `hiddenSlices`, `defaultHiddenSlices`, `onHiddenSlicesChange` control it.
 - `formatValue` writes the tooltip and the table; `locale` the default numbers and the percents.
+- A list instead of a row: give the `Legend` `flexDirection: "column"`; its percents go to the end.
 - `loading` draws a placeholder and sets `aria-busy`; with no value above zero, `emptyLabel` shows.
 - Name it with `aria-label`. It is one Tab stop: arrows, Home, End, and Escape read the slices.
   Translate `nameLabel`, `valueLabel`, `shareLabel`, `emptyLabel`, `loadingLabel`, and the Legend's

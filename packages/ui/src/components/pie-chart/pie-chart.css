@@ -159,6 +159,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* At the end of its row when the legend is laid out as a list. */
+  .ow-pie-chart__legend .ow-pie-chart__percent {
+    margin-inline-start: auto;
+  }
+
   .ow-pie-chart__legend {
     display: flex;
     grid-area: 2 / 1;

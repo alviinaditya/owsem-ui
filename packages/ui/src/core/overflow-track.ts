@@ -104,7 +104,15 @@ export function useOverflowTrack(
   }, [track, vertical, item, active]);
 }
 
-/** An item the track's edge cuts comes in when it is clicked; the arrow keys already do this. */
+/** An item the track's edge cuts comes in when it is clicked. */
 export function bringIn(target: EventTarget, item: string): void {
   (target as Element).closest(item)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+/**
+ * The same for an item the keyboard focuses: the browser leaves one half in view where it is. Only
+ * for the keyboard: a press that moved the items would miss its click.
+ */
+export function bringFocusedIn(target: Element, item: string): void {
+  if (target.matches(":focus-visible")) bringIn(target, item);
 }

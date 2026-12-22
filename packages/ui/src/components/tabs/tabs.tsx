@@ -5,7 +5,7 @@ import { Children, createContext, type ReactElement, useContext, useRef } from "
 import { cn } from "../../core/cn";
 import { GlideHighlight, useGlide } from "../../core/glide/use-glide";
 import { useMergedRefs } from "../../core/merge-refs";
-import { bringIn, useOverflowTrack } from "../../core/overflow-track";
+import { bringFocusedIn, bringIn, useOverflowTrack } from "../../core/overflow-track";
 import { ScrollButtons } from "../../core/scroll-buttons";
 import { useBeforePaint } from "../../core/use-before-paint";
 import { createThumb } from "../toggle-group/thumb";
@@ -56,6 +56,7 @@ export function TabsList({
   scrollButtons = true,
   className,
   onClick,
+  onFocus,
   children,
   ...props
 }: TabsListProps): ReactElement {
@@ -86,6 +87,10 @@ export function TabsList({
       onClick={(event) => {
         bringIn(event.target, TAB);
         onClick?.(event);
+      }}
+      onFocus={(event) => {
+        bringFocusedIn(event.target, TAB);
+        onFocus?.(event);
       }}
     >
       <div

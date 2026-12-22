@@ -978,6 +978,23 @@ describe("Tabs that overflow", () => {
     await expect.poll(() => list.scrollLeft).toBe(list.scrollWidth - list.clientWidth);
   });
 
+  test("a tab the arrow keys focus comes in, also one half in view", async () => {
+    const { list, tab } = await mount(<Long />);
+    tab("component-a.tsx").focus();
+    // One at a time: an item half in view is where the browser would not scroll by itself.
+    for (const name of ["b", "c", "d", "e", "f"]) {
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(() => document.activeElement).toBe(tab(`component-${name}.tsx`));
+      await expect
+        .poll(() => {
+          const box = list.getBoundingClientRect();
+          const at = tab(`component-${name}.tsx`).getBoundingClientRect();
+          return at.left >= box.left - 0.5 && at.right <= box.right + 0.5;
+        })
+        .toBe(true);
+    }
+  });
+
   test("right to left: the start button is on the right and scrolling goes the other way", async () => {
     const { list, well } = await mount(<Long dir="rtl" />);
     const { start, end } = buttons(well);

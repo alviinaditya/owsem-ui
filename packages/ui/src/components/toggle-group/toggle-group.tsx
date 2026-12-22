@@ -6,7 +6,7 @@ import { Children, type ReactElement, useRef } from "react";
 import { cn } from "../../core/cn";
 import { GlideHighlight, useGlide } from "../../core/glide/use-glide";
 import { useMergedRefs } from "../../core/merge-refs";
-import { bringIn, useOverflowTrack } from "../../core/overflow-track";
+import { bringFocusedIn, bringIn, useOverflowTrack } from "../../core/overflow-track";
 import { ScrollButtons } from "../../core/scroll-buttons";
 import { useBeforePaint } from "../../core/use-before-paint";
 import { createThumb } from "./thumb";
@@ -80,9 +80,7 @@ export function ToggleGroupRoot<Value extends string = string>({
         onClick?.(event);
       }}
       onFocus={(event) => {
-        // The browser leaves an item half in view where it is. Only for the keyboard: a press
-        // that moved the items would miss its click.
-        if (event.target.matches(":focus-visible")) bringIn(event.target, ITEM);
+        bringFocusedIn(event.target, ITEM);
         onFocus?.(event);
       }}
     >

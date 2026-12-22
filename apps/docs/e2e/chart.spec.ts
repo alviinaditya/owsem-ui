@@ -5,7 +5,17 @@ import { demo, pageTests, pick, visit } from "./example-page.ts";
 const yLabel = (page: Page) => demo(page).locator('[data-slot="chart-y-axis"] text').first();
 
 pageTests("chart", {
-  examples: ["Default", "Comparison", "Bars", "Grouped", "Loading", "Empty", "Dashboard"],
+  examples: [
+    "Default",
+    "Comparison",
+    "Bars",
+    "Grouped",
+    "Stacked",
+    "Two axes",
+    "Loading",
+    "Empty",
+    "Dashboard",
+  ],
   parts: ["Root", "Grid", "YAxis", "Area", "Line", "Legend"],
   specimen: ".ow-chart",
 });
@@ -63,6 +73,31 @@ test("the legend hides a series and brings it back", async ({ page }) => {
   await expect(columns).toHaveCount(7);
   await qris.click();
   await expect(columns).toHaveCount(14);
+});
+
+test("a stack shares a column, and a hidden series leaves it", async ({ page }) => {
+  await visit(page, "/en/chart");
+  await pick(page, "Stacked");
+  const columns = demo(page).locator(".ow-chart__column");
+  await expect(columns).toHaveCount(21);
+  const lefts = () =>
+    columns.evaluateAll(
+      (paths) => new Set(paths.map((path) => Math.round(path.getBoundingClientRect().left))).size,
+    );
+  await expect.poll(lefts).toBe(7);
+  await demo(page).getByRole("button", { name: "QRIS" }).click();
+  await expect(columns).toHaveCount(14);
+});
+
+test("two axes each write their own values", async ({ page }) => {
+  await visit(page, "/en/chart");
+  await pick(page, "Two axes");
+  const axes = demo(page).locator('[data-slot="chart-y-axis"]');
+  await expect(axes.first().locator("text").first()).toContainText("IDR");
+  await expect(demo(page).locator('[data-side="end"] text').first()).toHaveText("0");
+  await demo(page).getByRole("img").focus();
+  await page.keyboard.press("End");
+  await expect(demo(page).getByRole("status")).toContainText(/Revenue IDR.*Transactions \d+/);
 });
 
 test("loading says so and then draws the data", async ({ page }) => {

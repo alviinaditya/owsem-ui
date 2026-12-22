@@ -10,6 +10,7 @@ import {
   Button,
   Calendar,
   Card,
+  Chart,
   Checkbox,
   CheckboxGroup,
   Collapsible,
@@ -135,6 +136,7 @@ const TEXT = {
     sounds: "Suara",
     upload: "Mengunggah",
     storage: "Penyimpanan",
+    sales: "Penjualan",
     note: "Catatan",
     password: "Kata sandi",
     showPassword: "Tampilkan kata sandi",
@@ -234,6 +236,7 @@ const TEXT = {
     sounds: "Sounds",
     upload: "Uploading",
     storage: "Storage",
+    sales: "Sales",
     note: "Note",
     password: "Password",
     showPassword: "Show password",
@@ -1243,6 +1246,20 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
     </div>
   ),
   spinner: () => <Spinner aria-hidden style={{ fontSize: 28 }} />,
+  chart: (t) => (
+    <div className="component-preview-card">
+      <Chart.Root
+        data={[4, 7, 5, 9, 8, 12].map((sales, day) => ({ day, sales }))}
+        x="day"
+        config={{ sales: { label: t.sales } }}
+        aria-label={t.sales}
+        table={false}
+      >
+        <Chart.Grid />
+        <Chart.Area series="sales" />
+      </Chart.Root>
+    </div>
+  ),
   card: (t) => (
     <Card.Root size="sm" className="component-preview-card">
       <Card.Header>

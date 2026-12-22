@@ -11,6 +11,7 @@ import BreadcrumbPage from "./breadcrumb";
 import ButtonPage from "./button";
 import CalendarPage from "./calendar";
 import CardPage from "./card";
+import ChartPage from "./chart";
 import CheckboxPage from "./checkbox";
 import CheckboxGroupPage from "./checkbox-group";
 import CodeBlockPage from "./code-block";
@@ -135,6 +136,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   skeleton: SkeletonPage,
   spinner: SpinnerPage,
   card: CardPage,
+  chart: ChartPage,
   "empty-state": EmptyStatePage,
   alert: AlertPage,
   breadcrumb: BreadcrumbPage,

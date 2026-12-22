@@ -77,6 +77,7 @@ export const catalog = [
   { name: "badge", title: "Badge", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "status-dot", title: "Status Dot", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "skeleton", title: "Skeleton", family: "base", category: "display", phase: 3, status: "prototype" },
+  { name: "chart", title: "Chart", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "spinner", title: "Spinner", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "card", title: "Card", family: "base", category: "display", phase: 3, status: "prototype" },
   { name: "empty-state", title: "Empty State", family: "base", category: "display", phase: 3, status: "prototype" },

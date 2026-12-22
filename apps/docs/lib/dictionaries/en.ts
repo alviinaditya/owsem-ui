@@ -237,6 +237,8 @@ export const en = {
     "status-dot": "A small round dot for a status, with a wave for a live state.",
     skeleton: "A placeholder in the shape of content that is still loading, a gently pulsing tint.",
     spinner: "A turning ring for work of unknown length, the same as a loading Button's.",
+    chart:
+      "Line, area, and bar charts in SVG for sales trends, with a tooltip, a legend, and a loading state.",
     card: "A wrapper panel for related content, with a header, body, and footer.",
     "empty-state": "A centered block for a place with nothing yet, no results, or a failed load.",
     alert: "An inline message in the tint of its tone, with an icon, a title, and actions.",

@@ -1,0 +1,215 @@
+---
+title: Chart
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin sumbernya ke proyek Anda, pakai item `chart` di
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Chart } from "owsem-ui/base";
+
+const sales = [
+  { day: "Sen", revenue: 2_400_000 },
+  { day: "Sel", revenue: 3_100_000 },
+];
+
+export function Revenue() {
+  return (
+    <Chart.Root
+      data={sales}
+      x="day"
+      config={{ revenue: { label: "Pendapatan" } }}
+      locale="id-ID"
+      aria-label="Pendapatan"
+    >
+      <Chart.Grid />
+      <Chart.XAxis />
+      <Chart.YAxis />
+      <Chart.Area series="revenue" />
+      <Chart.Tooltip />
+    </Chart.Root>
+  );
+}
+```
+
+Chart menggambar grafik garis, area, dan batang dalam SVG, tanpa library grafik. `data` adalah satu
+record untuk tiap posisi di sumbu x, `x` menyebut key kategorinya (string, angka, atau Date), dan
+`config` menamai tiap seri menurut key nilainya. Lalu isi dengan yang ingin digambar, sesuai urutan
+catnya: Grid, sumbu, Area, Line, atau Bar untuk tiap seri, Tooltip, dan Legend.
+
+Plot selebar wadahnya dan tingginya setengah lebarnya. Tinggi pada Root menang:
+`style={{ blockSize: 140 }}`, atau sebuah class. Tanpa sumbu, yang tersisa adalah garis tren kecil.
+Skala nilai selalu memuat nol dan berakhir di angka bulat.
+
+Chart dibuat untuk dasbor: tidak ada pie, donut, batang bertumpuk, atau sumbu y kedua.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Root adalah grid: plot di satu sel, berisi permukaan yang menerima fokus dan penunjuk serta satu
+lapisan SVG per part yang saling bertumpuk; lalu legenda di baris bawahnya.
+
+| Part | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-chart` | Mengukur plot; juga memuat permukaan, keadaan memuat dan kosong, dan tabel data |
+| <Part name="Grid" /> | `g.ow-chart__grid` | Satu garis di tiap tick sumbu y |
+| XAxis | `g.ow-chart__axis` | Kategori; label yang tidak muat dilewati |
+| <Part name="YAxis" /> | `g.ow-chart__axis` | Nilai, di sisi awal |
+| <Part name="Area" /> | `g.ow-chart__area` | Garis di atas gradasi warnanya |
+| <Part name="Line" /> | `g.ow-chart__line` | Sebuah garis |
+| Bar | `g.ow-chart__bar` | Satu batang di tiap kategori |
+| Tooltip | `div.ow-chart__tooltip` | Kartunya, dengan garis dan titik di posisinya |
+| <Part name="Legend" /> | `div.ow-chart__legend` | Satu tombol per seri |
+
+## Referensi API [#api]
+
+### Root
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `data` | `readonly object[]` | | Satu record per posisi x |
+| `x` | `string` | | Key kategori tiap record |
+| `config` | `Record<string, { label: string; color?: string }>` | | Seri, sesuai urutan legenda. Nilai yang bukan angka berhingga menjadi celah |
+| `loading` | `boolean` | `false` | Placeholder dan `aria-busy`; data yang ada tetap tampak, diredupkan |
+| `locale` | `string` | `"en-US"` | Untuk format bawaan angka dan tanggal |
+| `formatX` | `(value, index) => string` | | Kategori, di sumbu x, tooltip, dan tabel |
+| `formatValue` | `(value: number, series: string) => string` | | Nilai, di sumbu y, tooltip, dan tabel |
+| `hiddenSeries` | `readonly string[]` | | Seri yang disembunyikan, terkontrol |
+| `defaultHiddenSeries` | `readonly string[]` | `[]` | Seri yang tersembunyi di awal |
+| `onHiddenSeriesChange` | `(hidden: string[]) => void` | | Dipanggil saat legenda menyembunyikan atau menampilkan |
+| `table` | `boolean` | `true` | Tabel data yang tersembunyi secara visual |
+| `xLabel` | `string` | `"Category"` | Judul kolom kategori di tabel |
+| `emptyLabel` | `ReactNode` | `"No data yet"` | Tampil saat `data` kosong |
+| `loadingLabel` | `string` | `"Loading chart"` | Diumumkan saat memuat |
+| `aria-label`, `aria-labelledby` | `string` | | Nama grafik; isi salah satunya |
+
+Tiap part menerima `className`, `render`, `ref`, dan prop elemennya. Milik Root menuju `div`-nya,
+milik sebuah mark menuju `g`-nya.
+
+### XAxis dan YAxis
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `format` | XAxis: `(value, index) => string`; YAxis: `(value: number) => string` | Milik Root | Label di sumbu ini, sering lebih pendek |
+
+### Area, Line, dan Bar
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `series` | `string` | | Key seri di `config` |
+| `curve` | `"smooth" \| "linear"` | `"smooth"` | Area dan Line. Smooth tidak pernah melewati nilai yang dihubungkannya |
+| `dashed` | `boolean` | `false` | Hanya Line, untuk pembanding |
+
+### Tooltip
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `children` | `(point: ChartPoint) => ReactNode` | | Kartu buatan sendiri. `point` berbentuk `{ x, label, items: [{ series, label, value, text }] }` |
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-loading`, `data-empty`, `data-rtl` | Di Root: memuat, `data` kosong, ditulis kanan ke kiri |
+| `data-side` | Di Tooltip: `left` atau `right` dari posisinya |
+| `data-dimmed` | Di batang yang tidak sedang dibaca tooltip |
+| `data-kind` | Di swatch: `line`, `dashed`, `area`, atau `bar` |
+
+### Class CSS
+
+| Class CSS | Part |
+| --- | --- |
+| `ow-chart` | Root |
+| `ow-chart__surface` | Gambar yang bisa difokus |
+| `ow-chart__layer` | SVG tiap part; `--line` dan `--area` menandai yang beranimasi masuk |
+| `ow-chart__grid`, `ow-chart__grid-line`, `ow-chart__baseline` | Grid, garisnya, garis nol |
+| `ow-chart__axis` | XAxis dan YAxis |
+| `ow-chart__line`, `ow-chart__area`, `ow-chart__bar` | Mark |
+| `ow-chart__stroke`, `ow-chart__dashed`, `ow-chart__fill`, `ow-chart__column`, `ow-chart__lone` | Garis, garis putus-putus, isi area, satu batang, titik tunggal |
+| `ow-chart__series--first` sampai `--fifth` | Warna seri, pada mark, titik, dan swatch-nya |
+| `ow-chart__tooltip`, `ow-chart__tooltip-label`, `ow-chart__tooltip-item`, `ow-chart__name`, `ow-chart__value` | Tooltip |
+| `ow-chart__cursor`, `ow-chart__dot` | Garis dan titik di posisi tooltip |
+| `ow-chart__legend`, `ow-chart__legend-item`, `ow-chart__swatch` | Legend |
+| `ow-chart__loading`, `ow-chart__empty`, `ow-chart__sr-only` | Placeholder, pesan kosong, tabel dan status tersembunyi |
+
+## Aksesibilitas [#accessibility]
+
+Plot adalah satu gambar (`role="img"`) dengan `aria-label` Anda, dan satu perhentian Tab. Datanya
+juga ada di tabel tersembunyi, sehingga screen reader bisa menelusurinya per sel. Jangan hanya
+mengandalkan warna: beri garis putus-putus pada pembanding, dan pertahankan legenda.
+
+| Tombol | Aksi |
+| --- | --- |
+| Panah kanan dan kiri | Posisi berikut dan sebelumnya, seperti yang terlihat (dicerminkan kanan ke kiri) |
+| Home, End | Posisi pertama dan terakhir |
+| Escape | Menutup tooltip |
+
+Posisi yang dicapai lewat keyboard diumumkan, misalnya "Sel: Pendapatan 3.100.000". Penunjuk tidak.
+Ketukan menampilkan tooltip sampai fokus berpindah, dan geseran naik turun tetap menggulir halaman.
+
+Tombol legenda memakai `aria-pressed`: tertekan berarti tampil. Warna seri minimal 3:1 di halaman
+dan di panel; jaga itu bila memakai warna sendiri. Dalam forced colors, seri memakai warna sistem.
+
+### Label dan terjemahan
+
+| Teks | Default | Prop |
+| --- | --- | --- |
+| Judul kolom kategori di tabel | "Category" | `xLabel` di Root |
+| Tanpa data | "No data yet" | `emptyLabel` di Root |
+| Memuat | "Loading chart" | `loadingLabel` di Root |
+| Grup legenda | "Series" | `aria-label` di Legend |
+
+Angka dan tanggal ditulis `Intl` untuk `locale`, atau oleh `formatValue` dan `formatX` Anda. Nilai
+yang hilang dibaca sebagai tanda pisah.
+
+## Tema [#theming]
+
+Chart membaca token tema berikut. Atur pada Chart, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-accent` | Seri pertama |
+| `--ow-fg` | Teks, seri kedua (dicampur aksen), garis nol, placeholder |
+| `--ow-muted` | Label sumbu dan seri ketiga |
+| `--ow-good`, `--ow-warning` | Seri keempat dan kelima |
+| `--ow-line` | Garis grid |
+| `--ow-raised-bg`, `--ow-popup-shadow` | Tooltip |
+| `--ow-panel` | Cincin di sekitar titik |
+| `--ow-hover`, `--ow-focus`, `--ow-radius` | Legenda, cincin fokus, sudut |
+| `--ow-edge` | Garis dan tepi saat kontras lebih diminta |
+
+<ForMode mode="isolated">
+
+Dalam mode terisolasi, nilainya ada di root tiap Chart, jadi atur milik Anda di Chart itu sendiri.
+
+</ForMode>
+
+Seri dengan warna sendiri memakai `color` di `config`, misalnya `"var(--ow-muted)"` untuk periode
+lalu.
+
+## Gerak [#motion]
+
+Sebuah mark datang sekali: garis tergambar dari awal, area naik sambil muncul, dan batang tumbuh
+dari nol. Saat data berubah, mark bergerak dari nilai lama ke nilai baru; ini skrip pendek, karena
+tidak semua browser bisa mentransisikan path, dan berhenti begitu sampai. Tooltip meluncur antar
+posisi. Tidak ada yang berjalan saat diam, dan ubah ukuran hanya menggambar ulang bila ukurannya
+berubah. Satu pengecualian adalah placeholder saat memuat, yang berdenyut seperti Skeleton.
+
+Dengan `prefers-reduced-motion`, mark hanya memudar masuk dan langsung memakai nilai baru, tooltip
+tidak meluncur, dan placeholder diam.

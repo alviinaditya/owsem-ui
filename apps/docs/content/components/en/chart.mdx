@@ -1,0 +1,210 @@
+---
+title: Chart
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `chart`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Chart } from "owsem-ui/base";
+
+const sales = [
+  { day: "Mon", revenue: 2_400_000 },
+  { day: "Tue", revenue: 3_100_000 },
+];
+
+export function Revenue() {
+  return (
+    <Chart.Root data={sales} x="day" config={{ revenue: { label: "Revenue" } }} aria-label="Revenue">
+      <Chart.Grid />
+      <Chart.XAxis />
+      <Chart.YAxis />
+      <Chart.Area series="revenue" />
+      <Chart.Tooltip />
+    </Chart.Root>
+  );
+}
+```
+
+Chart draws line, area, and bar charts in SVG, with no chart library. `data` is one record for each
+position along the x axis, `x` names the key of its category (a string, a number, or a Date), and
+`config` names each series by the key of its value. Then put in what you want drawn, in the order it
+is painted: a Grid, the axes, an Area, a Line, or a Bar for each series, a Tooltip, and a Legend.
+
+The plot takes the width of its container and is half as tall as wide. A height on the Root wins:
+`style={{ blockSize: 140 }}`, or a class. Without axes, what is left is a small trend line. The
+value scale always holds zero and ends on a round number.
+
+It is made for dashboards: it has no pie, donut, stacked, or second y axis.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+The Root is a grid: the plot in one cell, with the surface that takes focus and the pointer, and a
+layer of SVG for each part over one another; then the legend in the row below.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-chart` | Measures the plot; also holds the surface, the loading and empty states, and the data table |
+| <Part name="Grid" /> | `g.ow-chart__grid` | A line at each tick of the y axis |
+| XAxis | `g.ow-chart__axis` | The categories; labels that do not fit are left out |
+| <Part name="YAxis" /> | `g.ow-chart__axis` | The values, at the start |
+| <Part name="Area" /> | `g.ow-chart__area` | A line over a fade of its color |
+| <Part name="Line" /> | `g.ow-chart__line` | A line |
+| Bar | `g.ow-chart__bar` | A bar in each category |
+| Tooltip | `div.ow-chart__tooltip` | The card, with a line and dots at its position |
+| <Part name="Legend" /> | `div.ow-chart__legend` | A button for each series |
+
+## API reference [#api]
+
+### Root
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `data` | `readonly object[]` | | One record for each x position |
+| `x` | `string` | | The key of each record's category |
+| `config` | `Record<string, { label: string; color?: string }>` | | The series, in the legend's order. A value that is not a finite number is a gap |
+| `loading` | `boolean` | `false` | A placeholder, `aria-busy`; data there stays, dimmed |
+| `locale` | `string` | `"en-US"` | For the default formats of numbers and dates |
+| `formatX` | `(value, index) => string` | | A category, in the x axis, tooltip, and table |
+| `formatValue` | `(value: number, series: string) => string` | | A value, in the y axis, tooltip, and table |
+| `hiddenSeries` | `readonly string[]` | | The series hidden, controlled |
+| `defaultHiddenSeries` | `readonly string[]` | `[]` | The series hidden at first |
+| `onHiddenSeriesChange` | `(hidden: string[]) => void` | | Called when the legend hides or shows one |
+| `table` | `boolean` | `true` | The visually hidden data table |
+| `xLabel` | `string` | `"Category"` | The heading of the table's category column |
+| `emptyLabel` | `ReactNode` | `"No data yet"` | Shown when `data` is empty |
+| `loadingLabel` | `string` | `"Loading chart"` | Announced while loading |
+| `aria-label`, `aria-labelledby` | `string` | | The chart's name; give one |
+
+Every part takes `className`, `render`, `ref`, and the props of its element. The Root's go to its
+`div`, and a mark's to its `g`.
+
+### XAxis and YAxis
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `format` | XAxis: `(value, index) => string`; YAxis: `(value: number) => string` | The Root's | A label on this axis, often a shorter one |
+
+### Area, Line, and Bar
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `series` | `string` | | The key of the series in `config` |
+| `curve` | `"smooth" \| "linear"` | `"smooth"` | Area and Line. Smooth never passes above or below the values it joins |
+| `dashed` | `boolean` | `false` | Line only, for a comparison |
+
+### Tooltip
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `(point: ChartPoint) => ReactNode` | | A card of your own. `point` is `{ x, label, items: [{ series, label, value, text }] }` |
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-loading`, `data-empty`, `data-rtl` | On the Root: loading, `data` is empty, written right to left |
+| `data-side` | On the Tooltip: `left` or `right` of its position |
+| `data-dimmed` | On a bar the tooltip is not reading |
+| `data-kind` | On a swatch: `line`, `dashed`, `area`, or `bar` |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-chart` | Root |
+| `ow-chart__surface` | The focusable image |
+| `ow-chart__layer` | Each part's SVG; `--line` and `--area` mark those that arrive |
+| `ow-chart__grid`, `ow-chart__grid-line`, `ow-chart__baseline` | Grid, its lines, the line at zero |
+| `ow-chart__axis` | XAxis and YAxis |
+| `ow-chart__line`, `ow-chart__area`, `ow-chart__bar` | The marks |
+| `ow-chart__stroke`, `ow-chart__dashed`, `ow-chart__fill`, `ow-chart__column`, `ow-chart__lone` | A line, a dashed line, an area's fill, one bar, a point alone |
+| `ow-chart__series--first` to `--fifth` | A series' color, on its marks, dots, and swatches |
+| `ow-chart__tooltip`, `ow-chart__tooltip-label`, `ow-chart__tooltip-item`, `ow-chart__name`, `ow-chart__value` | Tooltip |
+| `ow-chart__cursor`, `ow-chart__dot` | The line and dots at the tooltip's position |
+| `ow-chart__legend`, `ow-chart__legend-item`, `ow-chart__swatch` | Legend |
+| `ow-chart__loading`, `ow-chart__empty`, `ow-chart__sr-only` | Placeholder, empty message, hidden table and status |
+
+## Accessibility [#accessibility]
+
+The plot is one image (`role="img"`) with your `aria-label`, and one stop for Tab. The data is also
+in a visually hidden table, so a screen reader can walk it cell by cell. Do not rely on color alone:
+dash a comparison, and keep the legend.
+
+| Keys | Action |
+| --- | --- |
+| Right and Left arrows | The next and previous position, as seen (mirrored right to left) |
+| Home, End | The first and last position |
+| Escape | Closes the tooltip |
+
+The position reached by a key is announced, as "Tue: Revenue 3,100,000". The pointer is not. A tap
+shows the tooltip until something else takes the focus, and a drag up or down still scrolls the page.
+
+The legend's buttons have `aria-pressed`: pressed is shown. Series colors are at least 3:1 on the
+page and on a panel; keep that with a color of your own. In forced colors, series take system
+colors.
+
+### Labels and translation
+
+| Text | Default | Prop |
+| --- | --- | --- |
+| The table's category heading | "Category" | `xLabel` on the Root |
+| No data | "No data yet" | `emptyLabel` on the Root |
+| Loading | "Loading chart" | `loadingLabel` on the Root |
+| The legend's group | "Series" | `aria-label` on the Legend |
+
+Numbers and dates are written by `Intl` for `locale`, or by your `formatValue` and `formatX`. A
+missing value reads as a dash.
+
+## Theming [#theming]
+
+Chart reads these theme tokens. Set one on a Chart, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-accent` | The first series |
+| `--ow-fg` | Text, the second series (mixed with the accent), the baseline, the placeholder |
+| `--ow-muted` | Axis labels and the third series |
+| `--ow-good`, `--ow-warning` | The fourth and fifth series |
+| `--ow-line` | Grid lines |
+| `--ow-raised-bg`, `--ow-popup-shadow` | The tooltip |
+| `--ow-panel` | The ring around a dot |
+| `--ow-hover`, `--ow-focus`, `--ow-radius` | The legend, the focus ring, corners |
+| `--ow-edge` | Lines and edges with more contrast asked for |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Chart's root, so set yours on the Chart itself.
+
+</ForMode>
+
+A series of your own color takes `color` in `config`, such as `"var(--ow-muted)"` for the period
+before.
+
+## Motion [#motion]
+
+A mark arrives once: a line draws from the start, an area rises and fades in, and bars grow from
+zero. When the data changes, marks move from their old values to the new ones; this is a short
+script, since not every browser can transition a path, and it stops as soon as they arrive. The
+tooltip glides between positions. Nothing runs at rest, and resizing draws again only when the size
+changes. The one exception is the placeholder while loading, which pulses as Skeleton does.
+
+With `prefers-reduced-motion`, marks only fade in and take new values at once, the tooltip does not
+glide, and the placeholder holds still.

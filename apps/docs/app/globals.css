@@ -5044,6 +5044,38 @@ body {
 }
 
 /* Skeleton's demos: shapes in a row, stacks of text, a card, and a profile that loads. */
+.demo-chart {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  inline-size: min(560px, calc(100cqw - 48px));
+}
+
+.demo-chart > .ow-chart {
+  justify-self: stretch;
+}
+
+.demo-chart-tile {
+  inline-size: min(360px, calc(100cqw - 48px));
+}
+
+.demo-chart-total {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-chart-change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 12px;
+  color: var(--ow-muted);
+}
+
+.demo-chart-spark {
+  block-size: 140px;
+}
+
 .demo-skeleton-shapes {
   /* Three equal columns that fit a phone too, so the extents are symmetric and never wrap. */
   display: grid;

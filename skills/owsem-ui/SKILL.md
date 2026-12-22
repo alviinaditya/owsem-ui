@@ -172,7 +172,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Calendar**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Date Picker**, **Date Range Picker**, **Dialog**, **Drawer**,
+**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Calendar**, **Card**, **Chart**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Date Picker**, **Date Range Picker**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
@@ -1523,6 +1523,39 @@ import { Skeleton } from "owsem-ui/base"; // or "@/components/owsem/skeleton"
   `role="status"` text (or a Spinner) that says what loads.
 - Compose cards, tab bars, and table rows from the shapes.
 - Reads `--ow-fg` (the tint) and `--ow-radius`.
+
+### Chart
+
+Line, area, and bar charts drawn in SVG, with no chart library. Registry item: `chart`.
+
+```tsx
+import { Chart } from "owsem-ui/base"; // or "@/components/owsem/chart"
+<Chart.Root data={sales} x="date" config={{ revenue: { label: "Revenue" } }} aria-label="Daily revenue">
+  <Chart.Grid />
+  <Chart.XAxis />
+  <Chart.YAxis format={(n) => compact.format(n)} />
+  <Chart.Area series="revenue" />
+  <Chart.Tooltip />
+  <Chart.Legend />
+</Chart.Root>
+```
+
+- `data` is one record for each x position, `x` the key of its category (string, number, or Date),
+  and `config` names each series by its key: `{ label, color? }`, in the legend's order. A value that
+  is not a finite number is a gap. Without `color` the series take theme colors in turn.
+- Parts, drawn in the order written: `Grid`, `XAxis`, `YAxis`, `Area`, `Line` (`dashed` for a
+  comparison), `Bar` (several stand side by side; no stacking), `Tooltip`, `Legend`. `curve` on
+  Area and Line: `"smooth"` (default) or `"linear"`. No pie or donut.
+- The scale always holds zero. The plot is twice as wide as tall; a height on the Root (or
+  `style={{ blockSize: 140 }}`) wins. Without axes it is a small trend line.
+- `formatValue` and `formatX` write the tooltip, the table, and the axes; an axis' `format` replaces
+  it there. `locale` sets the default formats.
+- `loading` draws a placeholder over the dimmed data and sets `aria-busy`; empty `data` shows
+  `emptyLabel`. `hiddenSeries`, `defaultHiddenSeries`, `onHiddenSeriesChange` control the legend.
+- Name it with `aria-label`. It is one Tab stop: arrows, Home, End, and Escape read the positions.
+  A hidden table holds the data (`table={false}` leaves it out). Translate `xLabel`, `emptyLabel`,
+  `loadingLabel`, and the Legend's `aria-label` ("Series").
+- `Tooltip` takes a function child, `(point) => node`, for a card of your own.
 
 ### Spinner
 

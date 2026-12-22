@@ -50,7 +50,15 @@ Plot selebar wadahnya dan tingginya setengah lebarnya. Tinggi pada Root menang:
 `style={{ blockSize: 140 }}`, atau sebuah class. Tanpa sumbu, yang tersisa adalah garis tren kecil.
 Skala nilai selalu memuat nol dan berakhir di angka bulat.
 
-Chart dibuat untuk dasbor: tidak ada pie, donut, batang bertumpuk, atau sumbu y kedua.
+Batang berdiri berdampingan. Beri beberapa di antaranya `stack` yang sama dan mereka menjadi satu
+kolom, yang pertama di garis dasar, yang di bawah nol menumpuk ke bawah; hanya ujung jauh kolom yang
+membulat. Tumpukan dan batang tunggal bisa berbagi satu kategori.
+
+Seri dengan `axis="end"` dibaca di sumbu y kedua, `<Chart.YAxis side="end" />`, di sisi seberang.
+Tiap sumbu punya skala bulatnya sendiri yang memuat nol, dan grid mengikuti sumbu awal. Selama
+keduanya tidak punya nilai di bawah nol, tick sumbu akhir berada di garis yang sama.
+
+Chart dibuat untuk dasbor: tidak ada pie atau donut, dan area tidak bisa ditumpuk.
 
 ## Contoh [#examples]
 
@@ -68,7 +76,7 @@ lapisan SVG per part yang saling bertumpuk; lalu legenda di baris bawahnya.
 | <Part name="Root" /> | `div.ow-chart` | Mengukur plot; juga memuat permukaan, keadaan memuat dan kosong, dan tabel data |
 | <Part name="Grid" /> | `g.ow-chart__grid` | Satu garis di tiap tick sumbu y |
 | XAxis | `g.ow-chart__axis` | Kategori; label yang tidak muat dilewati |
-| <Part name="YAxis" /> | `g.ow-chart__axis` | Nilai, di sisi awal |
+| <Part name="YAxis" /> | `g.ow-chart__axis` | Nilai, di sisi awal atau akhir |
 | <Part name="Area" /> | `g.ow-chart__area` | Garis di atas gradasi warnanya |
 | <Part name="Line" /> | `g.ow-chart__line` | Sebuah garis |
 | Bar | `g.ow-chart__bar` | Satu batang di tiap kategori |
@@ -87,7 +95,7 @@ lapisan SVG per part yang saling bertumpuk; lalu legenda di baris bawahnya.
 | `loading` | `boolean` | `false` | Placeholder dan `aria-busy`; data yang ada tetap tampak, diredupkan |
 | `locale` | `string` | `"en-US"` | Untuk format bawaan angka dan tanggal |
 | `formatX` | `(value, index) => string` | | Kategori, di sumbu x, tooltip, dan tabel |
-| `formatValue` | `(value: number, series: string) => string` | | Nilai, di sumbu y, tooltip, dan tabel |
+| `formatValue` | `(value: number, series: string) => string` | | Nilai, di sumbu-sumbu y, tooltip, dan tabel |
 | `hiddenSeries` | `readonly string[]` | | Seri yang disembunyikan, terkontrol |
 | `defaultHiddenSeries` | `readonly string[]` | `[]` | Seri yang tersembunyi di awal |
 | `onHiddenSeriesChange` | `(hidden: string[]) => void` | | Dipanggil saat legenda menyembunyikan atau menampilkan |
@@ -105,12 +113,15 @@ milik sebuah mark menuju `g`-nya.
 | Prop | Tipe | Default | Deskripsi |
 | --- | --- | --- | --- |
 | `format` | XAxis: `(value, index) => string`; YAxis: `(value: number) => string` | Milik Root | Label di sumbu ini, sering lebih pendek |
+| `side` | `"start" \| "end"` | `"start"` | Hanya YAxis. `end` menampilkan skala seri dengan `axis="end"` |
 
 ### Area, Line, dan Bar
 
 | Prop | Tipe | Default | Deskripsi |
 | --- | --- | --- | --- |
 | `series` | `string` | | Key seri di `config` |
+| `axis` | `"start" \| "end"` | `"start"` | Sumbu y tempat seri dibaca |
+| `stack` | `string` | | Hanya Bar. Batang dengan nilai yang sama berbagi satu kolom, sesuai urutan ditulis |
 | `curve` | `"smooth" \| "linear"` | `"smooth"` | Area dan Line. Smooth tidak pernah melewati nilai yang dihubungkannya |
 | `dashed` | `boolean` | `false` | Hanya Line, untuk pembanding |
 
@@ -125,7 +136,7 @@ milik sebuah mark menuju `g`-nya.
 | Atribut data | Ada saat |
 | --- | --- |
 | `data-loading`, `data-empty`, `data-rtl` | Di Root: memuat, `data` kosong, ditulis kanan ke kiri |
-| `data-side` | Di Tooltip: `left` atau `right` dari posisinya |
+| `data-side` | Di Tooltip: `left` atau `right` dari posisinya. Di YAxis sisi akhir: `end` |
 | `data-dimmed` | Di batang yang tidak sedang dibaca tooltip |
 | `data-kind` | Di swatch: `line`, `dashed`, `area`, atau `bar` |
 
@@ -157,6 +168,9 @@ mengandalkan warna: beri garis putus-putus pada pembanding, dan pertahankan lege
 | Panah kanan dan kiri | Posisi berikut dan sebelumnya, seperti yang terlihat (dicerminkan kanan ke kiri) |
 | Home, End | Posisi pertama dan terakhir |
 | Escape | Menutup tooltip |
+
+Tooltip mendaftar tumpukan dari atas ke bawah, seperti kolomnya terbaca; pengumuman dan tabel tetap
+mengikuti urutan config.
 
 Posisi yang dicapai lewat keyboard diumumkan, misalnya "Sel: Pendapatan 3.100.000". Penunjuk tidak.
 Ketukan menampilkan tooltip sampai fokus berpindah, dan geseran naik turun tetap menggulir halaman.
@@ -206,7 +220,8 @@ lalu.
 ## Gerak [#motion]
 
 Sebuah mark datang sekali: garis tergambar dari awal, area naik sambil muncul, dan batang tumbuh
-dari nol. Saat data berubah, mark bergerak dari nilai lama ke nilai baru; ini skrip pendek, karena
+dari nol, satu tumpukan sebagai satu kolom. Saat data berubah atau sebuah seri keluar dari
+tumpukan, mark bergerak dari nilai lama ke nilai baru; ini skrip pendek, karena
 tidak semua browser bisa mentransisikan path, dan berhenti begitu sampai. Tooltip meluncur antar
 posisi. Tidak ada yang berjalan saat diam, dan ubah ukuran hanya menggambar ulang bila ukurannya
 berubah. Satu pengecualian adalah placeholder saat memuat, yang berdenyut seperti Skeleton.

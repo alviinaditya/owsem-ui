@@ -1546,8 +1546,13 @@ import { Chart } from "owsem-ui/base"; // or "@/components/owsem/chart"
   and `config` names each series by its key: `{ label, color? }`, in the legend's order. A value that
   is not a finite number is a gap. Without `color` the series take theme colors in turn.
 - Parts, drawn in the order written: `Grid`, `XAxis`, `YAxis`, `Area`, `Line` (`dashed` for a
-  comparison), `Bar` (several stand side by side; no stacking), `Tooltip`, `Legend`. `curve` on
-  Area and Line: `"smooth"` (default) or `"linear"`. No pie or donut.
+  comparison), `Bar`, `Tooltip`, `Legend`. `curve` on Area and Line: `"smooth"` (default) or
+  `"linear"`. No pie or donut.
+- Bars stand side by side; those with the same `stack` share a column, in the order written, the
+  first at zero. Areas do not stack.
+- A second y axis: `axis="end"` on a Line, Area, or Bar, and `<Chart.YAxis side="end" />`. Each
+  axis has its own scale from zero; the grid follows the start one. `formatValue(value, series)`
+  formats each series' values its own way.
 - The scale always holds zero. The plot is twice as wide as tall; a height on the Root (or
   `style={{ blockSize: 140 }}`) wins. Without axes it is a small trend line.
 - `formatValue` and `formatX` write the tooltip, the table, and the axes; an axis' `format` replaces

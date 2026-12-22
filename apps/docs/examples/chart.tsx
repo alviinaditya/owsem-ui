@@ -20,6 +20,9 @@ const TEXT = {
     cash: "Tunai",
     qris: "QRIS",
     methods: "Pendapatan per metode pembayaran",
+    card: "Kartu",
+    stacked: "Penjualan per hari per metode pembayaran",
+    both: "Pendapatan dan jumlah transaksi per hari",
     date: "Tanggal",
     day: "Hari",
     hour: "Jam",
@@ -44,6 +47,9 @@ const TEXT = {
     cash: "Cash",
     qris: "QRIS",
     methods: "Revenue per payment method",
+    card: "Card",
+    stacked: "Sales per day by payment method",
+    both: "Revenue and transactions per day",
     date: "Date",
     day: "Day",
     hour: "Hour",
@@ -75,6 +81,11 @@ const methodRows = (lang: Lang) =>
     cash: 900_000 + ((i * 5) % 7) * 210_000,
     qris: 1_400_000 + ((i * 3) % 7) * 260_000,
   }));
+const stackRows = (lang: Lang) =>
+  methodRows(lang).map((row, i) => ({ ...row, card: 500_000 + ((i * 4) % 7) * 130_000 }));
+const countOn = (i: number) => 60 + ((i * 5) % 9) * 7 + (i % 7 > 4 ? 40 : 0);
+const twoRows = (lang: Lang) =>
+  WEEK.map((i) => ({ day: TEXT[lang].days[i], revenue: revenueOn(i + 14), count: countOn(i) }));
 const HOURS = Array.from({ length: 16 }, (_, i) => ({
   hour: `${String(i + 7).padStart(2, "0")}.00`,
   count: 6 + ((i * 5) % 9) + (i === 5 || i === 6 ? 22 : 0) + (i === 11 || i === 12 ? 16 : 0),
@@ -189,6 +200,66 @@ function Grouped({ lang }: { lang: Lang }) {
         <Chart.YAxis format={rupiah.short} />
         <Chart.Bar series="cash" />
         <Chart.Bar series="qris" />
+        <Chart.Tooltip />
+        <Chart.Legend aria-label={t.series} />
+      </Chart.Root>
+    </div>
+  );
+}
+
+function Stacked({ lang }: { lang: Lang }) {
+  const t = TEXT[lang];
+  const rupiah = money(lang);
+  return (
+    <div className="demo-chart">
+      <Chart.Root
+        data={stackRows(lang)}
+        x="day"
+        config={{ cash: { label: t.cash }, qris: { label: t.qris }, card: { label: t.card } }}
+        locale={t.locale}
+        xLabel={t.day}
+        formatValue={rupiah.full}
+        aria-label={t.stacked}
+      >
+        <Chart.Grid />
+        <Chart.XAxis />
+        <Chart.YAxis format={rupiah.short} />
+        <Chart.Bar series="cash" stack="pay" />
+        <Chart.Bar series="qris" stack="pay" />
+        <Chart.Bar series="card" stack="pay" />
+        <Chart.Tooltip />
+        <Chart.Legend aria-label={t.series} />
+      </Chart.Root>
+    </div>
+  );
+}
+
+function TwoAxes({ lang }: { lang: Lang }) {
+  const t = TEXT[lang];
+  const rupiah = money(lang);
+  const number = new Intl.NumberFormat(t.locale);
+  return (
+    <div className="demo-chart">
+      <Chart.Root
+        data={twoRows(lang)}
+        x="day"
+        config={{
+          revenue: { label: t.revenue },
+          count: { label: t.transactions, color: "var(--ow-fg)" },
+        }}
+        locale={t.locale}
+        xLabel={t.day}
+        formatValue={(value, series) =>
+          series === "revenue" ? rupiah.full(value) : number.format(value)
+        }
+        aria-label={t.both}
+      >
+        <Chart.Grid />
+        <Chart.XAxis />
+        <Chart.YAxis format={rupiah.short} />
+        <Chart.YAxis side="end" />
+        <Chart.Bar series="revenue" />
+        <Chart.Line series="count" axis="end" />
         <Chart.Tooltip />
         <Chart.Legend aria-label={t.series} />
       </Chart.Root>
@@ -495,6 +566,111 @@ export const chartDefinition = defineComponent({
       ],
     },
     {
+      id: "stacked-bar",
+      title: { id: "Bertumpuk", en: "Stacked" },
+      description: {
+        id: "Batang dengan stack yang sama menjadi satu kolom, yang pertama di garis dasar. Sembunyikan satu seri lewat legenda dan sisanya turun mengisi tempatnya.",
+        en: "Bars with the same stack make one column, the first at the baseline. Hide a series in the legend and the rest settle into place.",
+      },
+      uses: ["Chart", "Chart.Bar", "Chart.Legend"],
+      demo: (lang) => <Stacked lang={lang} />,
+      code: (setup, lang) => [
+        exampleFile(
+          "DailySales",
+          [chartImport(setup)],
+          [
+            "<Chart.Root",
+            "  data={sales}",
+            `  x="day"`,
+            "  config={{",
+            `    cash: { label: "${TEXT[lang].cash}" },`,
+            `    qris: { label: "${TEXT[lang].qris}" },`,
+            `    card: { label: "${TEXT[lang].card}" },`,
+            "  }}",
+            `  locale="${TEXT[lang].locale}"`,
+            `  xLabel="${TEXT[lang].day}"`,
+            "  formatValue={full.format}",
+            `  aria-label="${TEXT[lang].stacked}"`,
+            ">",
+            "  <Chart.Grid />",
+            "  <Chart.XAxis />",
+            "  <Chart.YAxis format={short.format} />",
+            `  <Chart.Bar series="cash" stack="pay" />`,
+            `  <Chart.Bar series="qris" stack="pay" />`,
+            `  <Chart.Bar series="card" stack="pay" />`,
+            "  <Chart.Tooltip />",
+            `  <Chart.Legend aria-label="${TEXT[lang].series}" />`,
+            "</Chart.Root>",
+          ],
+          [],
+          [
+            ...moneyCode(lang),
+            "",
+            "// Sample data. Yours comes from your sales.",
+            `const sales = ${JSON.stringify(TEXT[lang].days)}.map((day, i) => ({`,
+            "  day,",
+            "  cash: 900_000 + ((i * 5) % 7) * 210_000,",
+            "  qris: 1_400_000 + ((i * 3) % 7) * 260_000,",
+            "  card: 500_000 + ((i * 4) % 7) * 130_000,",
+            "}));",
+          ],
+        ),
+      ],
+    },
+    {
+      id: "two-axes",
+      title: { id: "Dua sumbu", en: "Two axes" },
+      description: {
+        id: "Pendapatan sebagai batang di sumbu awal, jumlah transaksi sebagai garis di sumbu akhir, masing-masing dengan skalanya sendiri.",
+        en: "Revenue as bars on the start axis, transactions as a line on the end axis, each with its own scale.",
+      },
+      uses: ["Chart", "Chart.Bar", "Chart.Line"],
+      demo: (lang) => <TwoAxes lang={lang} />,
+      code: (setup, lang) => [
+        exampleFile(
+          "RevenueAndTransactions",
+          [chartImport(setup)],
+          [
+            "<Chart.Root",
+            "  data={sales}",
+            `  x="day"`,
+            "  config={{",
+            `    revenue: { label: "${TEXT[lang].revenue}" },`,
+            `    count: { label: "${TEXT[lang].transactions}", color: "var(--ow-fg)" },`,
+            "  }}",
+            `  locale="${TEXT[lang].locale}"`,
+            `  xLabel="${TEXT[lang].day}"`,
+            "  formatValue={(value, series) =>",
+            `    series === "revenue" ? full.format(value) : number.format(value)`,
+            "  }",
+            `  aria-label="${TEXT[lang].both}"`,
+            ">",
+            "  <Chart.Grid />",
+            "  <Chart.XAxis />",
+            "  <Chart.YAxis format={short.format} />",
+            `  <Chart.YAxis side="end" />`,
+            `  <Chart.Bar series="revenue" />`,
+            `  <Chart.Line series="count" axis="end" />`,
+            "  <Chart.Tooltip />",
+            `  <Chart.Legend aria-label="${TEXT[lang].series}" />`,
+            "</Chart.Root>",
+          ],
+          [],
+          [
+            ...moneyCode(lang),
+            `const number = new Intl.NumberFormat("${TEXT[lang].locale}");`,
+            "",
+            ...revenueCode,
+            `const sales = ${JSON.stringify(TEXT[lang].days)}.map((day, i) => ({`,
+            "  day,",
+            "  revenue: revenueOn(i + 14),",
+            "  count: 60 + ((i * 5) % 9) * 7 + (i % 7 > 4 ? 40 : 0),",
+            "}));",
+          ],
+        ),
+      ],
+    },
+    {
       id: "loading",
       title: { id: "Memuat", en: "Loading" },
       description: {
@@ -659,8 +835,8 @@ export const chartDefinition = defineComponent({
       name: "YAxis",
       selector: ".ow-chart__axis",
       note: {
-        id: "Nilai di sisi awal, selebar label terpanjangnya.",
-        en: "The values at the start, as wide as their longest label.",
+        id: "Nilai di sisi awal, atau sisi akhir dengan side, selebar label terpanjangnya.",
+        en: "The values at the start, or at the end with side, as wide as their longest label.",
       },
       tokens: { "--ow-muted": "fill" },
     },

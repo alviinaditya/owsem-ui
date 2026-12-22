@@ -44,7 +44,15 @@ The plot takes the width of its container and is half as tall as wide. A height 
 `style={{ blockSize: 140 }}`, or a class. Without axes, what is left is a small trend line. The
 value scale always holds zero and ends on a round number.
 
-It is made for dashboards: it has no pie, donut, stacked, or second y axis.
+Bars stand side by side. Give several the same `stack` and they make one column, the first at the
+baseline, those below zero piling down; only the column's far end is rounded. Stacks and lone bars
+can share a category.
+
+A series with `axis="end"` is read on a second y axis, `<Chart.YAxis side="end" />`, at the other
+side. Each axis has its own round scale that holds zero, and the grid follows the start axis. While
+neither has values below zero, the end axis' ticks sit on the same lines.
+
+It is made for dashboards: it has no pie or donut, and areas do not stack.
 
 ## Examples [#examples]
 
@@ -62,7 +70,7 @@ layer of SVG for each part over one another; then the legend in the row below.
 | <Part name="Root" /> | `div.ow-chart` | Measures the plot; also holds the surface, the loading and empty states, and the data table |
 | <Part name="Grid" /> | `g.ow-chart__grid` | A line at each tick of the y axis |
 | XAxis | `g.ow-chart__axis` | The categories; labels that do not fit are left out |
-| <Part name="YAxis" /> | `g.ow-chart__axis` | The values, at the start |
+| <Part name="YAxis" /> | `g.ow-chart__axis` | The values, at the start or the end |
 | <Part name="Area" /> | `g.ow-chart__area` | A line over a fade of its color |
 | <Part name="Line" /> | `g.ow-chart__line` | A line |
 | Bar | `g.ow-chart__bar` | A bar in each category |
@@ -81,7 +89,7 @@ layer of SVG for each part over one another; then the legend in the row below.
 | `loading` | `boolean` | `false` | A placeholder, `aria-busy`; data there stays, dimmed |
 | `locale` | `string` | `"en-US"` | For the default formats of numbers and dates |
 | `formatX` | `(value, index) => string` | | A category, in the x axis, tooltip, and table |
-| `formatValue` | `(value: number, series: string) => string` | | A value, in the y axis, tooltip, and table |
+| `formatValue` | `(value: number, series: string) => string` | | A value, in the y axes, tooltip, and table |
 | `hiddenSeries` | `readonly string[]` | | The series hidden, controlled |
 | `defaultHiddenSeries` | `readonly string[]` | `[]` | The series hidden at first |
 | `onHiddenSeriesChange` | `(hidden: string[]) => void` | | Called when the legend hides or shows one |
@@ -99,12 +107,15 @@ Every part takes `className`, `render`, `ref`, and the props of its element. The
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `format` | XAxis: `(value, index) => string`; YAxis: `(value: number) => string` | The Root's | A label on this axis, often a shorter one |
+| `side` | `"start" \| "end"` | `"start"` | YAxis only. `end` shows the scale of the series with `axis="end"` |
 
 ### Area, Line, and Bar
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `series` | `string` | | The key of the series in `config` |
+| `axis` | `"start" \| "end"` | `"start"` | The y axis the series is read on |
+| `stack` | `string` | | Bar only. Bars with the same one share a column, in the order written |
 | `curve` | `"smooth" \| "linear"` | `"smooth"` | Area and Line. Smooth never passes above or below the values it joins |
 | `dashed` | `boolean` | `false` | Line only, for a comparison |
 
@@ -119,7 +130,7 @@ Every part takes `className`, `render`, `ref`, and the props of its element. The
 | Data attribute | Present when |
 | --- | --- |
 | `data-loading`, `data-empty`, `data-rtl` | On the Root: loading, `data` is empty, written right to left |
-| `data-side` | On the Tooltip: `left` or `right` of its position |
+| `data-side` | On the Tooltip: `left` or `right` of its position. On a YAxis at the end: `end` |
 | `data-dimmed` | On a bar the tooltip is not reading |
 | `data-kind` | On a swatch: `line`, `dashed`, `area`, or `bar` |
 
@@ -151,6 +162,9 @@ dash a comparison, and keep the legend.
 | Right and Left arrows | The next and previous position, as seen (mirrored right to left) |
 | Home, End | The first and last position |
 | Escape | Closes the tooltip |
+
+The tooltip lists a stack from its top down, as the column reads; the announcement and the table
+keep the config's order.
 
 The position reached by a key is announced, as "Tue: Revenue 3,100,000". The pointer is not. A tap
 shows the tooltip until something else takes the focus, and a drag up or down still scrolls the page.
@@ -201,7 +215,7 @@ before.
 ## Motion [#motion]
 
 A mark arrives once: a line draws from the start, an area rises and fades in, and bars grow from
-zero. When the data changes, marks move from their old values to the new ones; this is a short
+zero, a stack as one column. When the data changes or a series leaves a stack, marks move from their old values to the new ones; this is a short
 script, since not every browser can transition a path, and it stops as soon as they arrive. The
 tooltip glides between positions. Nothing runs at rest, and resizing draws again only when the size
 changes. The one exception is the placeholder while loading, which pulses as Skeleton does.

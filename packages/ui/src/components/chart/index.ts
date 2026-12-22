@@ -11,6 +11,12 @@ export type {
   ChartYAxisProps,
 } from "./chart";
 export * as Chart from "./chart.parts";
-export type { ChartConfig, ChartPoint, ChartSeries, ChartX } from "./chart-context";
+export type {
+  ChartAxis,
+  ChartConfig,
+  ChartPoint,
+  ChartSeries,
+  ChartX,
+} from "./chart-context";
 export type { ChartRootProps } from "./chart-root";
 export type { ChartCurve, ChartValue } from "./chart-scale";

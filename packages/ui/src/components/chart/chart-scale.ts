@@ -16,8 +16,15 @@ function niceStep(raw: number): number {
   return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power;
 }
 
-/** About `count` intervals of round numbers that hold every value and zero. */
-export function chartScale(values: readonly ChartValue[], count: number): ChartScale {
+/**
+ * About `count` intervals of round numbers that hold every value and zero. With `intervals` and no
+ * value below zero, exactly that many, so a second axis' ticks sit on the first one's grid lines.
+ */
+export function chartScale(
+  values: readonly ChartValue[],
+  count: number,
+  intervals?: number,
+): ChartScale {
   let low = 0;
   let high = 0;
   for (const value of values) {
@@ -26,14 +33,59 @@ export function chartScale(values: readonly ChartValue[], count: number): ChartS
     high = Math.max(high, value);
   }
   if (low === high) high = 1;
-  const step = niceStep((high - low) / Math.max(1, count));
+  const aligned = low === 0 ? intervals : undefined;
+  const raw = (high - low) / Math.max(1, aligned ?? count);
+  let step = niceStep(raw);
+  // A fixed count wastes less headroom with 2.5 too, where its ticks stay whole.
+  // Only a step of 5 × 10ⁿ can be twice what is needed.
+  if (aligned && step >= 20 && raw <= step / 2) step /= 2;
   const from = Math.floor(low / step);
-  const to = Math.ceil(high / step);
+  const to = aligned ?? Math.ceil(high / step);
   // Multiplying each index keeps 0.1 steps from drifting; rounding drops the float noise.
   const ticks = Array.from({ length: to - from + 1 }, (_, i) =>
     Number(((from + i) * step).toPrecision(12)),
   );
   return { min: ticks[0] ?? 0, max: ticks.at(-1) ?? 1, ticks };
+}
+
+/** A series' place in a stack: each category's bar runs from `base` to `end`. */
+export interface ChartSegment {
+  base: number[];
+  end: number[];
+  /** Whether it is the stack's far end there, which is the one rounded. */
+  outer: boolean[];
+}
+
+/**
+ * The segments of one stack's series, the first at zero: values above zero pile up, those below pile
+ * down. A hidden or missing value takes no room, at the place it would grow from.
+ */
+export function chartStack(
+  series: readonly { values: readonly ChartValue[]; hidden: boolean }[],
+): ChartSegment[] {
+  const up: number[] = [];
+  const down: number[] = [];
+  const ends: Record<string, boolean[]> = {};
+  return series.map(({ values, hidden }) => {
+    const segment: ChartSegment = { base: [], end: [], outer: [] };
+    values.forEach((value, i) => {
+      const under = value !== null && value < 0;
+      const pile = under ? down : up;
+      const size = hidden ? 0 : (value ?? 0);
+      const base = pile[i] ?? 0;
+      const end = base + size;
+      pile[i] = end;
+      segment.base[i] = base;
+      segment.end[i] = end;
+      if (!size) return;
+      const key = `${under}${i}`;
+      const before = ends[key];
+      if (before) before[i] = false;
+      segment.outer[i] = true;
+      ends[key] = segment.outer;
+    });
+    return segment;
+  });
 }
 
 export type ChartCurve = "smooth" | "linear";
@@ -110,10 +162,10 @@ export function chartBarGroup(band: number, count: number): { bar: number; width
   return { bar, width: count * bar + 2 * (count - 1) };
 }
 
-/** A bar from `base` to `end`, up or down, with the far corners rounded. */
-export function chartBar(x: number, width: number, base: number, end: number): string {
+/** A bar from `base` to `end`, up or down, with the far corners `radius` round. */
+export function chartBar(x: number, width: number, base: number, end: number, radius = 4): string {
   const height = Math.abs(base - end);
-  const r = Math.min(4, width / 2, height);
+  const r = Math.min(radius, width / 2, height);
   const s = end <= base ? 1 : -1;
   return (
     `M${n(x)},${n(base)}V${n(end + s * r)}Q${n(x)},${n(end)} ${n(x + r)},${n(end)}` +

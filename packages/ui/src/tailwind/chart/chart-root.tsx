@@ -6,6 +6,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { type ReactElement, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { cn } from "../lib/cn";
 import {
+  type ChartAxis,
   type ChartConfig,
   ChartContext,
   type ChartMark,
@@ -14,7 +15,8 @@ import {
   type ChartX,
 } from "./chart-context";
 import { ChartOverlay, ChartTable } from "./chart-fallbacks";
-import { type ChartValue, chartScale } from "./chart-scale";
+import { chartMarks, chartScales } from "./chart-marks";
+import type { ChartValue } from "./chart-scale";
 import { chartSlots } from "./chart-variants";
 import { type ChartBox, useBox } from "./use-box";
 import { usePosition } from "./use-position";
@@ -24,7 +26,8 @@ const EDGE = 6;
 const TOP = 8;
 
 interface Gutter {
-  left: number;
+  start: number;
+  end: number;
   bottom: number;
 }
 
@@ -60,8 +63,8 @@ function useHidden(
 /** The plot inside the axes, and where each of `count` categories sits along it. */
 function layout(box: ChartBox, gutter: Gutter, count: number, banded: boolean) {
   const plot = {
-    left: gutter.left || EDGE,
-    right: box.width - EDGE,
+    left: gutter.start || EDGE,
+    right: box.width - (gutter.end || EDGE),
     top: TOP,
     bottom: box.height - (gutter.bottom || EDGE),
   };
@@ -163,7 +166,7 @@ export function ChartRoot({
   ...props
 }: ChartRootProps): ReactElement {
   const surface = useRef<SVGSVGElement>(null);
-  const [gutter, setGutters] = useState({ left: 0, bottom: 0 });
+  const [gutter, setGutters] = useState({ start: 0, end: 0, bottom: 0 });
   const [marks, setMarks] = useState<ReadonlyMap<string, ChartMark>>(() => new Map());
   const box = useBox(surface);
   const [hidden, toggle] = useHidden(hiddenSeries, defaultHiddenSeries, onHiddenSeriesChange);
@@ -176,7 +179,7 @@ export function ChartRoot({
       return next;
     });
   }, []);
-  const setGutter = useCallback((side: "left" | "bottom", size: number) => {
+  const setGutter = useCallback((side: ChartAxis | "bottom", size: number) => {
     setGutters((now) => (now[side] === size ? now : { ...now, [side]: size }));
   }, []);
 
@@ -186,13 +189,12 @@ export function ChartRoot({
   const categories = data.map((row) => (row as Record<string, unknown>)[x] as ChartX);
 
   const drawn = box.width > 0 && box.height > 0 && data.length > 0;
-  const kinds = [...marks.values()];
-  const banded = kinds.some((mark) => mark.kind === "bar");
+  const made = chartMarks(series, marks, values, hidden);
+  const { column, columns, segments } = made;
+  const banded = column.size > 0;
   const { plot, width, band, mirror, xAt, indexAt } = layout(box, gutter, data.length, banded);
-  const scale = chartScale(
-    series.filter((key) => !hidden.has(key)).flatMap(values),
-    Math.min(5, Math.max(2, Math.floor((plot.bottom - plot.top) / 48))),
-  );
+  const count = Math.min(5, Math.max(2, Math.floor((plot.bottom - plot.top) / 48)));
+  const { scale, end, scaleOf } = chartScales(series, made, count);
 
   const { writeX, writeValue } = useFormats(locale, formatX, formatValue);
   const text = (value: ChartValue, key: string) => (value === null ? "–" : writeValue(value, key));
@@ -222,13 +224,15 @@ export function ChartRoot({
     drawn,
     plot,
     scale,
+    end,
+    scaleOf,
     categories,
     series,
     hidden,
     marks,
-    bars: series.filter(
-      (key) => !hidden.has(key) && kinds.some((mark) => mark.kind === "bar" && mark.series === key),
-    ),
+    columns,
+    column,
+    segments,
     band,
     xAt,
     mirror,

@@ -70,6 +70,54 @@ describe("Chart geometry", () => {
   }
 
   for (const dir of ["ltr", "rtl"] as const) {
+    test(`a phone's stacks and two axes keep the card off the column it reads (${dir})`, async () => {
+      await render(
+        <div dir={dir} style={{ inlineSize: 334 }}>
+          <Chart.Root
+            data={data.map((row) => ({ ...row, count: row.cash / 2 }))}
+            x="day"
+            config={{
+              cash: { label: "Cash" },
+              qris: { label: "QRIS" },
+              count: { label: "Orders" },
+            }}
+            aria-label="Sales"
+          >
+            <Chart.YAxis />
+            <Chart.YAxis side="end" />
+            <Chart.Bar series="cash" stack="pay" />
+            <Chart.Bar series="qris" stack="pay" />
+            <Chart.Line series="count" axis="end" />
+            <Chart.Tooltip />
+          </Chart.Root>
+        </div>,
+      );
+      await expect.poll(() => all(".ow-chart__column").length).toBe(14);
+      await settle();
+      const chart = document.querySelector('[data-slot="chart"]')?.getBoundingClientRect();
+      if (!chart) throw new Error("no chart");
+      for (const [index, row] of data.entries()) {
+        await pointAt(index);
+        await expect
+          .poll(() => document.querySelector('[data-slot="chart-tooltip"]')?.textContent)
+          .toContain(row.day);
+        await settle();
+        const card = document.querySelector('[data-slot="chart-tooltip"]')?.getBoundingClientRect();
+        if (!card) throw new Error("no tooltip");
+        expect(card.left, `left at ${index}`).toBeGreaterThanOrEqual(chart.left - 0.5);
+        expect(card.right, `right at ${index}`).toBeLessThanOrEqual(chart.right + 0.5);
+        for (const series of all('[data-slot="chart-bar"]')) {
+          const bar = series.querySelectorAll("path")[index]?.getBoundingClientRect();
+          if (!bar) throw new Error("no bar");
+          expect(card.right <= bar.left || card.left >= bar.right, `over bar ${index}`).toBe(true);
+        }
+        const inner = document.querySelector('[data-slot="chart-tooltip"]') as HTMLElement;
+        expect(inner.scrollWidth, `content at ${index}`).toBeLessThanOrEqual(inner.clientWidth);
+      }
+    });
+  }
+
+  for (const dir of ["ltr", "rtl"] as const) {
     test(`a phone's chart keeps the card inside and off the bars it reads (${dir})`, async () => {
       // Rupiah without cents, as a till shows it.
       const money = new Intl.NumberFormat("en-US", {

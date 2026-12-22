@@ -390,6 +390,222 @@ describe("Chart legend", () => {
   });
 });
 
+const pay: ChartConfig = {
+  cash: { label: "Cash" },
+  qris: { label: "QRIS" },
+  card: { label: "Card" },
+};
+const paid = DAYS.map((day, i) => ({ day, cash: 100 + i * 10, qris: 200, card: 50 }));
+
+function Stacked(props: Partial<RootProps>) {
+  return (
+    <div style={{ inlineSize: 600 }}>
+      <Chart.Root data={paid} x="day" config={pay} aria-label="Sales" {...props}>
+        <Chart.XAxis />
+        <Chart.YAxis />
+        <Chart.Bar series="cash" stack="pay" />
+        <Chart.Bar series="qris" stack="pay" />
+        <Chart.Bar series="card" stack="pay" />
+        <Chart.Tooltip />
+        <Chart.Legend />
+      </Chart.Root>
+    </div>
+  );
+}
+
+/** The boxes of each series' bar at a position, in the order written. */
+const segmentsAt = (index: number) =>
+  all(slot("chart-bar")).map((series) =>
+    series.querySelectorAll("path")[index]?.getBoundingClientRect(),
+  );
+
+const yTicks = (side = "") =>
+  all(`${slot("chart-y-axis")}${side} text`).map((text) => text.textContent);
+
+const SLOW = { timeout: 10_000 };
+
+describe("Chart stacks", () => {
+  test("bars of one stack share a column, the first at the baseline, up to the total", async () => {
+    await render(<Stacked />);
+    await drawn();
+    const [cash, qris, card] = segmentsAt(6) as DOMRect[];
+    expect(qris?.x).toBeCloseTo(cash?.x ?? 0, 1);
+    expect(card?.x).toBeCloseTo(cash?.x ?? 0, 1);
+    // A hairline between neighbors.
+    expect((cash?.top ?? 0) - (qris?.bottom ?? 0)).toBeCloseTo(1, 1);
+    expect((qris?.top ?? 0) - (card?.bottom ?? 0)).toBeCloseTo(1, 1);
+    // 160 + 200 + 50 ends below the 500 tick, which a lone series would not reach.
+    expect(yTicks().at(-1)).toBe("500");
+    // Only the far end is round.
+    const radii = all(slot("chart-bar")).map((series) =>
+      /Q[\d.]+,([\d.]+) ([\d.]+),\1/.exec(series.querySelector("path")?.getAttribute("d") ?? ""),
+    );
+    const curve = (i: number) => Number(radii[i]?.[2]);
+    const left = (i: number) =>
+      Number(
+        /^M([\d.]+)/.exec(all(`${slot("chart-bar")} path`)[i * 7]?.getAttribute("d") ?? "")?.[1],
+      );
+    expect(curve(0) - left(0)).toBe(0);
+    expect(curve(1) - left(1)).toBe(0);
+    expect(curve(2) - left(2)).toBe(4);
+  });
+
+  test("two stacks and a lone bar stand side by side", async () => {
+    await render(
+      <div style={{ inlineSize: 600 }}>
+        <Chart.Root data={paid} x="day" config={pay} aria-label="Sales">
+          <Chart.Bar series="cash" stack="a" />
+          <Chart.Bar series="qris" stack="b" />
+          <Chart.Bar series="card" stack="a" />
+        </Chart.Root>
+      </div>,
+    );
+    await expect.poll(() => all(".ow-chart__column").length).toBe(21);
+    await settle();
+    const [cash, qris, card] = segmentsAt(0) as DOMRect[];
+    expect(card?.x).toBeCloseTo(cash?.x ?? 0, 1);
+    expect(card?.bottom).toBeLessThan(cash?.top ?? 0);
+    expect(qris?.left).toBeGreaterThan(cash?.right ?? 0);
+  });
+
+  test("a hidden series leaves the stack, which settles without growing again", async () => {
+    const screen = await render(<Stacked />);
+    await drawn();
+    const layers = all(slot("chart-bar"));
+    const top = () => layers[2]?.querySelector("path")?.getBoundingClientRect().bottom ?? 0;
+    const before = top();
+    const seen = new Set<number>();
+    const observer = new MutationObserver(() => seen.add(top()));
+    observer.observe(layers[2] as Element, { attributes: true, subtree: true });
+    const qris = screen.getByRole("button", { name: "QRIS" });
+    await qris.click();
+    // The tween needs frames, which a busy machine is slow to draw.
+    await expect.poll(() => layers[1]?.querySelectorAll("path").length, SLOW).toBe(0);
+    await settle();
+    // Still none once at rest: not a sliver of the hidden one.
+    expect(layers[1]?.querySelectorAll("path")).toHaveLength(0);
+    expect(seen.size).toBeGreaterThan(3);
+    expect(top()).toBeGreaterThan(before);
+    const [cash, , card] = segmentsAt(0) as DOMRect[];
+    expect((cash?.top ?? 0) - (card?.bottom ?? 0)).toBeCloseTo(1, 1);
+    await qris.click();
+    await expect.poll(() => layers[1]?.querySelectorAll("path").length, SLOW).toBe(7);
+    await expect.poll(() => Math.round(top()), SLOW).toBe(Math.round(before));
+    observer.disconnect();
+    // The same layers throughout, with no entry again.
+    expect(all(slot("chart-bar"))).toEqual(layers);
+    expect(
+      layers.flatMap((layer) => layer.querySelector("g, path")?.getAnimations() ?? []),
+    ).toEqual([]);
+  });
+
+  test("a series hidden at first takes no room at all", async () => {
+    await render(<Stacked defaultHiddenSeries={["qris"]} />);
+    await drawn();
+    expect(all(slot("chart-bar"))[1]?.querySelectorAll("path")).toHaveLength(0);
+  });
+
+  test("the tooltip reads a stack from its top down, and the keys say each value", async () => {
+    await render(<Stacked />);
+    await drawn();
+    surface().focus();
+    await userEvent.keyboard("{Home}");
+    await expect.poll(() => tooltip()?.textContent).toBe("MonCard50QRIS200Cash100");
+    expect(status()).toBe("Mon: Cash 100, QRIS 200, Card 50");
+  });
+});
+
+function TwoAxes(props: Partial<RootProps>) {
+  return (
+    <div style={{ inlineSize: 600 }}>
+      <Chart.Root
+        data={DAYS.map((day, i) => ({ day, money: (i + 1) * 1000, count: 10 + i }))}
+        x="day"
+        config={{ money: { label: "Revenue" }, count: { label: "Orders" } }}
+        formatValue={(value, series) => (series === "money" ? `$${value}` : `${value}x`)}
+        aria-label="Sales"
+        {...props}
+      >
+        <Chart.Grid />
+        <Chart.XAxis />
+        <Chart.YAxis />
+        <Chart.YAxis side="end" />
+        <Chart.Bar series="money" />
+        <Chart.Line series="count" axis="end" />
+        <Chart.Tooltip />
+        <Chart.Legend />
+      </Chart.Root>
+    </div>
+  );
+}
+
+describe("Chart second axis", () => {
+  const axis = (side: "start" | "end") =>
+    q(
+      side === "end"
+        ? `${slot("chart-y-axis")}[data-side="end"]`
+        : `${slot("chart-y-axis")}:not([data-side])`,
+    ).getBoundingClientRect();
+
+  for (const dir of ["ltr", "rtl"] as const) {
+    test(`each side has its own ticks, on the same lines, off the marks (${dir})`, async () => {
+      await render(
+        <div dir={dir}>
+          <TwoAxes />
+        </div>,
+      );
+      await drawn();
+      await expect.poll(() => yTicks('[data-side="end"]').length).toBeGreaterThan(0);
+      await settle();
+      expect(yTicks(":not([data-side])")).toEqual(["$0", "$2000", "$4000", "$6000", "$8000"]);
+      expect(yTicks('[data-side="end"]')).toEqual(["0x", "5x", "10x", "15x", "20x"]);
+      const [first, last] = [axis("start"), axis("end")];
+      expect(first.left < last.left).toBe(dir === "ltr");
+      const [left, right] = dir === "ltr" ? [first, last] : [last, first];
+      for (const mark of all(`${slot("chart-bar")} path, ${slot("chart-line")} path`)) {
+        const box = mark.getBoundingClientRect();
+        expect(box.left).toBeGreaterThan(left.right);
+        expect(box.right).toBeLessThan(right.left);
+      }
+      const box = surface().getBoundingClientRect();
+      expect(right.right).toBeLessThanOrEqual(box.right + 0.5);
+      expect(left.left).toBeGreaterThanOrEqual(box.left - 0.5);
+    });
+  }
+
+  test("values are written per series, and the dot sits on the end axis' scale", async () => {
+    await render(<TwoAxes />);
+    await drawn();
+    surface().focus();
+    await userEvent.keyboard("{End}");
+    await expect.poll(status).toBe("Sun: Revenue $7000, Orders 16x");
+    await expect.poll(() => tooltip()?.textContent).toBe("SunRevenue$7000Orders16x");
+    // 16 of 20 is four fifths of the way up the plot.
+    const lines = all(`${slot("chart-grid")} line`).map((line) => Number(line.getAttribute("y1")));
+    const [bottom, top] = [Math.max(...lines), Math.min(...lines)];
+    const dot = Number(q(slot("chart-dot")).getAttribute("cy"));
+    expect((bottom - dot) / (bottom - top)).toBeCloseTo(0.8, 1);
+  });
+
+  test("hiding an axis' only series keeps its ticks, and the plot its width", async () => {
+    const screen = await render(<TwoAxes />);
+    await drawn();
+    const width = () => q(".ow-chart__column").getBoundingClientRect().width;
+    const before = width();
+    await screen.getByRole("button", { name: "Orders" }).click();
+    expect(yTicks('[data-side="end"]')).toEqual(["0x", "5x", "10x", "15x", "20x"]);
+    expect(width()).toBe(before);
+  });
+
+  test("at rest it costs nothing, after a stack and an axis change", async () => {
+    const screen = await render(<Stacked />);
+    await drawn();
+    await screen.getByRole("button", { name: "QRIS" }).click();
+    await settle();
+    expect(await measureIdle(600)).toEqual({ rafCalls: 0, runningAnimations: [] });
+  });
+});
+
 describe("Chart loading and empty", () => {
   test("loading draws a placeholder, keeps the data dimmed, and says so", async () => {
     const screen = await render(<Sales />);

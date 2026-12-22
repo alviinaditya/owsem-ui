@@ -5,9 +5,10 @@ import { useRender } from "@base-ui/react/use-render";
 import { type CSSProperties, type ReactElement, type ReactNode, useId, useRef } from "react";
 import { cn } from "../../core/cn";
 import { useBeforePaint } from "../../core/use-before-paint";
-import { type ChartPoint, type ChartX, useChart, useMark } from "./chart-context";
+import { type ChartAxis, type ChartPoint, type ChartX, useChart, useMark } from "./chart-context";
 import {
   type ChartCurve,
+  type ChartScale,
   chartArea,
   chartBar,
   chartBarGroup,
@@ -54,6 +55,15 @@ function Layer({
   );
 }
 
+/** The y of a value on a scale that fills the plot. */
+function yOf(
+  value: number,
+  { min, max }: Pick<ChartScale, "min" | "max">,
+  { top, bottom }: { top: number; bottom: number },
+): number {
+  return bottom - ((value - min) / (max - min || 1)) * (bottom - top);
+}
+
 /** A series' classes and its own color, for a mark, a swatch, or a dot. */
 function useSeries(series: string): { className: string; style: CSSProperties | undefined } {
   const { config, seriesIndex } = useChart();
@@ -69,13 +79,11 @@ export type ChartGridProps = ChartPartProps;
 /** A hairline across the plot at each of the y axis' ticks. */
 export function ChartGrid({ className, ...props }: ChartGridProps): ReactElement {
   const { drawn, plot, scale, mirror } = useChart();
-  const y = (value: number) =>
-    plot.bottom - ((value - scale.min) / (scale.max - scale.min)) * (plot.bottom - plot.top);
   return (
     <Layer slot="chart-grid" part={{ ...props, className: cn(chartSlots.grid, className) }}>
       {drawn
         ? scale.ticks.map((tick) => {
-            const at = Math.round(y(tick)) + 0.5;
+            const at = Math.round(yOf(tick, scale, plot)) + 0.5;
             return (
               <line
                 key={tick}
@@ -157,39 +165,56 @@ export function ChartXAxis({ format, className, ...props }: ChartXAxisProps): Re
 }
 
 export interface ChartYAxisProps extends Omit<ChartPartProps, "format" | "children"> {
+  /** `end` reads the series with `axis="end"`, on the other side. @default "start" */
+  side?: ChartAxis | undefined;
   /** A tick's label, in place of the Root's `formatValue`; often a shorter one. */
   format?: ((value: number) => string) | undefined;
 }
 
-/** The values beside the plot, at the start. It takes the width of its longest label. */
-export function ChartYAxis({ format, className, ...props }: ChartYAxisProps): ReactElement {
+/** The values beside the plot, at the start or the end. It takes the width of its longest label. */
+export function ChartYAxis({
+  side = "start",
+  format,
+  className,
+  ...props
+}: ChartYAxisProps): ReactElement {
   const chart = useChart();
-  const { drawn, plot, scale, mirror, rtl, setGutter } = chart;
+  const { drawn, plot, mirror, rtl, setGutter, series } = chart;
+  const scale = side === "end" ? chart.end : chart.scale;
   const texts = useRef<(SVGTextElement | null)[]>([]);
-  const write = format ?? ((value: number) => chart.formatValue(value, chart.series[0] ?? ""));
-  const ticks = drawn ? scale.ticks : [];
+  // Written as the first series on this axis writes its values.
+  const own = series.find((key) => chart.scaleOf(key) === scale) ?? series[0] ?? "";
+  const write = format ?? ((value: number) => chart.formatValue(value, own));
+  const ticks = drawn && scale ? scale.ticks : [];
+  // At the end of the plot the labels run away from it, as they do at its start.
+  const atEnd = side === "end";
 
-  useBeforePaint(() => () => setGutter("left", 0), [setGutter]);
+  useBeforePaint(() => () => setGutter(side, 0), [setGutter, side]);
   useBeforePaint(() => {
     const nodes = texts.current.slice(0, ticks.length);
     const widest = Math.max(0, ...nodes.map((node) => node?.getComputedTextLength() ?? 0));
-    if (widest) setGutter("left", Math.ceil(widest) + 11);
+    if (widest || !scale) setGutter(side, widest && Math.ceil(widest) + 11);
   });
 
   return (
-    <Layer slot="chart-y-axis" part={{ ...props, className: cn(chartSlots.axis, className) }}>
+    <Layer
+      slot="chart-y-axis"
+      part={{
+        ...props,
+        className: cn(chartSlots.axis, className),
+        ...(atEnd ? { "data-side": "end" } : {}),
+      }}
+    >
       {ticks.map((tick, i) => (
         <text
           key={tick}
           ref={(node) => {
             texts.current[i] = node;
           }}
-          x={mirror(plot.left - 10)}
-          y={
-            plot.bottom - ((tick - scale.min) / (scale.max - scale.min)) * (plot.bottom - plot.top)
-          }
+          x={mirror(atEnd ? plot.right + 10 : plot.left - 10)}
+          y={yOf(tick, scale as ChartScale, plot)}
           dy="0.32em"
-          textAnchor={rtl ? "start" : "end"}
+          textAnchor={rtl === atEnd ? "end" : "start"}
         >
           {write(tick)}
         </text>
@@ -201,6 +226,8 @@ export function ChartYAxis({ format, className, ...props }: ChartYAxisProps): Re
 export interface ChartMarkProps extends Omit<ChartPartProps, "children"> {
   /** The key of the series in `config`. */
   series: string;
+  /** The y axis it is read on, each with a scale of its own. @default "start" */
+  axis?: ChartAxis | undefined;
 }
 
 export interface ChartLineProps extends ChartMarkProps {
@@ -211,21 +238,27 @@ export interface ChartLineProps extends ChartMarkProps {
 }
 
 /** The points of a series where the data has moved them, and the y of zero. */
-function usePoints(series: string) {
-  const { values, scale, plot, xAt, drawn } = useChart();
+function usePoints(series: string, bar = false) {
+  const { values, scaleOf, segments, plot, xAt, drawn } = useChart();
+  const scale = scaleOf(series);
+  // Only its bar stands in a stack: a line of the same series shows the values themselves.
+  const segment = bar ? segments.get(series) : undefined;
+  const own = segment?.end ?? values(series);
   // The domain moves with the values, so a new top value does not make the others jump.
   // Nothing before the first measure, so a chart appears where it is rather than moving there.
   const [min = 0, max = 1, ...shown] = useTween(
-    drawn ? [scale.min, scale.max, ...values(series)] : [],
+    drawn ? [scale.min, scale.max, ...own, ...(segment?.base ?? [])] : [],
   );
-  const y = (value: number) =>
-    plot.bottom -
-    ((value - (min as number)) / ((max as number) - (min as number) || 1)) *
-      (plot.bottom - plot.top);
+  const domain = { min: min as number, max: max as number };
+  const y = (value: number | null) => (value === null ? null : yOf(value, domain, plot));
+  const ys = shown.slice(0, own.length).map(y);
   return {
-    zero: y(0),
-    xs: drawn ? shown.map((_, i) => xAt(i)) : [],
-    ys: shown.map((value) => (value === null ? null : y(value))),
+    zero: yOf(0, domain, plot),
+    xs: drawn ? ys.map((_, i) => xAt(i)) : [],
+    ys,
+    /** Where each stacked bar starts. */
+    bases: segment ? shown.slice(own.length).map(y) : undefined,
+    outer: segment?.outer,
   };
 }
 
@@ -234,6 +267,7 @@ export function ChartLine({
   series,
   dashed = false,
   curve = "smooth",
+  axis = "start",
   className,
   style,
   ...props
@@ -241,7 +275,7 @@ export function ChartLine({
   const { hidden, drawn } = useChart();
   const own = useSeries(series);
   const { xs, ys } = usePoints(series);
-  useMark(series, "line", dashed);
+  useMark({ series, kind: "line", axis, dashed });
   if (hidden.has(series) || !drawn) return null;
   return (
     <Layer
@@ -284,6 +318,7 @@ export interface ChartAreaProps extends ChartMarkProps {
 export function ChartArea({
   series,
   curve = "smooth",
+  axis = "start",
   className,
   style,
   ...props
@@ -292,7 +327,7 @@ export function ChartArea({
   const own = useSeries(series);
   const { xs, ys, zero } = usePoints(series);
   const gradient = `chart-fade-${useId().replace(/[^\w-]/g, "")}`;
-  useMark(series, "area");
+  useMark({ series, kind: "area", axis });
   if (hidden.has(series) || !drawn) return null;
   const segments = chartSegments(xs, ys);
   return (
@@ -334,23 +369,48 @@ export function ChartArea({
   );
 }
 
-export type ChartBarProps = ChartMarkProps;
+export interface ChartBarProps extends ChartMarkProps {
+  /**
+   * Bars with the same `stack` share one column, in the order they are written, the first at zero.
+   */
+  stack?: string | undefined;
+}
 
-/** A series as bars from zero. The bars of several series stand side by side. */
+// Between the segments of a stack, so two close colors still read apart.
+const SEAM = 1;
+
+/** A series as bars from zero. Several stand side by side, or on one another in a stack. */
 export function ChartBar({
   series,
+  stack,
+  axis = "start",
   className,
   style,
   ...props
 }: ChartBarProps): ReactElement | null {
-  const { hidden, drawn, bars, band, rtl, active } = useChart();
+  const { hidden, drawn, columns, column, band, rtl, active } = useChart();
   const own = useSeries(series);
-  const { xs, ys, zero } = usePoints(series);
-  useMark(series, "bar");
-  if (hidden.has(series) || !drawn) return null;
-  const count = Math.max(1, bars.length);
+  const { xs, ys, bases, outer, zero } = usePoints(series, true);
+  useMark({ series, kind: "bar", axis, stack });
+  // A hidden segment stays, shrunk to nothing, so the stack settles and it can grow back.
+  if ((!bases && hidden.has(series)) || !drawn) return null;
+  const count = Math.max(1, columns.length);
   const width = chartBarGroup(band, count).bar;
-  const offset = (bars.indexOf(series) - (count - 1) / 2) * (width + 2) * (rtl ? -1 : 1);
+  const at = columns.indexOf(column.get(series) ?? "");
+  const offset = (at - (count - 1) / 2) * (width + 2) * (rtl ? -1 : 1);
+  /** The path of a category's bar, or none. */
+  const shape = (x: number, i: number): string | undefined => {
+    const y = ys[i];
+    let base = bases ? bases[i] : zero;
+    if (at < 0 || typeof y !== "number" || typeof base !== "number") return;
+    if (bases) {
+      const seam = Math.abs(base - zero) > 0.5 ? SEAM : 0;
+      // Nothing left of it: hidden, or no thicker than the seam.
+      if (Math.abs(base - y) < seam + 0.5) return;
+      base += y < base ? -seam : seam;
+    }
+    return chartBar(x + offset - width / 2, width, base, y, !outer || outer[i] ? 4 : 0);
+  };
   return (
     <Layer
       slot="chart-bar"
@@ -361,13 +421,13 @@ export function ChartBar({
       }}
     >
       {xs.map((x, i) => {
-        const y = ys[i];
-        return y === null || y === undefined ? null : (
+        const d = shape(x, i);
+        return d === undefined ? null : (
           <path
             // biome-ignore lint/suspicious/noArrayIndexKey: a bar is its position
             key={i}
             className={chartSlots.column}
-            d={chartBar(x + offset - width / 2, width, zero, y)}
+            d={d}
             data-dimmed={active !== undefined && active !== i ? "" : undefined}
           />
         );
@@ -410,6 +470,25 @@ function Swatch({ series, kind }: { series: string; kind: string }): ReactElemen
   );
 }
 
+/** The items with each stack's read from its top down, as its column is. */
+function stacksDown(
+  items: ChartPoint["items"],
+  column: ReadonlyMap<string, string>,
+  segments: ReadonlyMap<string, unknown>,
+): ChartPoint["items"] {
+  const order = [...column.keys()];
+  const done = new Set<string>();
+  return items.flatMap((item) => {
+    if (!segments.has(item.series)) return item;
+    const own = column.get(item.series) as string;
+    if (done.has(own)) return [];
+    done.add(own);
+    return items
+      .filter((other) => column.get(other.series) === own)
+      .sort((a, b) => order.indexOf(b.series) - order.indexOf(a.series));
+  });
+}
+
 /** How a series is drawn, for its swatch. */
 function useKind(): (series: string) => string {
   const { marks } = useChart();
@@ -432,7 +511,8 @@ export function ChartTooltip({
   children,
   ...props
 }: ChartTooltipProps): ReactElement | null {
-  const { active, xAt, width, plot, scale, bars, band, point, values, marks } = useChart();
+  const chart = useChart();
+  const { active, xAt, width, plot, columns, segments, column, band, point, values, marks } = chart;
   const kind = useKind();
   const current = active === undefined ? undefined : point(active);
   const x = active === undefined ? 0 : xAt(active);
@@ -444,7 +524,7 @@ export function ChartTooltip({
         <div data-slot="chart-tooltip-label" className={chartSlots.tooltipLabel}>
           {current.label}
         </div>
-        {current.items.map((item) => (
+        {stacksDown(current.items, column, segments).map((item) => (
           <div key={item.series} data-slot="chart-tooltip-item" className={chartSlots.item}>
             <Swatch series={item.series} kind={kind(item.series)} />
             <span className={chartSlots.name}>{item.label}</span>
@@ -456,17 +536,22 @@ export function ChartTooltip({
   ) : null;
   const defaults = { "data-slot": "chart-tooltip", "aria-hidden": true, children: content };
   // Beside the line, or the bars' group, on the side with more room.
-  const offset = 12 + (bars.length > 0 ? chartBarGroup(band, bars.length).width / 2 : 0);
+  const offset = 12 + (columns.length > 0 ? chartBarGroup(band, columns.length).width / 2 : 0);
   const before = x > width / 2;
   // What is left of the box on that side: a card wider than that wraps instead of leaving the chart.
-  const room = Math.max(0, Math.floor(before ? x - offset : width - x - offset));
+  let room = before ? x - offset : width - x - offset;
+  // With a second axis it also stays off that side's labels, while that leaves it 10rem.
+  if (chart.end) {
+    const inPlot = before ? x - offset - plot.left : plot.right - x - offset;
+    room = Math.max(inPlot, Math.min(room, 160));
+  }
   const own = {
     "data-side": before ? "left" : "right",
     className: cn(chartSlots.tooltip, className),
     style: {
       "--_x": `${x}px`,
       "--_offset": `${offset}px`,
-      "--_room": `${room}px`,
+      "--_room": `${Math.max(0, Math.floor(room))}px`,
       ...style,
     } as CSSProperties,
   };
@@ -483,7 +568,7 @@ export function ChartTooltip({
   );
   return (
     <>
-      {bars.length === 0 || lined.length > 0 ? (
+      {columns.length === 0 || lined.length > 0 ? (
         <svg className={chartSlots.layer} aria-hidden="true">
           <line
             data-slot="chart-cursor"
@@ -500,10 +585,7 @@ export function ChartTooltip({
                 key={item.series}
                 series={item.series}
                 x={x}
-                y={
-                  plot.bottom -
-                  ((value - scale.min) / (scale.max - scale.min)) * (plot.bottom - plot.top)
-                }
+                y={yOf(value, chart.scaleOf(item.series), plot)}
               />
             );
           })}

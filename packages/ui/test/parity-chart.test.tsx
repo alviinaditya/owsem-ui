@@ -87,6 +87,20 @@ function bars(Chart: Kit, props: Props = {}): ReactElement {
   );
 }
 
+function stacked(Chart: Kit): ReactElement {
+  return (
+    <Chart.Root data={data} x="day" config={config} aria-label="Sales">
+      <Chart.YAxis />
+      <Chart.YAxis side="end" />
+      <Chart.Bar series="now" stack="a" />
+      <Chart.Bar series="last" stack="a" />
+      <Chart.Line series="extra" axis="end" />
+      <Chart.Tooltip />
+      <Chart.Legend />
+    </Chart.Root>
+  );
+}
+
 const make = (name: string, ui: (Chart: Kit) => ReactElement): Case => ({
   name,
   css: ui(CssChart),
@@ -96,6 +110,7 @@ const make = (name: string, ui: (Chart: Kit) => ReactElement): Case => ({
 const cases: Case[] = [
   make("lines", (Chart) => lines(Chart)),
   make("bars", (Chart) => bars(Chart)),
+  make("stacked, with two axes", stacked),
   make("a series hidden", (Chart) => bars(Chart, { defaultHiddenSeries: ["last"] })),
   make("loading over data", (Chart) => lines(Chart, { loading: true })),
   make("loading with none", (Chart) => lines(Chart, { loading: true, data: [] })),
@@ -140,7 +155,7 @@ describe("Chart parity", () => {
   });
 
   test("the tooltip matches", async () => {
-    await tw.parity(cases.slice(0, 2), { prepare: point, ...PAINT });
+    await tw.parity(cases.slice(0, 3), { prepare: point, ...PAINT });
   });
 
   test("motion matches, with and without less of it", async () => {

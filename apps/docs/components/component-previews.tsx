@@ -18,6 +18,7 @@ import {
   EmptyState,
   Field,
   Fieldset,
+  FileUpload,
   Form,
   Input,
   Kbd,
@@ -132,6 +133,7 @@ const TEXT = {
     note: "Catatan",
     password: "Kata sandi",
     showPassword: "Tampilkan kata sandi",
+    photoFile: "foto-produk.jpg",
     clearSearch: "Hapus pencarian",
     active: "Aktif",
     failed: "Gagal",
@@ -230,6 +232,7 @@ const TEXT = {
     note: "Note",
     password: "Password",
     showPassword: "Show password",
+    photoFile: "product-photo.jpg",
     clearSearch: "Clear search",
     active: "Active",
     failed: "Failed",
@@ -1301,6 +1304,19 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         </Pagination.Item>
       </Pagination.List>
     </Pagination.Root>
+  ),
+  "file-upload": (t) => (
+    <FileUpload.Root
+      className="component-preview-upload"
+      defaultValue={[
+        { id: "photo", name: t.photoFile, size: 248_000, status: "uploading", progress: 0.6 },
+      ]}
+    >
+      <FileUpload.Dropzone>
+        <FileUpload.Trigger />
+      </FileUpload.Dropzone>
+      <FileUpload.List />
+    </FileUpload.Root>
   ),
   "progress-steps": (t) => (
     <ProgressSteps.Root aria-label={t.stepRelease}>

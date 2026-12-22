@@ -203,6 +203,7 @@ export const en = {
     collapsible: "A single panel that expands and collapses.",
     "otp-field": "One-time code slots that accept a pasted code.",
     numpad: "A keypad for cash amounts, quantities, and PINs.",
+    "file-upload": "Chooses, checks, and previews files, and uploads each with its progress.",
     drawer: "A panel that slides in from an edge and swipes to close.",
     "preview-card": "A preview of a link's content on hover.",
     "context-menu": "A menu opened with a right click.",

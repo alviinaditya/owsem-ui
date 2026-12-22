@@ -1,0 +1,256 @@
+---
+title: File Upload
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kodenya ke proyek Anda, gunakan item `file-upload` di
+registry, yang ikut memasang Button dan Progress.
+
+## Pemakaian [#usage]
+
+```tsx
+import { FileUpload } from "owsem-ui/base";
+
+export function Attachments() {
+  return <FileUpload.Root accept="image/*" maxSize={5_000_000} multiple onUpload={upload} />;
+}
+
+// Kirim satu berkas. Laporkan progres dari 0 sampai 1, dan berhenti saat `signal` dibatalkan.
+// Penolakan (reject) menjadi pesan galat berkas itu.
+async function upload(file: File, { onProgress, signal }: FileUpload.UploadContext) {
+  const body = new FormData();
+  body.set("file", file);
+  const response = await fetch("/api/files", { method: "POST", body, signal });
+  if (!response.ok) throw new Error(response.statusText);
+}
+```
+
+Komponen memilih, memeriksa, dan mempratinjau berkas; `onUpload` Anda yang mengirimnya. Base UI tidak
+punya file upload, jadi ini buatan OwsemUI sendiri, disusun seperti komponen Base UI.
+
+`fetch` tidak bisa melaporkan berapa banyak yang sudah terkirim, sehingga bar-nya tetap tanpa angka.
+Gunakan `XMLHttpRequest` (seperti kode contoh) atau event progres klien Anda untuk memanggil
+`onProgress`.
+
+Setiap berkas yang diterima diunggah sendiri-sendiri, secara paralel. Menghapus berkas membatalkan
+`signal`-nya, begitu juga mengeluarkannya dari `value` atau melepas komponen. Coba lagi memanggil
+`onUpload` ulang. Tanpa `onUpload` berkas hanya dipilih, untuk dikirim bersama form.
+
+Berkas yang sudah ada di server adalah entri tanpa `file`:
+
+```tsx
+<FileUpload.Root
+  accept="image/*"
+  defaultValue={[{ id: "photo", name: "coffee.jpg", url: "/photos/coffee.jpg" }]}
+  onUpload={upload}
+/>
+```
+
+Dengan `value` dan `onValueChange` Anda memegang entrinya sendiri; `onValueChange` juga dipanggil saat
+unggahan melaporkan progres, dengan `details.reason` `"add"`, `"remove"`, `"upload"`, atau `"reset"`.
+
+`name` membuat form di sekitarnya mengirim berkas yang dipilih (bukan yang sudah ada di server), dan
+`required` mewajibkan satu berkas. Di dalam `Field` ia memakai nama, label, deskripsi, dan galat field,
+dan `Form` memfokuskan tombolnya saat tidak valid. Baca berkasnya dengan `FormData`: nilai
+`onFormSubmit` dari Base UI hanya berisi teks input.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Root menggambar Dropzone, List, dan Rejections jika tidak diberi children. Untuk satu gambar
+(`accept="image/*"` dan satu berkas) gambarnya mengisi Dropzone, sehingga tidak ada List.
+
+```tsx
+<FileUpload.Root>
+  <FileUpload.Dropzone>
+    <FileUpload.Title />
+    <FileUpload.Description />
+    <FileUpload.Trigger />
+  </FileUpload.Dropzone>
+  <FileUpload.List>
+    {(entry) => (
+      <FileUpload.Item entry={entry}>
+        <FileUpload.ItemPreview />
+        <FileUpload.ItemName />
+        <FileUpload.ItemStatus />
+        <FileUpload.ItemProgress />
+        <FileUpload.ItemRetry />
+        <FileUpload.ItemRemove />
+      </FileUpload.Item>
+    )}
+  </FileUpload.List>
+  <FileUpload.Rejections />
+</FileUpload.Root>
+```
+
+Sertakan Trigger di Dropzone buatan sendiri: lewat itulah keyboard membuka dialog berkas. Sertakan juga
+Rejections di children Root, kalau tidak berkas yang ditolak hanya diumumkan.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-file-upload` | Berisi input berkas tersembunyi, bagian-bagiannya, dan status; `data-filled`, `data-disabled`, `data-invalid` |
+| <Part name="Dropzone" /> | `div.ow-file-upload__dropzone` | Klik, jatuhkan, dan tempel; `data-dragging`, `data-image`, `data-filled`, `data-invalid` |
+| Title, Description | `p` | Judul dan batasan dalam kata-kata |
+| <Part name="Trigger" /> | `button.ow-button.ow-file-upload__trigger` | Button secondary |
+| List | `ul.ow-file-upload__list` | `data-layout`; kosong selama belum ada berkas |
+| <Part name="Item" /> | `li.ow-file-upload__item` | `data-status`, `data-layout` |
+| <Part name="ItemPreview" /> | `span.ow-file-upload__item-preview` | Thumbnail, atau ikon berkas (juga untuk gambar yang tak bisa digambar browser), `aria-hidden` |
+| ItemName, ItemStatus | `span` | Nama, lalu ukuran dan status atau galatnya |
+| <Part name="ItemProgress" /> | `div.ow-progress` | Progress kecil, hanya selama mengunggah |
+| <Part name="ItemRetry" /> | `button.ow-button` | Hanya pada berkas yang gagal |
+| <Part name="ItemRemove" /> | `button.ow-button` | IconButton ghost |
+| Rejections | `ul.ow-file-upload__rejections` | Alasan berkas yang baru dipilih ditolak |
+
+## Referensi API [#api]
+
+### Props FileUpload.Root
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `accept` | `string` | | Seperti atribut native: ekstensi dan tipe MIME |
+| `maxSize` | `number` | | Ukuran berkas terbesar, dalam byte |
+| `maxFiles` | `number` | | Jumlah berkas maksimum |
+| `multiple` | `boolean` | `maxFiles > 1` | Boleh memilih beberapa; tanpa ini berkas baru menggantikan yang lama |
+| `disabled` | `boolean` | `false` | Tidak menerima berkas; tombolnya mati |
+| `required` | `boolean` | `false` | Form tidak bisa dikirim tanpa berkas |
+| `name` | `string` | | Form di sekitarnya mengirim berkas terpilih dengan nama ini |
+| `value` | `FileUpload.Value[]` | | Berkas, terkontrol |
+| `defaultValue` | `FileUpload.Value[]` | `[]` | Berkas awal |
+| `onValueChange` | `(value: FileUpload.Entry[], details) => void` | | Setelah berkas ditambah atau dihapus, dan saat unggahan melapor |
+| `onUpload` | `(file: File, context: FileUpload.UploadContext) => Promise<unknown>` | | Mengirim satu berkas |
+| `onFilesReject` | `(rejections: FileUpload.Rejection[]) => void` | | Berkas yang ditolak, masing-masing dengan `reason` (`"type"`, `"size"`, atau `"count"`) dan pesannya |
+| `labels` | `FileUpload.Labels` | Bahasa Inggris | Lihat [Label dan terjemahan](#labels) |
+| `locale` | `Intl.LocalesArgument` | `"en-US"` | Cara ukuran dan persentase ditulis |
+| `render`, `className`, `ref` | | | Seperti pada setiap bagian |
+
+Satu entri adalah `{ id, file?, name, size?, type?, url?, status, progress, error? }`. `status` berupa
+`"ready"` (tanpa `onUpload`), `"uploading"`, `"done"`, atau `"error"`; `progress` dari 0 sampai 1 dan
+`null` selama belum diketahui. Pada `value` dan `defaultValue`, `status` dan `progress` boleh
+dihilangkan: entrinya dianggap `done`.
+
+Konteks `onUpload` adalah `{ id, signal, onProgress }`: id entri, `AbortSignal`-nya, dan fungsi yang
+menerima progres dari 0 sampai 1.
+
+### Bagian lain
+
+| Bagian | Props selain `render`, `className`, `ref` |
+| --- | --- |
+| `Dropzone`, `Title`, `Description`, `Rejections`, `ItemPreview`, `ItemName` | Props native elemennya |
+| `Trigger`, `ItemRetry` | Props Button; `children` mengganti teksnya |
+| `List` | `layout`: `"list"` (default) atau `"grid"`; `children`: node, atau `(entry) => node` |
+| `Item` | `entry` (wajib) |
+| `ItemStatus` | `children` mengganti kata-katanya |
+| `ItemProgress` | Props Progress, kecuali `value` |
+| `ItemRemove` | Props IconButton; `icon` dan `aria-label` punya default |
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-filled` | Di Root selama ada berkas; di Dropzone gambar selama menampilkannya |
+| `data-disabled` | Di Root dan Dropzone, saat nonaktif |
+| `data-invalid` | Di Root dan Dropzone, saat Field menyatakannya tidak valid |
+| `data-dragging` | Di Dropzone, saat berkas digeser di atasnya |
+| `data-image` | Di Dropzone satu gambar |
+| `data-layout` | Di List, serta Item dan bagiannya: `list`, `grid`, atau `image` |
+| `data-status` | Di Item dan statusnya: `ready`, `uploading`, `done`, atau `error` |
+| `data-entering` | Di Item yang ditambahkan setelah render pertama |
+| `data-ending-style` | Di Item yang sedang keluar |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-file-upload` | Root |
+| `ow-file-upload__input`, `ow-file-upload__status` | Input berkas tersembunyi dan status |
+| `ow-file-upload__dropzone`, `ow-file-upload__dropzone--image` | Dropzone, dan milik satu gambar |
+| `ow-file-upload__icon`, `ow-file-upload__actions` | Ikon Dropzone dan baris tombolnya |
+| `ow-file-upload__title`, `ow-file-upload__description`, `ow-file-upload__trigger` | Title, Description, Trigger |
+| `ow-file-upload__list`, `ow-file-upload__item` | List, Item |
+| `ow-file-upload__item-preview`, `ow-file-upload__item-image` | Preview dan gambarnya |
+| `ow-file-upload__item-body`, `ow-file-upload__item-actions` | Kolom teks dan tombol Item |
+| `ow-file-upload__item-name`, `ow-file-upload__item-status`, `ow-file-upload__item-progress` | Nama, status, progres |
+| `ow-file-upload__item-retry`, `ow-file-upload__item-remove` | Retry, Remove |
+| `ow-file-upload__rejections`, `ow-file-upload__rejection` | Rejections dan satu di antaranya |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab | Pindah ke Trigger, lalu ke tombol tiap berkas |
+| Enter or Space | Di Trigger: membuka dialog berkas |
+| Ctrl atau Command + V | Dengan fokus di Dropzone: menambahkan berkas atau gambar dari clipboard |
+
+- Dropzone bukan tombol tersendiri, sehingga tidak ada tombol di dalam tombol: Trigger adalah satu-satunya
+  perhentian Tab, dideskripsikan oleh batasannya, dan klik di mana saja pada area juga membuka dialog.
+- Seret dan jatuhkan bukan satu-satunya cara: Trigger melakukan hal yang sama.
+- Setiap bar progres dinamai dengan berkasnya, begitu juga Hapus dan Coba lagi.
+- Status polite menyebutkan yang ditambahkan, ditolak, dan dihapus. Unggahan diumumkan setelah tidak ada
+  yang berjalan ("3 berkas terunggah, 1 gagal"), bukan per berkas, dan progres tidak diumumkan.
+- Menghapus lewat keyboard memindahkan fokus ke Hapus berkas berikutnya, atau ke Trigger. Coba lagi
+  memindahkannya ke Hapus berkas itu.
+- Warna bukan satu-satunya tanda: berkas yang gagal menyebutkan alasannya.
+
+### Label dan terjemahan [#labels]
+
+Berikan `labels` ke Root, dan `locale` untuk ukuran dan persentase.
+
+| Kunci | Default (Inggris) |
+| --- | --- |
+| `title(multiple)` | "Drop files here", "Drop a file here" |
+| `browse(multiple)` | "Choose files", "Choose file" |
+| `replace` | "Replace" |
+| `images` | "Images" |
+| `limits({ types, maxSize, maxFiles })` | "PNG, JPEG · up to 5 MB each · up to 6 files" |
+| `list` | "Files" |
+| `remove(name)` | "Remove photo.jpg" |
+| `retry`, `retryName(name)` | "Retry", "Retry photo.jpg" |
+| `uploading(name)` | "Uploading photo.jpg" |
+| `done`, `failed` | "Uploaded", "Upload failed" |
+| `wrongType(name)` | "photo.gif is not an accepted type" |
+| `tooLarge(name, max)` | "photo.jpg is larger than 5 MB" |
+| `tooMany(name, max)` | "photo.jpg was not added: up to 6 files" |
+| `added(names)`, `removed(name)` | "2 files added", "photo.jpg removed" |
+| `finished(done, failed)` | "2 files uploaded", "1 uploaded, 1 failed" |
+
+Pesan galat dari `onUpload` ditampilkan apa adanya, jadi tulis dalam bahasa halaman.
+
+## Tema [#theming]
+
+File Upload membaca token tema ini, juga lewat Button dan Progress. Atur di root, atau di elemen mana
+pun di sekitarnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Teks, serta tint area, item, dan thumbnail |
+| `--ow-muted` | Batasan, status, dan ikon |
+| `--ow-accent` | Bar progres, dan sorotan saat menyeret (10%) |
+| `--ow-critical` | Galat, penolakan, dan tint tidak valid |
+| `--ow-panel` | Panel di belakang teks di atas gambar |
+| `--ow-raised-bg`, `--ow-surface-shadow` | Tombol di atas gambar |
+| `--ow-radius` | Sudut area; item dan thumbnail memakai sebagiannya |
+| `--ow-motion-scale` | Sejauh apa item bergerak dan area bergetar |
+| `--ow-focus` | Cincin fokus dan garis saat menyeret |
+
+Area satu gambar berbentuk persegi. Beri Dropzone bentuk lain lewat kelas, misalnya
+`aspect-ratio: 4 / 3` (Tailwind `aspect-4/3`), dan atur lebarnya di tempat Anda memasangnya.
+
+## Gerak [#motion]
+
+Berkas yang ditambahkan naik 8px dan muncul dengan spring settle; yang dihapus mengecil dan memudar
+dalam 150 ms, lalu pergi. Bar bergerak dengan spring glide, seperti Progress; selama progres belum
+diketahui sebuah segmen berjalan di sepanjangnya, satu-satunya gerak berulang, dan hanya selama berkas
+diunggah. Area yang menjadi tidak valid bergetar sekali. Dengan `prefers-reduced-motion` item hanya
+memudar, bar diam, dan tidak ada getaran. Tidak ada yang berjalan saat diam.

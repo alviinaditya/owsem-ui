@@ -1,0 +1,255 @@
+---
+title: File Upload
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `file-upload`
+item of the registry, which installs Button and Progress with it.
+
+## Usage [#usage]
+
+```tsx
+import { FileUpload } from "owsem-ui/base";
+
+export function Attachments() {
+  return <FileUpload.Root accept="image/*" maxSize={5_000_000} multiple onUpload={upload} />;
+}
+
+// Send one file. Report progress from 0 to 1, and stop when `signal` aborts.
+// A rejection is that file's error.
+async function upload(file: File, { onProgress, signal }: FileUpload.UploadContext) {
+  const body = new FormData();
+  body.set("file", file);
+  const response = await fetch("/api/files", { method: "POST", body, signal });
+  if (!response.ok) throw new Error(response.statusText);
+}
+```
+
+The component chooses, checks, and previews files; your `onUpload` sends them. Base UI has no file
+upload, so this is OwsemUI's own, built the way Base UI's components are.
+
+`fetch` cannot report how much of a body it has sent, so its bar stays indeterminate. Use
+`XMLHttpRequest` (as the examples' code does) or your client's progress event to call `onProgress`.
+
+Each accepted file uploads on its own, in parallel. Removing a file aborts its `signal`, and so does
+taking it out of `value` or unmounting. Retry calls `onUpload` again. Without `onUpload` files are only
+chosen, to be submitted with a form.
+
+A file already on the server is an entry with no `file`:
+
+```tsx
+<FileUpload.Root
+  accept="image/*"
+  defaultValue={[{ id: "photo", name: "coffee.jpg", url: "/photos/coffee.jpg" }]}
+  onUpload={upload}
+/>
+```
+
+With `value` and `onValueChange` you hold the entries yourself; `onValueChange` also runs as uploads
+report progress, with `details.reason` `"add"`, `"remove"`, `"upload"`, or `"reset"`.
+
+`name` makes the form around it submit the chosen files (not the ones already on the server), and
+`required` asks for one. Inside a `Field` it takes the field's name, label, description, and error,
+and a `Form` focuses its button when it is invalid. Read the files with `FormData`: Base UI's
+`onFormSubmit` values hold only the input's text value.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Root draws the Dropzone, the List, and the Rejections when you give it no children. With a single
+image (`accept="image/*"` and one file) the image fills the Dropzone instead, so there is no List.
+
+```tsx
+<FileUpload.Root>
+  <FileUpload.Dropzone>
+    <FileUpload.Title />
+    <FileUpload.Description />
+    <FileUpload.Trigger />
+  </FileUpload.Dropzone>
+  <FileUpload.List>
+    {(entry) => (
+      <FileUpload.Item entry={entry}>
+        <FileUpload.ItemPreview />
+        <FileUpload.ItemName />
+        <FileUpload.ItemStatus />
+        <FileUpload.ItemProgress />
+        <FileUpload.ItemRetry />
+        <FileUpload.ItemRemove />
+      </FileUpload.Item>
+    )}
+  </FileUpload.List>
+  <FileUpload.Rejections />
+</FileUpload.Root>
+```
+
+Keep a Trigger in your own Dropzone: it is how a keyboard reaches the file dialog. Give your own
+Root children a Rejections, or turned-away files are only announced.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-file-upload` | Holds the hidden file input, the parts, and a status region; `data-filled`, `data-disabled`, `data-invalid` |
+| <Part name="Dropzone" /> | `div.ow-file-upload__dropzone` | Click, drop, and paste; `data-dragging`, `data-image`, `data-filled`, `data-invalid` |
+| Title, Description | `p` | The heading and the limits in words |
+| <Part name="Trigger" /> | `button.ow-button.ow-file-upload__trigger` | A secondary Button |
+| List | `ul.ow-file-upload__list` | `data-layout`; nothing while there are no files |
+| <Part name="Item" /> | `li.ow-file-upload__item` | `data-status`, `data-layout` |
+| <Part name="ItemPreview" /> | `span.ow-file-upload__item-preview` | A thumbnail, or a file icon (also for an image the browser cannot draw), `aria-hidden` |
+| ItemName, ItemStatus | `span` | The name, then the size and the status or the error |
+| <Part name="ItemProgress" /> | `div.ow-progress` | A small Progress, only while uploading |
+| <Part name="ItemRetry" /> | `button.ow-button` | Only on a failed file |
+| <Part name="ItemRemove" /> | `button.ow-button` | A ghost IconButton |
+| Rejections | `ul.ow-file-upload__rejections` | Why the files last chosen were not taken |
+
+## API reference [#api]
+
+### FileUpload.Root props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `accept` | `string` | | As the native attribute: extensions and MIME types |
+| `maxSize` | `number` | | The largest file, in bytes |
+| `maxFiles` | `number` | | The most files |
+| `multiple` | `boolean` | `maxFiles > 1` | Whether several can be chosen; without it a new file replaces the old |
+| `disabled` | `boolean` | `false` | Takes no files; its buttons are off |
+| `required` | `boolean` | `false` | The form cannot be submitted without a file |
+| `name` | `string` | | The form around it submits the chosen files under this name |
+| `value` | `FileUpload.Value[]` | | The files, controlled |
+| `defaultValue` | `FileUpload.Value[]` | `[]` | The files at first |
+| `onValueChange` | `(value: FileUpload.Entry[], details) => void` | | After files are added or removed, and as uploads report |
+| `onUpload` | `(file: File, context: FileUpload.UploadContext) => Promise<unknown>` | | Sends one file |
+| `onFilesReject` | `(rejections: FileUpload.Rejection[]) => void` | | The files turned away, each with its `reason` (`"type"`, `"size"`, or `"count"`) and message |
+| `labels` | `FileUpload.Labels` | English | See [Labels and translation](#labels) |
+| `locale` | `Intl.LocalesArgument` | `"en-US"` | How sizes and percentages are written |
+| `render`, `className`, `ref` | | | As every part takes them |
+
+An entry is `{ id, file?, name, size?, type?, url?, status, progress, error? }`. `status` is
+`"ready"` (no `onUpload`), `"uploading"`, `"done"`, or `"error"`; `progress` runs from 0 to 1 and is
+`null` while unknown. In `value` and `defaultValue`, `status` and `progress` may be left out: the
+entry is then `done`.
+
+`onUpload`'s context is `{ id, signal, onProgress }`: the entry's id, its `AbortSignal`, and a
+function that takes the progress from 0 to 1.
+
+### Other parts
+
+| Part | Props beyond `render`, `className`, `ref` |
+| --- | --- |
+| `Dropzone`, `Title`, `Description`, `Rejections`, `ItemPreview`, `ItemName` | The element's native props |
+| `Trigger`, `ItemRetry` | Button's props; `children` replace the text |
+| `List` | `layout`: `"list"` (default) or `"grid"`; `children`: nodes, or `(entry) => node` |
+| `Item` | `entry` (required) |
+| `ItemStatus` | `children` replace the words |
+| `ItemProgress` | Progress's props, but `value` |
+| `ItemRemove` | IconButton's props; `icon` and `aria-label` have defaults |
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-filled` | On the Root while it has files; on an image's Dropzone while it shows one |
+| `data-disabled` | On the Root and the Dropzone, while disabled |
+| `data-invalid` | On the Root and the Dropzone, while the Field says it is invalid |
+| `data-dragging` | On the Dropzone, while files are held over it |
+| `data-image` | On the Dropzone of a single image |
+| `data-layout` | On the List, and on an Item and its parts: `list`, `grid`, or `image` |
+| `data-status` | On an Item and its status: `ready`, `uploading`, `done`, or `error` |
+| `data-entering` | On an Item added since the first render |
+| `data-ending-style` | On an Item that is leaving |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-file-upload` | Root |
+| `ow-file-upload__input`, `ow-file-upload__status` | The hidden file input and the status region |
+| `ow-file-upload__dropzone`, `ow-file-upload__dropzone--image` | Dropzone, and a single image's |
+| `ow-file-upload__icon`, `ow-file-upload__actions` | The Dropzone's icon and its row of buttons |
+| `ow-file-upload__title`, `ow-file-upload__description`, `ow-file-upload__trigger` | Title, Description, Trigger |
+| `ow-file-upload__list`, `ow-file-upload__item` | List, Item |
+| `ow-file-upload__item-preview`, `ow-file-upload__item-image` | Preview and its image |
+| `ow-file-upload__item-body`, `ow-file-upload__item-actions` | The Item's text column and buttons |
+| `ow-file-upload__item-name`, `ow-file-upload__item-status`, `ow-file-upload__item-progress` | Name, status, progress |
+| `ow-file-upload__item-retry`, `ow-file-upload__item-remove` | Retry, Remove |
+| `ow-file-upload__rejections`, `ow-file-upload__rejection` | Rejections and one of them |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Tab | Moves to the Trigger, then to each file's buttons |
+| Enter or Space | On the Trigger: opens the file dialog |
+| Ctrl or Command + V | With focus in the Dropzone: adds the files or the image on the clipboard |
+
+- The Dropzone is not a button of its own, so no button sits inside another: the Trigger is its one
+  Tab stop, described by the limits, and a click anywhere on the zone opens the dialog too.
+- Drag and drop is never the only way: the Trigger does the same.
+- Each progress bar is named with its file, and Remove and Retry are too.
+- A polite status region says what was added, turned away, and removed. Uploads are announced once
+  none is running ("3 files uploaded, 1 failed"), not file by file, and progress is not announced.
+- Removing with the keyboard moves focus to the next file's Remove, or to the Trigger. Retry moves it
+  to the file's Remove.
+- Color is never the only sign: a failed file says why.
+
+### Labels and translation [#labels]
+
+Pass `labels` to Root, and `locale` for sizes and percentages.
+
+| Key | English default |
+| --- | --- |
+| `title(multiple)` | "Drop files here", "Drop a file here" |
+| `browse(multiple)` | "Choose files", "Choose file" |
+| `replace` | "Replace" |
+| `images` | "Images" |
+| `limits({ types, maxSize, maxFiles })` | "PNG, JPEG · up to 5 MB each · up to 6 files" |
+| `list` | "Files" |
+| `remove(name)` | "Remove photo.jpg" |
+| `retry`, `retryName(name)` | "Retry", "Retry photo.jpg" |
+| `uploading(name)` | "Uploading photo.jpg" |
+| `done`, `failed` | "Uploaded", "Upload failed" |
+| `wrongType(name)` | "photo.gif is not an accepted type" |
+| `tooLarge(name, max)` | "photo.jpg is larger than 5 MB" |
+| `tooMany(name, max)` | "photo.jpg was not added: up to 6 files" |
+| `added(names)`, `removed(name)` | "2 files added", "photo.jpg removed" |
+| `finished(done, failed)` | "2 files uploaded", "1 uploaded, 1 failed" |
+
+Your `onUpload`'s error message is shown as it is, so write it in the page's language.
+
+## Theming [#theming]
+
+File Upload reads these theme tokens, through Button and Progress too. Set one on the root, or on
+anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | Text, and the tints of the zone, the items, and the thumbnails |
+| `--ow-muted` | The limits, the status, and the icons |
+| `--ow-accent` | The progress bar, and the drag highlight (10%) |
+| `--ow-critical` | Errors, rejections, and the invalid tint |
+| `--ow-panel` | The panel behind words over an image |
+| `--ow-raised-bg`, `--ow-surface-shadow` | Buttons over an image |
+| `--ow-radius` | The zone's corners; items and thumbnails take a part of it |
+| `--ow-motion-scale` | How far items travel and the zone shakes |
+| `--ow-focus` | Focus rings and the drag outline |
+
+A single image's zone is square. Give the Dropzone another shape with a class, such as
+`aspect-ratio: 4 / 3` (Tailwind `aspect-4/3`), and set the width where you place it.
+
+## Motion [#motion]
+
+A file added rises 8px and fades in on the settle spring; one removed shrinks and fades out in 150 ms,
+then leaves. The bar moves on the glide spring, as Progress does; while the progress is unknown a
+segment travels along it, the only motion that loops, and only while a file uploads. A zone that turns
+invalid shakes once. With `prefers-reduced-motion` items only fade, the bar holds still, and nothing
+shakes. Nothing runs at rest.

@@ -2655,6 +2655,23 @@ body {
   inline-size: min(340px, calc(100cqw - 64px));
 }
 
+/* File Upload's demos: a column for the zone and its files, and a square for one photo. */
+.demo-upload {
+  inline-size: min(380px, calc(100cqw - 48px));
+}
+
+.demo-upload-photo {
+  inline-size: min(240px, calc(100cqw - 48px));
+}
+
+.demo-upload-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  text-align: start;
+}
+
 /* Field's demos: the field over what its control says, and the ways to restyle it. */
 .demo-field {
   inline-size: min(340px, calc(100cqw - 64px));
@@ -5223,6 +5240,15 @@ body {
 /* Tag Input's demos. */
 .demo-tag-input {
   inline-size: min(360px, calc(100cqw - 64px));
+}
+
+.component-preview-upload {
+  inline-size: min(240px, 100%);
+}
+
+/* Slimmer than at full size, so the zone and a file both fit the card. */
+.component-preview-upload [data-slot="file-upload-dropzone"] {
+  padding-block: 10px;
 }
 
 .component-preview-tags {

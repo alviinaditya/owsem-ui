@@ -173,7 +173,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
-**Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
+**Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
@@ -1727,6 +1727,40 @@ import { Pagination, paginationRange } from "owsem-ui/base"; // or "@/components
 - Range text ("1–20 of 143") and a rows-per-page Select go outside the `nav`, beside it.
 - Reads `--ow-fg`, `--ow-accent` and `--ow-raised-bg` (the current page), `--ow-muted` (ellipsis),
   `--ow-hover` (Glide), `--ow-pressed-bg`, `--ow-focus`, and `--ow-radius`.
+
+### File Upload
+
+Chooses, checks, and previews files; the app's `onUpload` sends each one and reports progress.
+OwsemUI's own (Base UI has none). Registry item: `file-upload` (installs Button and Progress too).
+
+```tsx
+import { FileUpload } from "owsem-ui/base"; // or "@/components/owsem/file-upload"
+<FileUpload.Root accept="image/*" maxSize={5_000_000} multiple onUpload={upload} />
+
+// A rejection is that file's error. Stop when `signal` aborts (the file was removed).
+async function upload(file: File, { onProgress, signal, id }: FileUpload.UploadContext) {}
+```
+
+- The shortest use draws `Dropzone`, `List`, and `Rejections`. One image (`accept="image/*"`, not
+  `multiple`) fills the zone with Replace and Remove; no List. A grid: compose
+  `<Dropzone />`, `<List layout="grid" />`, `<Rejections />` as Root's children.
+- Root props: `accept`, `maxSize` (bytes), `maxFiles`, `multiple` (default `maxFiles > 1`),
+  `disabled`, `required`, `name` (the form submits the chosen files; read them with `FormData`),
+  `value` / `defaultValue` / `onValueChange(entries, { reason })`, `onUpload`, `onFilesReject`,
+  `labels`, `locale` (default `"en-US"`).
+- An entry is `{ id, file?, name, size?, type?, url?, status, progress, error? }`; `status` is
+  `ready`, `uploading`, `done`, or `error`. A file already on the server needs only
+  `{ id, name, url }` in `defaultValue`.
+- Parts: `Root`, `Dropzone`, `Title`, `Description`, `Trigger`, `List` (children may be
+  `(entry) => <Item entry={entry} />`), `Item`, `ItemPreview`, `ItemName`, `ItemStatus`,
+  `ItemProgress`, `ItemRetry`, `ItemRemove`, `Rejections`. Keep a `Trigger` in a custom Dropzone.
+- Progress stays indeterminate until `onProgress` is called; `fetch` cannot report it, so use
+  `XMLHttpRequest` or the client's progress event.
+- Inside `Field.Root` it takes the label, description, and error; `Field.Error match="valueMissing"`
+  for `required`.
+- The single image is square: reshape the Dropzone with a class (`aspect-4/3`).
+- Reads `--ow-fg`, `--ow-muted`, `--ow-accent`, `--ow-critical`, `--ow-panel`, `--ow-raised-bg`,
+  `--ow-surface-shadow`, `--ow-radius`, `--ow-focus`, and `--ow-motion-scale`.
 
 ### Textarea
 

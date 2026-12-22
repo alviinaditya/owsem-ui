@@ -24,6 +24,7 @@ import DrawerPage from "./drawer";
 import EmptyStatePage from "./empty-state";
 import FieldPage from "./field";
 import FieldsetPage from "./fieldset";
+import FileUploadPage from "./file-upload";
 import FormPage from "./form";
 import IconMorphPage from "./icon-morph";
 import InputPage from "./input";
@@ -80,6 +81,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   checkbox: CheckboxPage,
   field: FieldPage,
   fieldset: FieldsetPage,
+  "file-upload": FileUploadPage,
   form: FormPage,
   input: InputPage,
   "color-picker": ColorPickerPage,

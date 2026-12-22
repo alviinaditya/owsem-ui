@@ -1,0 +1,192 @@
+---
+title: Pie Chart
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `pie-chart`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { PieChart } from "owsem-ui/base";
+
+const sales = [
+  { method: "cash", total: 4_200_000 },
+  { method: "qris", total: 3_100_000 },
+];
+
+export function PaymentShare() {
+  return (
+    <PieChart.Root
+      data={sales}
+      name="method"
+      value="total"
+      config={{ cash: { label: "Cash" }, qris: { label: "QRIS" } }}
+      aria-label="Sales by method"
+    />
+  );
+}
+```
+
+Pie Chart draws a pie or a donut in SVG, with no chart library. `data` is one record for each slice,
+`name` is the key that names it, `value` the key of its number, and `config` holds each name's label
+and color. With no children the Root draws the slices, the tooltip, and the legend. To change one, or
+to add a donut's middle, write the parts yourself; only those are drawn.
+
+Use it for parts of a whole: sales by payment method, the share of each category, a target reached.
+Keep it to a few slices, five at most: past that, colors repeat and angles are hard to compare. For
+values over time, or to compare amounts, see [Chart](chart).
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+The Root is a grid: the pie in one cell, with the surface that takes focus and the pointer, then the
+slices, the middle, and the tooltip over it; then the legend in the row below.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-pie-chart` | Measures the pie; also holds the surface, the loading and empty states, and the data table |
+| <Part name="Pie" /> | `g.ow-pie-chart__pie` | A path for each slice |
+| <Part name="Center" /> | `div.ow-pie-chart__center` | A donut's middle; a pie draws none |
+| Tooltip | `div.ow-pie-chart__tooltip` | The card, in the corner across from its slice |
+| <Part name="Legend" /> | `div.ow-pie-chart__legend` | A button for each slice |
+
+## API reference [#api]
+
+### Root
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `data` | `readonly object[]` | | One record for each slice, clockwise from 12 o'clock |
+| `name` | `string` | | The key that names each record's slice |
+| `value` | `string` | | The key of each record's value |
+| `config` | `Record<string, { label: string; color?: string }>` | | Each slice's label and color, by name. A name left out is its own label |
+| `variant` | `"pie" \| "donut"` | `"pie"` | |
+| `loading` | `boolean` | `false` | A placeholder, `aria-busy`; data there stays, dimmed |
+| `locale` | `string` | `"en-US"` | For the default numbers and the percents |
+| `formatValue` | `(value: number, name: string) => string` | | A value, in the tooltip and table |
+| `hiddenSlices` | `readonly string[]` | | The slices hidden, controlled |
+| `defaultHiddenSlices` | `readonly string[]` | `[]` | The slices hidden at first |
+| `onHiddenSlicesChange` | `(hidden: string[]) => void` | | Called when the legend hides or shows one |
+| `table` | `boolean` | `true` | The visually hidden data table |
+| `nameLabel`, `valueLabel`, `shareLabel` | `string` | `"Category"`, `"Value"`, `"Share"` | The table's headings |
+| `emptyLabel` | `ReactNode` | `"No data yet"` | Shown when no value is above zero |
+| `loadingLabel` | `string` | `"Loading chart"` | Announced while loading |
+| `aria-label`, `aria-labelledby` | `string` | | The chart's name; give one |
+
+A value below zero, or not a number, is not part of a whole: it gets no slice and reads as a dash.
+Zero gets no slice either, and stays in the legend and the table at 0%.
+
+Every part takes `className`, `render`, `ref`, and the props of its element.
+
+### Legend
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `percent` | `boolean` | `true` | Each slice's part of the slices shown |
+
+### Tooltip
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `(point: PieChartPoint) => ReactNode` | | A card of your own. `point` is `{ name, label, value, text, share, percent }` |
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-variant` | On the Root: `pie` or `donut` |
+| `data-loading`, `data-empty`, `data-rtl` | On the Root: loading, no value above zero, written right to left |
+| `data-name` | On a slice: its name |
+| `data-active`, `data-dimmed` | On the slice the tooltip reads, and on the others |
+| `data-side`, `data-edge` | On the Tooltip: its corner, `left` or `right` and `top` or `bottom` |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-pie-chart` | Root |
+| `ow-pie-chart__surface` | The focusable image |
+| `ow-pie-chart__layer`, `ow-pie-chart__pie`, `ow-pie-chart__slice` | The Pie's SVG, its group, one slice |
+| `ow-pie-chart__series--first` to `--fifth` | A slice's color, on it and its swatches |
+| `ow-pie-chart__center` | Center |
+| `ow-pie-chart__float`, `ow-pie-chart__tooltip`, `ow-pie-chart__tooltip-label`, `ow-pie-chart__tooltip-item`, `ow-pie-chart__value`, `ow-pie-chart__percent` | Tooltip and percents |
+| `ow-pie-chart__legend`, `ow-pie-chart__legend-item`, `ow-pie-chart__swatch` | Legend |
+| `ow-pie-chart__loading`, `ow-pie-chart__hollow`, `ow-pie-chart__ghost-disc`, `ow-pie-chart__ghost-ring`, `ow-pie-chart__empty`, `ow-pie-chart__sr-only` | Placeholder, all hidden, empty message, hidden table and status |
+
+## Accessibility [#accessibility]
+
+The pie is one image (`role="img"`) with your `aria-label`, and one stop for Tab. The data is also in
+a visually hidden table with each value and percent. Color is not the only key: the legend, the
+tooltip, and the table name every slice.
+
+| Keys | Action |
+| --- | --- |
+| Right and Left arrows | The next and previous slice, as seen (mirrored right to left) |
+| Home, End | The first and last slice |
+| Escape | Closes the tooltip |
+
+The slice reached by a key is announced, as "QRIS: 3,100,000, 31%". The pointer is not. A tap on a
+slice shows the tooltip until something else takes the focus, and a drag up or down still scrolls the
+page. Slice colors are at least 3:1 on the page and on a panel; keep that with a color of your own.
+In forced colors, slices take system colors and an edge.
+
+### Labels and translation
+
+| Text | Default | Prop |
+| --- | --- | --- |
+| The table's headings | "Category", "Value", "Share" | `nameLabel`, `valueLabel`, `shareLabel` on the Root |
+| No data | "No data yet" | `emptyLabel` on the Root |
+| Loading | "Loading chart" | `loadingLabel` on the Root |
+| The legend's group | "Slices" | `aria-label` on the Legend |
+
+Numbers and percents are written by `Intl` for `locale`, or by your `formatValue`.
+
+## Theming [#theming]
+
+Pie Chart reads these theme tokens. Set one on a Pie Chart, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-accent` | The first slice |
+| `--ow-fg` | Text, the second slice (mixed with the accent), the placeholder |
+| `--ow-muted` | The third slice and percents |
+| `--ow-good`, `--ow-warning` | The fourth and fifth slices |
+| `--ow-raised-bg`, `--ow-popup-shadow` | The tooltip |
+| `--ow-hover`, `--ow-focus`, `--ow-radius` | The legend, the focus ring, corners |
+| `--ow-edge` | The tooltip's edge with more contrast asked for |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Pie Chart's root, so set yours on the chart itself.
+
+</ForMode>
+
+A slice keeps its color when the data changes: colors follow the order of `config`, then of the data.
+A slice of your own color takes `color` in `config`. The pie is square and at most 20rem wide; set
+`max-inline-size` on the Root for another size, or give it a height.
+
+## Motion [#motion]
+
+The slices sweep in from 12 o'clock. When the data changes or the legend hides one, they turn to
+their new angles; this is a short script, since not every browser can transition a path, and it
+stops as soon as they arrive. The slice the tooltip reads moves out and the others step back, and the
+card glides between corners. Nothing runs at rest. The one exception is the placeholder while
+loading, which pulses as Skeleton does.
+
+With `prefers-reduced-motion`, the slices only fade in and take new angles at once, nothing moves
+out, the card does not glide, and the placeholder holds still.

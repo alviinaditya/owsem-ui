@@ -247,6 +247,8 @@ export const id = {
       "Cincin berputar untuk pekerjaan yang lamanya tak diketahui, sama dengan Button yang memuat.",
     chart:
       "Grafik garis, area, dan batang dalam SVG untuk tren penjualan, dengan tooltip, legenda, dan keadaan memuat.",
+    "pie-chart":
+      "Grafik pie dan donat dalam SVG untuk bagian dari keseluruhan, dengan total di tengah dan legenda. Untuk nilai dari waktu ke waktu, lihat Chart.",
     card: "Panel pembungkus untuk konten yang saling terkait, dengan header, isi, dan footer.",
     "empty-state": "Blok di tengah untuk tempat yang belum berisi, tanpa hasil, atau gagal dimuat.",
     alert: "Pesan di dalam halaman dengan tint nadanya, ikon, judul, dan aksi.",

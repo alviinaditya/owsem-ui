@@ -33,6 +33,7 @@ import {
   Numpad,
   OTPField,
   Pagination,
+  PieChart,
   Popover,
   PreviewCard,
   Progress,
@@ -1258,6 +1259,22 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         <Chart.Grid />
         <Chart.Area series="sales" />
       </Chart.Root>
+    </div>
+  ),
+  "pie-chart": (t) => (
+    <div className="component-preview-card">
+      <PieChart.Root
+        data={[5, 3, 2].map((sales, slice) => ({ slice, sales }))}
+        name="slice"
+        value="sales"
+        config={{}}
+        variant="donut"
+        aria-label={t.sales}
+        table={false}
+        style={{ maxInlineSize: 120 }}
+      >
+        <PieChart.Pie />
+      </PieChart.Root>
     </div>
   ),
   card: (t) => (

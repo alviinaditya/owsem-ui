@@ -44,6 +44,7 @@ import NumpadPage from "./numpad";
 import OTPFieldPage from "./otp-field";
 import PaginationPage from "./pagination";
 import PasswordInputPage from "./password-input";
+import PieChartPage from "./pie-chart";
 import PopoverPage from "./popover";
 import PreviewCardPage from "./preview-card";
 import ProgressPage from "./progress";
@@ -137,6 +138,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   spinner: SpinnerPage,
   card: CardPage,
   chart: ChartPage,
+  "pie-chart": PieChartPage,
   "empty-state": EmptyStatePage,
   alert: AlertPage,
   breadcrumb: BreadcrumbPage,

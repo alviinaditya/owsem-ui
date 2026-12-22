@@ -1,0 +1,195 @@
+---
+title: Pie Chart
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin sumbernya ke proyek Anda, pakai item `pie-chart` di
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { PieChart } from "owsem-ui/base";
+
+const sales = [
+  { method: "cash", total: 4_200_000 },
+  { method: "qris", total: 3_100_000 },
+];
+
+export function PaymentShare() {
+  return (
+    <PieChart.Root
+      data={sales}
+      name="method"
+      value="total"
+      config={{ cash: { label: "Tunai" }, qris: { label: "QRIS" } }}
+      locale="id-ID"
+      aria-label="Penjualan per metode"
+    />
+  );
+}
+```
+
+Pie Chart menggambar pie atau donat dalam SVG, tanpa library grafik. `data` adalah satu record per
+irisan, `name` adalah key yang menamainya, `value` key angkanya, dan `config` memuat label dan warna
+tiap nama. Tanpa children, Root menggambar irisan, tooltip, dan legenda. Untuk mengubah salah
+satunya, atau mengisi tengah donat, tulis sendiri part-nya; hanya itu yang digambar.
+
+Pakai untuk bagian dari keseluruhan: penjualan per metode pembayaran, porsi tiap kategori, target
+yang tercapai. Batasi beberapa irisan saja, paling banyak lima: lebih dari itu warna berulang dan
+sudut sulit dibandingkan. Untuk nilai dari waktu ke waktu, atau membandingkan jumlah, lihat
+[Chart](chart).
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Root adalah grid: pie di satu sel, berisi permukaan yang menerima fokus dan penunjuk, lalu irisan,
+bagian tengah, dan tooltip di atasnya; lalu legenda di baris bawahnya.
+
+| Part | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-pie-chart` | Mengukur pie; juga memuat permukaan, keadaan memuat dan kosong, dan tabel data |
+| <Part name="Pie" /> | `g.ow-pie-chart__pie` | Satu path per irisan |
+| <Part name="Center" /> | `div.ow-pie-chart__center` | Tengah donat; pie tidak menggambarnya |
+| Tooltip | `div.ow-pie-chart__tooltip` | Kartunya, di sudut seberang irisannya |
+| <Part name="Legend" /> | `div.ow-pie-chart__legend` | Satu tombol per irisan |
+
+## Referensi API [#api]
+
+### Root
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `data` | `readonly object[]` | | Satu record per irisan, searah jarum jam dari pukul 12 |
+| `name` | `string` | | Key yang menamai irisan tiap record |
+| `value` | `string` | | Key nilai tiap record |
+| `config` | `Record<string, { label: string; color?: string }>` | | Label dan warna tiap irisan menurut namanya. Nama yang tidak ada menjadi labelnya sendiri |
+| `variant` | `"pie" \| "donut"` | `"pie"` | |
+| `loading` | `boolean` | `false` | Placeholder dan `aria-busy`; data yang ada tetap tampak, diredupkan |
+| `locale` | `string` | `"en-US"` | Untuk angka bawaan dan persen |
+| `formatValue` | `(value: number, name: string) => string` | | Nilai, di tooltip dan tabel |
+| `hiddenSlices` | `readonly string[]` | | Irisan yang disembunyikan, terkontrol |
+| `defaultHiddenSlices` | `readonly string[]` | `[]` | Irisan yang tersembunyi di awal |
+| `onHiddenSlicesChange` | `(hidden: string[]) => void` | | Dipanggil saat legenda menyembunyikan atau menampilkan |
+| `table` | `boolean` | `true` | Tabel data yang tersembunyi secara visual |
+| `nameLabel`, `valueLabel`, `shareLabel` | `string` | `"Category"`, `"Value"`, `"Share"` | Judul kolom tabel |
+| `emptyLabel` | `ReactNode` | `"No data yet"` | Tampil saat tidak ada nilai di atas nol |
+| `loadingLabel` | `string` | `"Loading chart"` | Diumumkan saat memuat |
+| `aria-label`, `aria-labelledby` | `string` | | Nama grafik; isi salah satunya |
+
+Nilai di bawah nol, atau bukan angka, bukan bagian dari keseluruhan: tidak mendapat irisan dan dibaca
+sebagai tanda pisah. Nol juga tidak mendapat irisan, dan tetap ada di legenda dan tabel sebagai 0%.
+
+Tiap part menerima `className`, `render`, `ref`, dan prop elemennya.
+
+### Legend
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `percent` | `boolean` | `true` | Porsi tiap irisan dari irisan yang tampil |
+
+### Tooltip
+
+| Prop | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `children` | `(point: PieChartPoint) => ReactNode` | | Kartu buatan sendiri. `point` berbentuk `{ name, label, value, text, share, percent }` |
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-variant` | Di Root: `pie` atau `donut` |
+| `data-loading`, `data-empty`, `data-rtl` | Di Root: memuat, tidak ada nilai di atas nol, ditulis kanan ke kiri |
+| `data-name` | Di irisan: namanya |
+| `data-active`, `data-dimmed` | Di irisan yang dibaca tooltip, dan di irisan lainnya |
+| `data-side`, `data-edge` | Di Tooltip: sudutnya, `left` atau `right` dan `top` atau `bottom` |
+
+### Class CSS
+
+| Class CSS | Part |
+| --- | --- |
+| `ow-pie-chart` | Root |
+| `ow-pie-chart__surface` | Gambar yang bisa difokus |
+| `ow-pie-chart__layer`, `ow-pie-chart__pie`, `ow-pie-chart__slice` | SVG milik Pie, grupnya, satu irisan |
+| `ow-pie-chart__series--first` sampai `--fifth` | Warna irisan, pada irisan dan swatch-nya |
+| `ow-pie-chart__center` | Center |
+| `ow-pie-chart__float`, `ow-pie-chart__tooltip`, `ow-pie-chart__tooltip-label`, `ow-pie-chart__tooltip-item`, `ow-pie-chart__value`, `ow-pie-chart__percent` | Tooltip dan persen |
+| `ow-pie-chart__legend`, `ow-pie-chart__legend-item`, `ow-pie-chart__swatch` | Legend |
+| `ow-pie-chart__loading`, `ow-pie-chart__hollow`, `ow-pie-chart__ghost-disc`, `ow-pie-chart__ghost-ring`, `ow-pie-chart__empty`, `ow-pie-chart__sr-only` | Placeholder, semua tersembunyi, pesan kosong, tabel dan status tersembunyi |
+
+## Aksesibilitas [#accessibility]
+
+Pie adalah satu gambar (`role="img"`) dengan `aria-label` Anda, dan satu perhentian Tab. Datanya juga
+ada di tabel tersembunyi beserta nilai dan persennya. Warna bukan satu-satunya kunci: legenda,
+tooltip, dan tabel menamai tiap irisan.
+
+| Tombol | Aksi |
+| --- | --- |
+| Panah kanan dan kiri | Irisan berikut dan sebelumnya, seperti yang terlihat (dicerminkan kanan ke kiri) |
+| Home, End | Irisan pertama dan terakhir |
+| Escape | Menutup tooltip |
+
+Irisan yang dicapai lewat keyboard diumumkan, misalnya "QRIS: 3.100.000, 31%". Penunjuk tidak.
+Ketukan pada irisan menampilkan tooltip sampai fokus berpindah, dan geseran naik turun tetap
+menggulir halaman. Warna irisan minimal 3:1 di halaman dan di panel; jaga itu bila memakai warna
+sendiri. Dalam forced colors, irisan memakai warna sistem dan garis tepi.
+
+### Label dan terjemahan
+
+| Teks | Default | Prop |
+| --- | --- | --- |
+| Judul kolom tabel | "Category", "Value", "Share" | `nameLabel`, `valueLabel`, `shareLabel` di Root |
+| Tanpa data | "No data yet" | `emptyLabel` di Root |
+| Memuat | "Loading chart" | `loadingLabel` di Root |
+| Grup legenda | "Slices" | `aria-label` di Legend |
+
+Angka dan persen ditulis `Intl` untuk `locale`, atau oleh `formatValue` Anda.
+
+## Tema [#theming]
+
+Pie Chart membaca token tema berikut. Atur pada Pie Chart, atau pada elemen di sekitarnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-accent` | Irisan pertama |
+| `--ow-fg` | Teks, irisan kedua (dicampur aksen), placeholder |
+| `--ow-muted` | Irisan ketiga dan persen |
+| `--ow-good`, `--ow-warning` | Irisan keempat dan kelima |
+| `--ow-raised-bg`, `--ow-popup-shadow` | Tooltip |
+| `--ow-hover`, `--ow-focus`, `--ow-radius` | Legenda, cincin fokus, sudut |
+| `--ow-edge` | Tepi tooltip saat kontras lebih diminta |
+
+<ForMode mode="isolated">
+
+Dalam mode terisolasi, nilainya ada di root tiap Pie Chart, jadi atur milik Anda di grafik itu
+sendiri.
+
+</ForMode>
+
+Irisan mempertahankan warnanya saat data berubah: warna mengikuti urutan `config`, lalu urutan data.
+Irisan dengan warna sendiri memakai `color` di `config`. Pie berbentuk persegi dan paling lebar
+20rem; atur `max-inline-size` pada Root untuk ukuran lain, atau beri tinggi.
+
+## Gerak [#motion]
+
+Irisan tersapu masuk dari pukul 12. Saat data berubah atau legenda menyembunyikan satu irisan,
+semuanya berputar ke sudut barunya; ini skrip pendek, karena tidak semua browser bisa
+mentransisikan path, dan berhenti begitu sampai. Irisan yang dibaca tooltip bergeser keluar dan yang
+lain mundur, dan kartunya meluncur antar sudut. Tidak ada yang berjalan saat diam. Satu pengecualian
+adalah placeholder saat memuat, yang berdenyut seperti Skeleton.
+
+Dengan `prefers-reduced-motion`, irisan hanya memudar masuk dan langsung memakai sudut baru, tidak
+ada yang bergeser keluar, kartu tidak meluncur, dan placeholder diam.

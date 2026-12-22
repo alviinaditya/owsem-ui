@@ -173,7 +173,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Calendar**, **Card**, **Chart**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Date Picker**, **Date Range Picker**, **Dialog**, **Drawer**,
-**Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
+**Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Pie Chart**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
@@ -1562,6 +1562,37 @@ import { Chart } from "owsem-ui/base"; // or "@/components/owsem/chart"
 - Name it with `aria-label`. It is one Tab stop: arrows, Home, End, and Escape read the positions.
   A hidden table holds the data (`table={false}` leaves it out). Translate `xLabel`, `emptyLabel`,
   `loadingLabel`, and the Legend's `aria-label` ("Series").
+- `Tooltip` takes a function child, `(point) => node`, for a card of your own.
+
+### Pie Chart
+
+Pie and donut charts drawn in SVG, for parts of a whole (values over time: Chart). Registry item:
+`pie-chart`.
+
+```tsx
+import { PieChart } from "owsem-ui/base"; // or "@/components/owsem/pie-chart"
+<PieChart.Root data={sales} name="method" value="total" config={{ cash: { label: "Cash" } }}
+  variant="donut" aria-label="Sales by method">
+  <PieChart.Pie />
+  <PieChart.Center>{total}</PieChart.Center>
+  <PieChart.Tooltip />
+  <PieChart.Legend />
+</PieChart.Root>
+```
+
+- `data` is one record per slice, clockwise from 12 o'clock; `name` is the key naming it, `value`
+  the key of its number, and `config` holds each name's `{ label, color? }`. A value below zero or
+  not a number gets no slice; zero is listed at 0%.
+- With no children the Root draws `Pie`, `Tooltip`, and `Legend`; with children, only what you write.
+- `variant`: `"pie"` (default) or `"donut"`. `Center` is drawn in a donut only.
+- The pie is square and at most 20rem wide: change `max-inline-size` on the Root, or give it a height.
+- `Legend` shows each slice's percent of those shown (`percent={false}` leaves them out) and hides
+  slices; `hiddenSlices`, `defaultHiddenSlices`, `onHiddenSlicesChange` control it.
+- `formatValue` writes the tooltip and the table; `locale` the default numbers and the percents.
+- `loading` draws a placeholder and sets `aria-busy`; with no value above zero, `emptyLabel` shows.
+- Name it with `aria-label`. It is one Tab stop: arrows, Home, End, and Escape read the slices.
+  Translate `nameLabel`, `valueLabel`, `shareLabel`, `emptyLabel`, `loadingLabel`, and the Legend's
+  `aria-label` ("Slices").
 - `Tooltip` takes a function child, `(point) => node`, for a card of your own.
 
 ### Spinner

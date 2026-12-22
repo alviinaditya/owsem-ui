@@ -239,6 +239,8 @@ export const en = {
     spinner: "A turning ring for work of unknown length, the same as a loading Button's.",
     chart:
       "Line, area, and bar charts in SVG for sales trends, with a tooltip, a legend, and a loading state.",
+    "pie-chart":
+      "Pie and donut charts in SVG for parts of a whole, with a total in the middle and a legend. For values over time, see Chart.",
     card: "A wrapper panel for related content, with a header, body, and footer.",
     "empty-state": "A centered block for a place with nothing yet, no results, or a failed load.",
     alert: "An inline message in the tint of its tone, with an icon, a title, and actions.",

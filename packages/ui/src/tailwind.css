@@ -615,3 +615,16 @@
     opacity: 0.5;
   }
 }
+
+/* Pie Chart: the card and, with less motion, the slices fade, and the placeholder pulses. */
+@keyframes ow-pie-chart-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ow-pie-chart-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

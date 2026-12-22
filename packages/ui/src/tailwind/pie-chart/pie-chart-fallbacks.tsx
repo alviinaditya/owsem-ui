@@ -1,0 +1,89 @@
+// Generated from components/pie-chart by scripts/build-tailwind.ts; do not edit.
+// What the Root draws itself: the placeholder while loading, the empty message, and the data table.
+
+import type { ReactElement, ReactNode } from "react";
+import { pieChartSlots } from "./pie-chart-variants";
+
+// A disc's and a ring's shape, in a box from -50 to 50 that fits the pie's.
+function Ghost({ slot, className, donut }: { slot: string; className: string; donut: boolean }) {
+  return (
+    <svg data-slot={slot} className={className} viewBox="-50 -50 100 100" aria-hidden="true">
+      {donut ? (
+        <circle className={pieChartSlots.ghostRing} r="39.5" strokeWidth="17" />
+      ) : (
+        <circle className={pieChartSlots.ghostDisc} r="48" />
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Over the pie: the placeholder while loading; the message when there is no data; a faint shape
+ * when the legend has hidden every slice.
+ */
+export function PieChartOverlay({
+  loading,
+  empty,
+  hollow,
+  donut,
+  emptyLabel,
+}: {
+  loading: boolean;
+  empty: boolean;
+  hollow: boolean;
+  donut: boolean;
+  emptyLabel: ReactNode;
+}): ReactElement | null {
+  if (loading) {
+    return <Ghost slot="pie-chart-loading" className={pieChartSlots.loading} donut={donut} />;
+  }
+  if (empty) {
+    return (
+      <div data-slot="pie-chart-empty" className={pieChartSlots.empty}>
+        {emptyLabel}
+      </div>
+    );
+  }
+  return hollow ? (
+    <Ghost slot="pie-chart-hollow" className={pieChartSlots.hollow} donut={donut} />
+  ) : null;
+}
+
+/** The data as a table, hidden from sight, for a screen reader to walk. */
+export function PieChartTable({
+  caption,
+  labelledBy,
+  headings,
+  rows,
+}: {
+  caption: string | undefined;
+  labelledBy: string | undefined;
+  headings: string[];
+  /** Each row's name, value, and percent. */
+  rows: { key: string; cells: string[] }[];
+}): ReactElement {
+  const [name, value, share] = headings;
+  return (
+    <div data-slot="pie-chart-table" className={pieChartSlots.hidden}>
+      <table aria-labelledby={labelledBy}>
+        {caption ? <caption>{caption}</caption> : null}
+        <thead>
+          <tr>
+            <th scope="col">{name}</th>
+            <th scope="col">{value}</th>
+            <th scope="col">{share}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ key, cells }) => (
+            <tr key={key}>
+              <th scope="row">{cells[0]}</th>
+              <td>{cells[1]}</td>
+              <td>{cells[2]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

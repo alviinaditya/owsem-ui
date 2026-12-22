@@ -1,0 +1,357 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Pie Chart (Base). A pie or a donut in our own SVG, drawn at the size of its box. The pie is one
+ * grid cell: the surface that takes focus and pointer, with the slices, a donut's middle, and the
+ * tooltip over it, and the legend in the row below. Slice colors are Chart's: theme tokens or mixes
+ * of them, each at 3:1 on the page and a panel. Slices sweep in once and turn when the data does;
+ * at rest nothing animates, except the pulse while it loads.
+ */
+@layer owsem.components {
+  .ow-pie-chart {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 20rem;
+    margin-inline: auto;
+    color: var(--ow-fg);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  /* It gives the pie a square until the Root is given a height. */
+  .ow-pie-chart__surface {
+    grid-area: 1 / 1 / 2 / 2;
+    z-index: 1;
+    align-self: stretch;
+    inline-size: 100%;
+    aspect-ratio: 1;
+    border-radius: calc(var(--ow-radius) / 2);
+    outline: none;
+    /* A sideways drag reads the pie; up and down still scrolls the page. */
+    touch-action: pan-y;
+  }
+
+  .ow-pie-chart__surface:focus-visible {
+    outline: 2px solid var(--ow-focus);
+    outline-offset: 2px;
+  }
+
+  .ow-pie-chart__layer {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    pointer-events: none;
+    transition: opacity 180ms var(--ow-ease-out);
+  }
+
+  /* A color of the slice's own, from the config, wins. */
+  .ow-pie-chart__series--first {
+    --_color: var(--_own, var(--ow-accent));
+  }
+
+  .ow-pie-chart__series--second {
+    --_color: var(--_own, color-mix(in oklab, var(--ow-accent) 40%, var(--ow-fg)));
+  }
+
+  .ow-pie-chart__series--third {
+    --_color: var(--_own, var(--ow-muted));
+  }
+
+  .ow-pie-chart__series--fourth {
+    --_color: var(--_own, var(--ow-good));
+  }
+
+  .ow-pie-chart__series--fifth {
+    --_color: var(--_own, var(--ow-warning));
+  }
+
+  .ow-pie-chart__slice {
+    fill: var(--_color);
+    transition:
+      transform var(--ow-spring-settle-duration) var(--ow-spring-settle),
+      opacity 150ms var(--ow-ease-out);
+    will-change: transform;
+  }
+
+  /* The one that is read moves out from the center, and the others step back. */
+  .ow-pie-chart__slice[data-active] {
+    transform: translate(
+      calc(var(--_dx) * var(--ow-motion-scale)),
+      calc(var(--_dy) * var(--ow-motion-scale))
+    );
+  }
+
+  .ow-pie-chart__slice[data-dimmed] {
+    opacity: 0.5;
+  }
+
+  .ow-pie-chart__center {
+    grid-area: 1 / 1 / 2 / 2;
+    place-self: center;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+
+  /* The room the card moves in: its size places the card in a corner. */
+  .ow-pie-chart__float {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    inset: 0;
+    z-index: 2;
+    container-type: size;
+    pointer-events: none;
+  }
+
+  .ow-pie-chart__tooltip {
+    position: absolute;
+    /* Physical: the corner is chosen from what is seen. */
+    /* biome-ignore lint/nursery/useLogicalProperties: as above */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: as above */
+    left: 0;
+    box-sizing: border-box;
+    max-inline-size: min(14rem, 100%);
+    padding: 8px 12px;
+    border-radius: calc(var(--ow-radius) * 0.625);
+    /* Invisible until forced colors draw it as the edge. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--ow-raised-bg);
+    box-shadow: var(--ow-popup-shadow);
+    color: var(--ow-fg);
+    /* `--_x` and `--_y` are 0 at the left or top, 1 across. */
+    transform: translate(calc(var(--_x) * (100cqw - 100%)), calc(var(--_y) * (100cqh - 100%)));
+    transition: transform var(--ow-spring-glide-duration) var(--ow-spring-glide);
+    will-change: transform;
+    animation: ow-pie-chart-fade 150ms var(--ow-ease-out) backwards;
+  }
+
+  .ow-pie-chart__tooltip-label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--ow-muted);
+  }
+
+  .ow-pie-chart__tooltip-item {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    align-items: baseline;
+  }
+
+  .ow-pie-chart__value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .ow-pie-chart__percent {
+    color: var(--ow-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ow-pie-chart__legend {
+    display: flex;
+    grid-area: 2 / 1;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    margin-block-start: 8px;
+  }
+
+  .ow-pie-chart__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-block-size: 28px;
+    margin: 0;
+    padding: 2px 10px;
+    border: 0;
+    border-radius: calc(var(--ow-radius) / 2);
+    background-color: transparent;
+    color: var(--ow-fg);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 150ms var(--ow-ease-out);
+  }
+
+  .ow-pie-chart__legend-item:focus-visible {
+    outline: 2px solid var(--ow-focus);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .ow-pie-chart__legend-item:hover {
+      background-color: var(--ow-hover);
+    }
+  }
+
+  /* Hidden: the name is muted and struck, and the swatch is faint. */
+  .ow-pie-chart__legend-item[aria-pressed="false"] {
+    color: var(--ow-muted);
+    text-decoration: line-through;
+  }
+
+  .ow-pie-chart__swatch {
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 12px;
+    block-size: 12px;
+    /* literal: a key to the color, whatever the theme's radius */
+    border-radius: 4px;
+    background-color: var(--_color);
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    print-color-adjust: exact;
+  }
+
+  .ow-pie-chart__legend-item[aria-pressed="false"] .ow-pie-chart__swatch {
+    opacity: 0.4;
+  }
+
+  .ow-pie-chart__loading,
+  .ow-pie-chart__hollow {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+
+  .ow-pie-chart__loading {
+    animation: ow-pie-chart-pulse 2s var(--ow-ease-in-out) infinite;
+  }
+
+  /* What is there already waits, dimmed, under the placeholder. */
+  .ow-pie-chart[data-loading] .ow-pie-chart__layer {
+    opacity: 0.4;
+  }
+
+  .ow-pie-chart__ghost-disc {
+    fill: color-mix(in oklab, var(--ow-fg) 8%, transparent);
+  }
+
+  .ow-pie-chart__ghost-ring {
+    fill: none;
+    stroke: color-mix(in oklab, var(--ow-fg) 8%, transparent);
+  }
+
+  .ow-pie-chart__empty {
+    grid-area: 1 / 1 / 2 / 2;
+    place-self: center;
+    color: var(--ow-muted);
+  }
+
+  .ow-pie-chart__sr-only {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    white-space: nowrap;
+  }
+
+  @keyframes ow-pie-chart-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ow-pie-chart-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .ow-pie-chart__slice {
+      stroke: var(--ow-fg);
+      stroke-width: 1px;
+    }
+
+    .ow-pie-chart__percent {
+      color: var(--ow-fg);
+    }
+
+    .ow-pie-chart__tooltip {
+      outline-color: var(--ow-edge);
+    }
+  }
+
+  /* System colors, a different one for each neighbor, with an edge. */
+  @media (forced-colors: active) {
+    .ow-pie-chart__series--first {
+      --_color: Highlight;
+    }
+
+    .ow-pie-chart__series--second {
+      --_color: CanvasText;
+    }
+
+    .ow-pie-chart__series--third {
+      --_color: GrayText;
+    }
+
+    .ow-pie-chart__series--fourth {
+      --_color: LinkText;
+    }
+
+    .ow-pie-chart__series--fifth {
+      --_color: Canvas;
+    }
+
+    .ow-pie-chart__slice {
+      stroke: CanvasText;
+      stroke-width: 1px;
+    }
+
+    .ow-pie-chart__ghost-disc {
+      fill: none;
+      stroke: CanvasText;
+    }
+
+    .ow-pie-chart__ghost-ring {
+      stroke: GrayText;
+      opacity: 0.4;
+    }
+
+    .ow-pie-chart__swatch {
+      border: 1px solid CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  /* Reduced motion: slices only fade in and take new angles at once; nothing travels. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-pie-chart__pie {
+      animation: ow-pie-chart-fade 200ms var(--ow-ease-out) backwards;
+    }
+
+    .ow-pie-chart__slice {
+      transition: opacity 150ms var(--ow-ease-out);
+    }
+
+    .ow-pie-chart__slice[data-active] {
+      transform: none;
+    }
+
+    .ow-pie-chart__tooltip {
+      transition: none;
+    }
+
+    .ow-pie-chart__loading {
+      animation: ow-pie-chart-fade 200ms var(--ow-ease-out) backwards;
+    }
+  }
+}

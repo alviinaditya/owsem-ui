@@ -34,6 +34,7 @@ export * from "./components/number-field";
 export * from "./components/numpad";
 export * from "./components/otp-field";
 export * from "./components/pagination";
+export * from "./components/pie-chart";
 export * from "./components/popover";
 export * from "./components/preview-card";
 export * from "./components/progress";

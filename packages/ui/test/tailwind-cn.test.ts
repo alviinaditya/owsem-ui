@@ -98,6 +98,10 @@ import {
   passwordInputSlots,
   passwordInputVariants,
 } from "../src/tailwind/password-input/password-input-variants";
+import {
+  pieChartSeriesVariants,
+  pieChartSlots,
+} from "../src/tailwind/pie-chart/pie-chart-variants";
 import { popoverSlots } from "../src/tailwind/popover/popover-variants";
 import { previewCardSlots } from "../src/tailwind/preview-card/preview-card-variants";
 import { progressSlots, progressVariants } from "../src/tailwind/progress/progress-variants";
@@ -213,6 +217,7 @@ const all = classNames(
     searchInputSlots,
     skeletonSlots,
     chartSlots,
+    pieChartSlots,
     spinnerSlots,
     tagInputSlots,
     textareaSlots,
@@ -240,6 +245,7 @@ const all = classNames(
   spinnerVariants(),
   fileUploadVariants(),
   ...[0, 1, 2, 3, 4].map(chartSeriesVariants),
+  ...[0, 1, 2, 3, 4].map(pieChartSeriesVariants),
   ...SIZES.flatMap((size) => [
     badgeVariants({ size }),
     statusDotVariants({ size }),

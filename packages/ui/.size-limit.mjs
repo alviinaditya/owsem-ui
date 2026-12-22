@@ -30,6 +30,8 @@ export default [
   entry("autocomplete", "dist/components/autocomplete/index.js", "3 kB"),
   // Scales, stacks, two axes, paths, and seven parts, with no chart library behind it.
   entry("chart", "dist/components/chart/index.js", "7.6 kB"),
+  // Arc paths, four parts, and the keys, with no chart library behind it.
+  entry("pie-chart", "dist/components/pie-chart/index.js", "4.75 kB"),
   entry("avatar", "dist/components/avatar/index.js", "3 kB"),
   entry("button", "dist/components/button/index.js", "3 kB"),
   // Calendar is its own date math, grid, and keys; the pickers add Popover and the field on it.

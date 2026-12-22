@@ -14,6 +14,8 @@ import {
   CheckboxGroup,
   Collapsible,
   Combobox,
+  DatePicker,
+  DateRangePicker,
   Dialog,
   Drawer,
   EmptyState,
@@ -1324,6 +1326,14 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
   calendar: () => (
     // A month is taller than the card, so it is drawn small.
     <Calendar.Root size="sm" defaultValue={PREVIEW_DATE} style={{ zoom: 0.52 }} />
+  ),
+  "date-picker": () => <DatePicker.Root size="sm" aria-label="Date" defaultValue={PREVIEW_DATE} />,
+  "date-range-picker": () => (
+    <DateRangePicker.Root
+      size="sm"
+      aria-label="Period"
+      defaultValue={{ start: new Date(2026, 11, 1), end: PREVIEW_DATE }}
+    />
   ),
   "progress-steps": (t) => (
     <ProgressSteps.Root aria-label={t.stepRelease}>

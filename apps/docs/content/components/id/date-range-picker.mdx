@@ -1,0 +1,158 @@
+---
+title: Date Range Picker
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `date-range-picker`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { DateRangePicker, dateRangePresets } from "owsem-ui/base";
+
+const presets = dateRangePresets({
+  today: "Hari ini",
+  yesterday: "Kemarin",
+  last7Days: "7 hari terakhir",
+  last30Days: "30 hari terakhir",
+  thisMonth: "Bulan ini",
+  lastMonth: "Bulan lalu",
+});
+
+export function ReportPeriod() {
+  return (
+    <DateRangePicker.Root aria-label="Periode" name="period" locale="id-ID" presets={presets} />
+  );
+}
+```
+
+Kolom milik [Date Picker](/id/date-picker) untuk rentang. Popover-nya berisi pintasan dan dua bulan,
+bersebelahan mulai lebar jendela 768px, dan satu bulan di ponsel. Hari pertama yang ditekan menjadi
+awal, yang kedua akhir, ditukar bila lebih awal, lalu popover tertutup. Pintasan langsung diterapkan
+dan menutup.
+
+Trigger menulis rentang dengan `formatRange`, jadi `id-ID` memberi "1–22 Des 2026".
+
+### Nilai dan form
+
+`value` berbentuk `{ start: Date | null, end: Date | null }`. `onValueChange` hanya berjalan saat
+kedua ujung dipilih, atau kolom dikosongkan, jadi laporan tidak pernah dimuat hanya dengan awal;
+menutup setelah satu tekanan mempertahankan rentang lama.
+
+Dengan `name="period"`, form mengirim dua field, `period-start` dan `period-end`, sebagai
+`YYYY-MM-DD`, kosong bila tanpa nilai. Dua nama biasa tidak perlu diurai di server.
+`Field.Root validate` dan `Form onFormSubmit` menerima satu nilai, interval ISO 8601
+`2026-12-01/2026-12-22`, kosong sampai kedua ujung ada. `required` menahan form tanpa keduanya.
+
+### Pintasan
+
+`dateRangePresets(labels?, now?)` memberi hari ini, kemarin, 7 dan 30 hari terakhir (hari ini
+termasuk), bulan ini sampai hari ini, dan bulan lalu. `labels` mengganti namanya menurut kunci:
+`today`, `yesterday`, `last7Days`, `last30Days`, `thisMonth`, `lastMonth`. Atau tulis sendiri:
+`{ label, range }`, dengan `range` berupa `DateRange` atau fungsi yang mengembalikannya. Pintasan di
+luar `min`, `max`, atau `maxDays` diredupkan.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tanpa children, Root menggambar Trigger, tombol Clear bila `clearable`, dan Popup berisi Presets dan
+Calendar.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-date-picker` | Menyimpan rentang |
+| <Part name="Trigger" /> | `button.ow-date-picker__trigger` | Control milik Field |
+| <Part name="Value" /> | `span.ow-date-picker__value` | Rentang atau placeholder |
+| <Part name="Clear" /> | `button.ow-date-picker__clear` | Tampil selama ada nilai |
+| Popup | `div.ow-date-picker__popup` | Panel milik Popover |
+| Presets | `div.ow-date-range-picker__presets` | Sekelompok tombol |
+| Calendar | `div.ow-calendar` | [Calendar](/id/calendar) rentang |
+
+## Referensi API [#api]
+
+Root menerima prop [Date Picker](/id/date-picker), hanya nilainya berupa rentang; bagiannya milik
+Date Picker, ditambah Presets.
+
+### DateRangePicker.Root
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `value`, `defaultValue` | `DateRange` | keduanya `null` | Terkontrol, atau rentang awal |
+| `onValueChange` | `(value, details) => void` | | `details.reason` adalah `"day-press"`, `"preset-press"`, atau `"clear-press"` |
+| `presets` | `DateRangePreset[]` | kosong | Pintasan di samping kalender |
+| `maxDays` | `number` | | Rentang terpanjang, kedua ujung dihitung |
+| `numberOfMonths` | `1 \| 2` | menurut jendela | 2 mulai 768px, 1 di bawahnya |
+| `placeholder` | `ReactNode` | `"Pick a date range"` | Tampil selama belum ada rentang |
+| `format` | `Intl.DateTimeFormatOptions` | `{ dateStyle: "medium" }` | Diberikan ke `formatRange` |
+| `labels` | `DateRangePickerLabels` | Inggris | Lihat Label dan terjemahan |
+
+### DateRangePicker.Presets
+
+Menggambar tombol untuk tiap pintasan, yang cocok dengan nilai mendapat `aria-pressed`. Children
+menggantikannya.
+
+### Kelas CSS
+
+Kolom dan popup-nya milik Date Picker, dengan kelasnya. Berikut kelas miliknya sendiri.
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-date-range-picker__panel` | Pintasan di samping kalender |
+| `ow-date-range-picker__presets` | Presets |
+| `ow-date-range-picker__preset` | Satu tombol pintasan, juga `ow-button` |
+
+## Aksesibilitas [#accessibility]
+
+Trigger adalah combobox yang membuka dialog, dan membaca label lalu rentangnya.
+
+| Tombol | Aksi |
+| --- | --- |
+| Enter, Spasi | Membuka, dengan kalender pada awal rentang |
+| Tab | Berpindah antara pintasan dan kalender |
+| Panah, Home, End, Page Up, Page Down | Seperti pada [Calendar](/id/calendar) |
+| Enter, Spasi pada hari | Awal, lalu akhir, yang menutup |
+| Escape | Menutup tanpa mengubah rentang, dan mengembalikan fokus |
+
+- Setelah hari pertama, region status mengumumkannya dan meminta akhir, dan hari yang di-hover atau
+  difokus memberi pratinjau rentang.
+- Pintasan adalah grup bernama "Presets"; yang aktif berstatus ditekan.
+
+### Label dan terjemahan
+
+| Prop atau kunci `labels` | Bawaan |
+| --- | --- |
+| `placeholder` | `Pick a date range` |
+| `clear` | `Clear dates` |
+| `dialog` | `Choose date range` |
+| `presets` | `Presets` |
+
+Kunci `labels` milik Calendar masuk objek yang sama, dan `dateRangePresets` menerima nama pintasan.
+
+## Tema [#theming]
+
+Seperti kolom [Date Picker](/id/date-picker) dan [Calendar](/id/calendar); pintasan adalah Button
+ghost.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Rentang, warna latar kolom, dan pintasan |
+| `--ow-accent` | Rentang di kalender |
+| `--ow-muted` | Placeholder dan ikon kalender |
+
+## Gerak [#motion]
+
+Seperti [Date Picker](/id/date-picker): popup tumbuh dari kolom, bulan bergeser, dan tidak ada yang
+berjalan saat diam. Dengan `prefers-reduced-motion` keduanya hanya memudar.

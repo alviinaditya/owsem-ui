@@ -1,0 +1,147 @@
+---
+title: Date Range Picker
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `date-range-picker`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { DateRangePicker, dateRangePresets } from "owsem-ui/base";
+
+const presets = dateRangePresets();
+
+export function ReportPeriod() {
+  return <DateRangePicker.Root aria-label="Period" name="period" presets={presets} />;
+}
+```
+
+[Date Picker](/en/date-picker)'s field for a range. The popover holds the presets and two months,
+side by side from a 768px window, and one month on a phone. The first day pressed is the start, the
+second the end, swapped when it is earlier, and then it closes. A preset applies and closes.
+
+The trigger writes the range with `formatRange`, so `en-US` gives "Dec 1 – 22, 2026".
+
+### Values and forms
+
+`value` is `{ start: Date | null, end: Date | null }`. `onValueChange` runs only when both ends are
+chosen, or when the field is cleared, so a report never loads for a start alone; closing after one
+press keeps the old range.
+
+With `name="period"`, a form submits two fields, `period-start` and `period-end`, as `YYYY-MM-DD`,
+empty without a value. Two plain names need no parsing on a server. `Field.Root validate` and
+`Form onFormSubmit` get one value, the ISO 8601 interval `2026-12-01/2026-12-22`, empty until both
+ends are there. `required` holds back a form without both.
+
+### Presets
+
+`dateRangePresets(labels?, now?)` gives today, yesterday, the last 7 and 30 days (today included),
+this month up to today, and last month. `labels` renames them by key: `today`, `yesterday`,
+`last7Days`, `last30Days`, `thisMonth`, `lastMonth`. Or write your own:
+`{ label, range }`, where `range` is a `DateRange` or a function that returns one. A preset outside
+`min`, `max`, or `maxDays` is dimmed.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Without children, Root draws a Trigger, a Clear button when `clearable`, and a Popup with the Presets
+and the Calendar.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-date-picker` | Holds the range |
+| <Part name="Trigger" /> | `button.ow-date-picker__trigger` | The Field's control |
+| <Part name="Value" /> | `span.ow-date-picker__value` | The range or the placeholder |
+| <Part name="Clear" /> | `button.ow-date-picker__clear` | Shown while there is a value |
+| Popup | `div.ow-date-picker__popup` | Popover's panel |
+| Presets | `div.ow-date-range-picker__presets` | A group of buttons |
+| Calendar | `div.ow-calendar` | A range [Calendar](/en/calendar) |
+
+## API reference [#api]
+
+Root takes [Date Picker](/en/date-picker)'s props, except that its value is a range; the parts are
+Date Picker's, and Presets.
+
+### DateRangePicker.Root
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value`, `defaultValue` | `DateRange` | both `null` | Controlled, or the range at first |
+| `onValueChange` | `(value, details) => void` | | `details.reason` is `"day-press"`, `"preset-press"`, or `"clear-press"` |
+| `presets` | `DateRangePreset[]` | none | Shortcuts beside the calendar |
+| `maxDays` | `number` | | The longest range, counting both ends |
+| `numberOfMonths` | `1 \| 2` | by the window | 2 from 768px, 1 below |
+| `placeholder` | `ReactNode` | `"Pick a date range"` | Shown while there is no range |
+| `format` | `Intl.DateTimeFormatOptions` | `{ dateStyle: "medium" }` | Given to `formatRange` |
+| `labels` | `DateRangePickerLabels` | English | See Labels and translation |
+
+### DateRangePicker.Presets
+
+Draws a button for each preset, the one that matches the value `aria-pressed`. Children replace them.
+
+### CSS classes
+
+The field and popup are Date Picker's, with its classes. These are its own.
+
+| CSS class | Part |
+| --- | --- |
+| `ow-date-range-picker__panel` | The presets beside the calendar |
+| `ow-date-range-picker__presets` | Presets |
+| `ow-date-range-picker__preset` | One preset button, also `ow-button` |
+
+## Accessibility [#accessibility]
+
+The trigger is a combobox that opens a dialog, and reads the label, then the range.
+
+| Key | Action |
+| --- | --- |
+| Enter, Space | Opens, with the calendar on the start |
+| Tab | Moves between the presets and the calendar |
+| Arrow keys, Home, End, Page Up, Page Down | As on [Calendar](/en/calendar) |
+| Enter, Space on a day | The start, then the end, which closes |
+| Escape | Closes without changing the range, and returns focus |
+
+- After the first day, a status region says it and asks for the end, and the hovered or focused day
+  previews the range.
+- The presets are a group named "Presets"; the current one is pressed.
+
+### Labels and translation
+
+| Prop or `labels` key | Default |
+| --- | --- |
+| `placeholder` | `Pick a date range` |
+| `clear` | `Clear dates` |
+| `dialog` | `Choose date range` |
+| `presets` | `Presets` |
+
+Calendar's `labels` keys go in the same object, and `dateRangePresets` takes the preset names.
+
+## Theming [#theming]
+
+As [Date Picker](/en/date-picker)'s field and [Calendar](/en/calendar); the presets are ghost
+Buttons.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The range, the field's tint, and the presets |
+| `--ow-accent` | The range in the calendar |
+| `--ow-muted` | The placeholder and the calendar icon |
+
+## Motion [#motion]
+
+As [Date Picker](/en/date-picker): the popup grows out of the field, the months slide, and nothing
+runs at rest. With `prefers-reduced-motion` they only fade.

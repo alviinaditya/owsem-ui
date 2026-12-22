@@ -251,6 +251,8 @@ export const id = {
     breadcrumb: "Letak halaman ini di situs, sebagai jejak tautan.",
     pagination: "Halaman-halaman dari daftar panjang, dengan Sebelumnya dan Berikutnya.",
     calendar: "Grid bulan untuk satu tanggal atau rentang, hanya dengan Date dan Intl.",
+    "date-picker": "Kolom yang membuka kalender dalam popover.",
+    "date-range-picker": "Kolom yang membuka kalender rentang dengan pintasan.",
     "progress-steps": "Langkah-langkah pekerjaan panjang, masing-masing dengan statusnya.",
     "tag-input":
       "Kolom berisi tag teks bebas: Enter, koma, atau tempelan menjadikannya chip yang bisa dihapus dengan keyboard.",

@@ -30,8 +30,10 @@ export default [
   entry("autocomplete", "dist/components/autocomplete/index.js", "3 kB"),
   entry("avatar", "dist/components/avatar/index.js", "3 kB"),
   entry("button", "dist/components/button/index.js", "3 kB"),
-  // Calendar is its own date math, grid, and keys.
+  // Calendar is its own date math, grid, and keys; the pickers add Popover and the field on it.
   entry("calendar", "dist/components/calendar/index.js", "6 kB"),
+  entry("date-picker", "dist/components/date-picker/index.js", "8 kB"),
+  entry("date-range-picker", "dist/components/date-range-picker/index.js", "9 kB"),
   entry("checkbox", "dist/components/checkbox/index.js", "3 kB"),
   entry("checkbox-group", "dist/components/checkbox-group/index.js", "3 kB"),
   entry("collapsible", "dist/components/collapsible/index.js", "3 kB"),

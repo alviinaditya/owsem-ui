@@ -20,6 +20,8 @@ import ComboboxPage from "./combobox";
 import CommandMenuPage from "./command-menu";
 import ContextMenuPage from "./context-menu";
 import CopyButtonPage from "./copy-button";
+import DatePickerPage from "./date-picker";
+import DateRangePickerPage from "./date-range-picker";
 import DialogPage from "./dialog";
 import DrawerPage from "./drawer";
 import EmptyStatePage from "./empty-state";
@@ -142,5 +144,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   textarea: TextareaPage,
   "password-input": PasswordInputPage,
   calendar: CalendarPage,
+  "date-picker": DatePickerPage,
+  "date-range-picker": DateRangePickerPage,
   "search-input": SearchInputPage,
 };

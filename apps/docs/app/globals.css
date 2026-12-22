@@ -5443,3 +5443,34 @@ body {
   border-radius: 50%;
   background: currentColor;
 }
+
+/* The date pickers' demos: a field's width, and a report's filter bar. */
+.demo-date {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: min(280px, calc(100cqw - 64px));
+}
+
+.demo-date > .ow-button {
+  align-self: flex-start;
+}
+
+.demo-report {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  inline-size: min(420px, calc(100cqw - 32px));
+}
+
+.demo-report-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+}
+
+.demo-report-bar > .ow-date-picker {
+  flex: 1 1 15em;
+}

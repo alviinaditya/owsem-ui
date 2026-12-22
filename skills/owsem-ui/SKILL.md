@@ -172,7 +172,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 ## Components available now
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
-**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Calendar**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
+**Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Calendar**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Date Picker**, **Date Range Picker**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
@@ -1782,6 +1782,47 @@ import { Calendar } from "owsem-ui/base"; // or "@/components/owsem/calendar"
   adds through `labels.day`.
 - Parts: `Root`, `Previous`, `Next`, `Month`, `Title`, `Grid`, `Day`. Root draws them without children.
 - Pass `defaultMonth` when the month must be in the server's markup.
+
+### Date Picker
+
+A select-like field that opens a Calendar in a popover; typing a date is not supported. Registry item:
+`date-picker`.
+
+```tsx
+import { DatePicker } from "owsem-ui/base"; // or "@/components/owsem/date-picker"
+<Field.Root name="date">
+  <Field.Label>Date</Field.Label>
+  <DatePicker.Root required clearable />
+  <Field.Error match="valueMissing">Pick a date.</Field.Error>
+</Field.Root>
+```
+
+- `value`/`defaultValue`/`onValueChange` with `Date | null`; `name` submits `YYYY-MM-DD`.
+- `placeholder`, `format`, `clearable`, `required`, `disabled`, `readOnly`, `size`, and Calendar's
+  `min`, `max`, `isDateDisabled`, `locale`, `weekStartsOn`, `renderDay`.
+- Parts: `Root`, `Trigger`, `Value`, `Clear`, `Popup`, `Calendar`. Root draws them without children.
+
+### Date Range Picker
+
+The same field for a range, with presets and two months (one below 768px). Registry item:
+`date-range-picker`.
+
+```tsx
+import { DateRangePicker, dateRangePresets } from "owsem-ui/base";
+<DateRangePicker.Root
+  aria-label="Period"
+  name="period"
+  presets={dateRangePresets({ today: "Today" })}
+  value={range}
+  onValueChange={setRange}
+/>
+```
+
+- `value` is `{ start, end }`; `onValueChange` runs when both ends are chosen or it is cleared.
+- `name="period"` submits `period-start` and `period-end`; `Form onFormSubmit` and
+  `Field.Root validate` get `"YYYY-MM-DD/YYYY-MM-DD"`.
+- `presets` items are `{ label, range }` (a range or a function); `maxDays`, `min`, `max`.
+- Parts: Date Picker's and `Presets`.
 
 ### Textarea
 

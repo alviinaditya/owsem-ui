@@ -1,0 +1,49 @@
+@import "../button/button.css";
+@import "../calendar/calendar.css";
+@import "../date-picker/date-picker.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Date Picker's field and popover, with a range calendar and a column of presets beside it; on a
+ * phone the presets are three to a row above the calendar.
+ */
+@layer owsem.components {
+  .ow-date-range-picker__panel {
+    display: flex;
+    gap: 12px;
+  }
+
+  .ow-date-range-picker__presets {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ow-date-range-picker__presets > .ow-date-range-picker__preset {
+    justify-content: flex-start;
+  }
+
+  @media (max-width: 767.98px) {
+    .ow-date-range-picker__panel {
+      flex-direction: column;
+    }
+
+    .ow-date-range-picker__presets {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      /* As wide as the month below, so the presets sit in two rows over it. */
+      inline-size: 0;
+      min-inline-size: 100%;
+      gap: 4px;
+    }
+
+    .ow-date-range-picker__presets > .ow-date-range-picker__preset {
+      justify-content: center;
+      padding-inline: 4px;
+      text-align: center;
+      white-space: normal;
+    }
+  }
+}

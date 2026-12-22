@@ -1,0 +1,170 @@
+---
+title: Date Picker
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/base`. Untuk menyalin kode sumbernya ke project Anda, pakai item `date-picker`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { DatePicker } from "owsem-ui/base";
+
+export function ReportDate() {
+  return <DatePicker.Root aria-label="Tanggal laporan" name="date" locale="id-ID" />;
+}
+```
+
+Kolom yang membuka [Calendar](/id/calendar) dalam popover. Tanggalnya ditulis lewat
+`Intl.DateTimeFormat(locale, { dateStyle: "medium" })`, dan memilih tanggal menutup popover.
+
+**Mengetik tanggal tidak didukung.** Tanggal dipilih dari kalender. Bila orang perlu mengetiknya,
+pakai `<input type="date">` bawaan.
+
+### Nilai dan form
+
+`value` adalah `Date` pada tengah malam setempat, atau `null`; hanya tahun, bulan, dan harinya yang
+dibaca. Dengan `name`, form mengirimnya sebagai `YYYY-MM-DD`, dan kosong bila belum ada. Di dalam
+`Field`, Field memberi label, keterangan, error, dan keadaan tidak valid; `Field.Root validate` dan
+`Form onFormSubmit` menerima string `YYYY-MM-DD` yang sama. `required` menahan form tanpa tanggal.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tanpa children, Root menggambar Trigger, tombol Clear bila `clearable`, dan Popup.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-date-picker` | Menyimpan nilai |
+| <Part name="Trigger" /> | `button.ow-date-picker__trigger` | Control milik Field: ikon kalender dan Value |
+| <Part name="Value" /> | `span.ow-date-picker__value` | Tanggal atau placeholder |
+| <Part name="Clear" /> | `button.ow-date-picker__clear` | Tampil selama ada nilai |
+| Popup | `div.ow-date-picker__popup` | Panel milik Popover; tanpa children, sebuah Calendar |
+| Calendar | `div.ow-calendar` | Calendar dengan nilai picker |
+
+```tsx
+import { DatePicker } from "owsem-ui/base";
+
+<DatePicker.Root aria-label="Tanggal laporan">
+  <DatePicker.Trigger />
+  <DatePicker.Popup>
+    <DatePicker.Calendar />
+    <p>Penjualan ditutup pukul 23.00.</p>
+  </DatePicker.Popup>
+</DatePicker.Root>;
+```
+
+## Referensi API [#api]
+
+Setiap bagian menerima `className`, `style`, `render`, dan `ref`. Trigger adalah trigger Popover
+milik Base UI, jadi menerima prop-nya juga.
+
+### DatePicker.Root
+
+#### Prop
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `value`, `defaultValue` | `Date \| null` | `null` | Terkontrol, atau tanggal awal |
+| `onValueChange` | `(value, details) => void` | | `details.reason` adalah `"day-press"` atau `"clear-press"`; `cancel()` mempertahankan nilai |
+| `placeholder` | `ReactNode` | `"Pick a date"` | Tampil selama belum ada tanggal |
+| `format` | `Intl.DateTimeFormatOptions` | `{ dateStyle: "medium" }` | Cara trigger menulis tanggal |
+| `clearable` | `boolean` | `false` | Tombol yang mengosongkan kolom |
+| `name` | `string` | | Mengirim `YYYY-MM-DD`; di `Field`, nama Field yang dipakai |
+| `required` | `boolean` | `false` | Form tidak bisa dikirim tanpa tanggal |
+| `disabled` | `boolean` | `false` | Redup, dan tidak terbuka |
+| `readOnly` | `boolean` | `false` | Menampilkan tanggal, dan tidak terbuka |
+| `open`, `defaultOpen`, `onOpenChange` | | | Keadaan popover, seperti Popover Base UI |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Ukuran kolom dan kalender |
+| `labels` | `DatePickerLabels` | Inggris | Lihat Label dan terjemahan |
+
+`min`, `max`, `isDateDisabled`, `locale`, `weekStartsOn`, `month`, `defaultMonth`, `onMonthChange`,
+`numberOfMonths`, `showOutsideDays`, dan `renderDay` milik kalender juga menjadi prop Root: lihat
+[Calendar](/id/calendar).
+
+### DatePicker.Popup
+
+Menggambar Portal dan Positioner sendiri, dan menerima `side`, `align` (`"start"`), `sideOffset` (6),
+dan `alignOffset` milik Base UI.
+
+#### Atribut data
+
+| Atribut data pada Trigger | Ada ketika |
+| --- | --- |
+| `data-popup-open` | Popover terbuka |
+| `data-placeholder` pada Value | Belum ada tanggal |
+| `data-readonly`, `data-disabled` | Prop-nya, atau Field-nya, begitu |
+| `data-invalid`, `data-valid`, `data-dirty`, `data-touched`, `data-filled`, `data-focused` | Seperti Field Base UI |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-date-picker` | Root |
+| `ow-date-picker__trigger` | Trigger |
+| `ow-date-picker__trigger--sm`, `ow-date-picker__trigger--md`, `ow-date-picker__trigger--lg` | Trigger, menurut `size` |
+| `ow-date-picker__icon` | Ikon kalender |
+| `ow-date-picker__value` | Value |
+| `ow-date-picker__input` | Input tersembunyi yang dibaca form dan Field |
+| `ow-date-picker__clear` | Clear |
+| `ow-date-picker__popup` | Popup, selain `ow-popover__popup` |
+
+## Aksesibilitas [#accessibility]
+
+Trigger adalah combobox yang membuka dialog: pembaca layar membaca labelnya, lalu tanggalnya. Beri
+label lewat `Field`, atau `aria-label`.
+
+| Tombol | Aksi |
+| --- | --- |
+| Enter, Spasi | Membuka kalender, pada hari terpilih atau hari ini |
+| Panah, Home, End, Page Up, Page Down | Seperti pada [Calendar](/id/calendar) |
+| Enter, Spasi pada hari | Memilihnya, menutup, dan mengembalikan fokus ke trigger |
+| Escape | Menutup, dan mengembalikan fokus ke trigger |
+
+- Clear menjadi perhentian Tab setelah trigger; setelah mengosongkan, fokus kembali ke trigger.
+- Form yang menemukan tanggal wajib kosong memfokuskan trigger.
+- Pada forced colors, kolom digambar dengan outline, dan yang tidak valid dengan outline lebih tebal.
+
+### Label dan terjemahan
+
+| Prop atau kunci `labels` | Bawaan |
+| --- | --- |
+| `placeholder` | `Pick a date` |
+| `clear` | `Clear date` |
+| `dialog` | `Choose date` |
+
+Kunci `labels` milik Calendar (`previousMonth`, `nextMonth`, `day`) masuk objek yang sama.
+
+## Tema [#theming]
+
+Kolom membaca token tema berikut; kalender membaca milik [Calendar](/id/calendar).
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Tanggal, dan warna latar kolom |
+| `--ow-muted` | Placeholder dan ikon kalender |
+| `--ow-critical` | Latar kolom tidak valid |
+| `--ow-focus` | Cincin fokus |
+| `--ow-radius` | Sudut kolom |
+
+`--py` pada Trigger mengatur padding-nya, seperti pada Button.
+
+## Gerak [#motion]
+
+Popup tumbuh dari kolom seperti Popover, dan bulan kalender bergeser seperti
+[Calendar](/id/calendar). Kolom yang menjadi tidak valid bergoyang sekali. Tidak ada yang berjalan
+saat diam. Dengan `prefers-reduced-motion` popup dan bulan hanya memudar, dan kolom tidak valid
+berkedip.

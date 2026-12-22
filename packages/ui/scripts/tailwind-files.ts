@@ -79,6 +79,8 @@ export const components: string[] = [
   "numpad",
   "file-upload",
   "calendar",
+  "date-picker",
+  "date-range-picker",
 ];
 
 const HEADER = "// Generated from";

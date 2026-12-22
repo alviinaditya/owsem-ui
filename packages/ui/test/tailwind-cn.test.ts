@@ -38,6 +38,11 @@ import {
 } from "../src/tailwind/command-menu/command-menu-variants";
 import { contextMenuSlots } from "../src/tailwind/context-menu/context-menu-variants";
 import { copyButtonSlots } from "../src/tailwind/copy-button/copy-button-variants";
+import {
+  datePickerSlots,
+  datePickerTriggerVariants,
+} from "../src/tailwind/date-picker/date-picker-variants";
+import { dateRangePickerSlots } from "../src/tailwind/date-range-picker/date-range-picker-variants";
 import { dialogSlots } from "../src/tailwind/dialog/dialog-variants";
 import { drawerSlots } from "../src/tailwind/drawer/drawer-variants";
 import {
@@ -198,6 +203,8 @@ const all = classNames(
     emptyStateSlots,
     paginationSlots,
     calendarSlots,
+    datePickerSlots,
+    dateRangePickerSlots,
     passwordInputSlots,
     numpadSlots,
     fileUploadSlots,
@@ -239,6 +246,7 @@ const all = classNames(
     emptyStateVariants({ size }),
     emptyStateVariants({ size, tone: "critical" }),
     calendarVariants({ size }),
+    datePickerTriggerVariants({ size }),
     paginationVariants({ size }),
     ...(["link", "previous", "next"] as const).map((part) =>
       paginationLinkVariants({ size, part }),
@@ -710,17 +718,23 @@ describe("a user's className wins over File Upload", () => {
   });
 });
 
-describe("a user's className wins over Calendar", () => {
+describe("a user's className wins over Calendar and the date pickers", () => {
   const tokens = (value: string) => value.split(" ");
   const gone = (value: string, names: string[]) => {
     for (const name of names) expect(tokens(value), name).not.toContain(name);
   };
 
-  test("on the day and the root", () => {
+  test("on the day, the root, and the trigger", () => {
     gone(cn(calendarSlots.day, "rounded-none bg-red-500"), [
       "rounded-[calc(var(--_cell)/2)]",
       "bg-transparent",
     ]);
     gone(cn(calendarVariants({ size: "md" }), "gap-1 text-lg"), ["gap-[16px]", "text-[0.875rem]"]);
+    gone(cn(datePickerTriggerVariants({ size: "md" }), "rounded-none min-w-0 px-8 bg-red-500"), [
+      "rounded-(--ow-radius)",
+      "min-w-[min(100%,13em)]",
+      "bg-(color:--_bg)",
+    ]);
+    gone(cn(datePickerSlots.popup, "p-0"), ["p-[12px]"]);
   });
 });

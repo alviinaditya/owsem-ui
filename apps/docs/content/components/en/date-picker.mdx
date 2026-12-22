@@ -1,0 +1,169 @@
+---
+title: Date Picker
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/base`. To copy the source into your project instead, use the `date-picker`
+item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { DatePicker } from "owsem-ui/base";
+
+export function ReportDate() {
+  return <DatePicker.Root aria-label="Report date" name="date" />;
+}
+```
+
+A field that opens a [Calendar](/en/calendar) in a popover. It shows the date through
+`Intl.DateTimeFormat(locale, { dateStyle: "medium" })`, and choosing one closes the popover.
+
+**Typing a date is not supported.** The date is chosen from the calendar. Where people need to type
+it, use a native `<input type="date">`.
+
+### Values and forms
+
+`value` is a `Date` at local midnight, or `null`; only its year, month, and day are read. With
+`name`, a form submits it as `YYYY-MM-DD`, and empty while there is none. Inside a `Field`, the Field
+gives the label, description, error, and invalid state; `Field.Root validate` and
+`Form onFormSubmit` get the same `YYYY-MM-DD` string. `required` holds back a form with no date.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Without children, Root draws a Trigger, a Clear button when `clearable`, and the Popup.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-date-picker` | Holds the value |
+| <Part name="Trigger" /> | `button.ow-date-picker__trigger` | The Field's control: a calendar icon and the Value |
+| <Part name="Value" /> | `span.ow-date-picker__value` | The date or the placeholder |
+| <Part name="Clear" /> | `button.ow-date-picker__clear` | Shown while there is a value |
+| Popup | `div.ow-date-picker__popup` | Popover's panel; without children, a Calendar |
+| Calendar | `div.ow-calendar` | The Calendar with the picker's value |
+
+```tsx
+import { DatePicker } from "owsem-ui/base";
+
+<DatePicker.Root aria-label="Report date">
+  <DatePicker.Trigger />
+  <DatePicker.Popup>
+    <DatePicker.Calendar />
+    <p>Sales close at 23:00.</p>
+  </DatePicker.Popup>
+</DatePicker.Root>;
+```
+
+## API reference [#api]
+
+Every part takes `className`, `style`, `render`, and `ref`. Trigger is Base UI's Popover trigger, so
+it takes its props too.
+
+### DatePicker.Root
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value`, `defaultValue` | `Date \| null` | `null` | Controlled, or the date at first |
+| `onValueChange` | `(value, details) => void` | | `details.reason` is `"day-press"` or `"clear-press"`; `cancel()` keeps the value |
+| `placeholder` | `ReactNode` | `"Pick a date"` | Shown while there is no date |
+| `format` | `Intl.DateTimeFormatOptions` | `{ dateStyle: "medium" }` | How the trigger writes the date |
+| `clearable` | `boolean` | `false` | A button that empties the field |
+| `name` | `string` | | Submits `YYYY-MM-DD`; in a `Field`, the Field's name wins |
+| `required` | `boolean` | `false` | A form cannot be submitted without a date |
+| `disabled` | `boolean` | `false` | Dimmed, and does not open |
+| `readOnly` | `boolean` | `false` | Shows the date, and does not open |
+| `open`, `defaultOpen`, `onOpenChange` | | | The popover's state, as Base UI's Popover |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | The field's and the calendar's |
+| `labels` | `DatePickerLabels` | English | See Labels and translation |
+
+The calendar's `min`, `max`, `isDateDisabled`, `locale`, `weekStartsOn`, `month`, `defaultMonth`,
+`onMonthChange`, `numberOfMonths`, `showOutsideDays`, and `renderDay` are props of the Root too: see
+[Calendar](/en/calendar).
+
+### DatePicker.Popup
+
+Draws its own Portal and Positioner, and takes Base UI's `side`, `align` (`"start"`), `sideOffset`
+(6), and `alignOffset`.
+
+#### Data attributes
+
+| Data attribute on the Trigger | Present when |
+| --- | --- |
+| `data-popup-open` | The popover is open |
+| `data-placeholder` on the Value | There is no date |
+| `data-readonly`, `data-disabled` | The prop, or the Field, says so |
+| `data-invalid`, `data-valid`, `data-dirty`, `data-touched`, `data-filled`, `data-focused` | As Base UI's Field |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-date-picker` | Root |
+| `ow-date-picker__trigger` | Trigger |
+| `ow-date-picker__trigger--sm`, `ow-date-picker__trigger--md`, `ow-date-picker__trigger--lg` | Trigger, by `size` |
+| `ow-date-picker__icon` | The calendar icon |
+| `ow-date-picker__value` | Value |
+| `ow-date-picker__input` | The hidden input the form and Field read |
+| `ow-date-picker__clear` | Clear |
+| `ow-date-picker__popup` | Popup, besides Popover's `ow-popover__popup` |
+
+## Accessibility [#accessibility]
+
+The trigger is a combobox that opens a dialog: a screen reader reads its label, then the date. Give
+it a label with a `Field`, or `aria-label`.
+
+| Key | Action |
+| --- | --- |
+| Enter, Space | Opens the calendar, on the chosen day or today |
+| Arrow keys, Home, End, Page Up, Page Down | As on [Calendar](/en/calendar) |
+| Enter, Space on a day | Chooses it, closes, and returns focus to the trigger |
+| Escape | Closes, and returns focus to the trigger |
+
+- Clear is a Tab stop after the trigger; after it empties the field, focus returns to the trigger.
+- A form that finds a required date missing focuses the trigger.
+- In forced colors, the field is drawn by its outline, and an invalid one by a thicker one.
+
+### Labels and translation
+
+| Prop or `labels` key | Default |
+| --- | --- |
+| `placeholder` | `Pick a date` |
+| `clear` | `Clear date` |
+| `dialog` | `Choose date` |
+
+Calendar's `labels` keys (`previousMonth`, `nextMonth`, `day`) go in the same object.
+
+## Theming [#theming]
+
+The field reads these theme tokens; the calendar reads [Calendar's](/en/calendar).
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The date, and the field's tint |
+| `--ow-muted` | The placeholder and the calendar icon |
+| `--ow-critical` | The invalid field's tint |
+| `--ow-focus` | Focus ring |
+| `--ow-radius` | The field's corners |
+
+`--py` on the Trigger sets its padding, as on a Button.
+
+## Motion [#motion]
+
+The popup grows out of the field as a Popover does, and the calendar's month slides as
+[Calendar](/en/calendar) does. A field that turns invalid shakes once. Nothing runs at rest. With
+`prefers-reduced-motion` the popup and month only fade, and an invalid field blinks.

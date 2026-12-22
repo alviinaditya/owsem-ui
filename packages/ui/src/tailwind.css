@@ -274,6 +274,28 @@
   }
 }
 
+/* Date Picker rejects with Input's shake, and blinks when motion is reduced. */
+@keyframes ow-date-picker-shake {
+  20% {
+    transform: translateX(calc(-4px * var(--ow-motion-scale)));
+  }
+  40% {
+    transform: translateX(calc(4px * var(--ow-motion-scale)));
+  }
+  60% {
+    transform: translateX(calc(-2px * var(--ow-motion-scale)));
+  }
+  80% {
+    transform: translateX(calc(2px * var(--ow-motion-scale)));
+  }
+}
+
+@keyframes ow-date-picker-blink {
+  from {
+    opacity: 0.6;
+  }
+}
+
 /*
  * A Toolbar item's rules have no specificity, so a control rendered as an item (a Toggle, a
  * Button) keeps its own look. Write it last: `hover:ow-toolbar-quiet:bg-ow-hover`.

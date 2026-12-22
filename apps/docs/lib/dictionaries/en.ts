@@ -243,6 +243,8 @@ export const en = {
     breadcrumb: "Where this page sits in the site, as a trail of links.",
     pagination: "The pages of a long list, with Previous and Next.",
     calendar: "A month grid for a date or a range, on Date and Intl.",
+    "date-picker": "A field that opens a calendar in a popover.",
+    "date-range-picker": "A field that opens a range calendar with presets.",
     "progress-steps": "The steps of a long-running job, each with its status.",
     "tag-input":
       "A field of free-text tags: Enter, a comma, or a paste turns text into chips you can remove from the keyboard.",

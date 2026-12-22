@@ -1,0 +1,224 @@
+@import "../button/button.css";
+@import "../popover/popover.css";
+@import "../calendar/calendar.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * A field that opens a calendar. The trigger is Select's: a 6% tint of the text color with no edge
+ * or shadow, as tall as a Button, with a calendar icon before the value and, when it can be
+ * cleared, a button over its end. The popup is Popover's panel around a Calendar.
+ */
+@layer owsem.components {
+  .ow-date-picker {
+    position: relative;
+    display: inline-flex;
+    max-inline-size: 100%;
+  }
+
+  .ow-date-picker__trigger {
+    /* The one input; override it with style. The block padding never drops a target below 24px. */
+    --py: 0.8036em;
+    --_py: max(var(--py), (24px - 1lh) / 2);
+    --px: calc(var(--_py) + (1lh - 1cap) / 2);
+    --icon: calc(1em + 2px);
+    --_bg: color-mix(in oklab, var(--ow-fg) 6%, transparent);
+    --_fg: var(--ow-fg);
+    --_focus: var(--ow-focus);
+    --_critical: var(--ow-critical);
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5em;
+    box-sizing: border-box;
+    /* Wide enough for a long date, so a choice does not resize it. */
+    min-inline-size: min(100%, 13em);
+    margin: 0;
+    padding: var(--_py) var(--px);
+    border: 0;
+    border-radius: var(--ow-radius);
+    /* Invisible until forced colors draw it as the edge (DP-8). */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_bg);
+    color: var(--_fg);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    vertical-align: middle;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ow-date-picker__trigger--sm {
+    --py: 0.6058em;
+    font-size: 0.8125rem;
+  }
+
+  .ow-date-picker__trigger--lg {
+    --py: 0.875em;
+    font-size: 1rem;
+  }
+
+  /* Room for the clear button, there or not, so nothing shifts when it shows. */
+  .ow-date-picker:is([data-clearable], :has(> .ow-date-picker__clear)) > .ow-date-picker__trigger {
+    padding-inline-end: calc(1.5lh + var(--px) + 8px);
+  }
+
+  .ow-date-picker__trigger:where(:focus-visible) {
+    outline: 2px solid var(--_focus);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-date-picker__trigger:where(:hover):where(
+        :not([data-disabled], :disabled, [data-readonly])
+      ) {
+      --_bg: color-mix(in oklab, var(--ow-fg) 9%, transparent);
+    }
+  }
+
+  .ow-date-picker__trigger:where([data-readonly]) {
+    cursor: default;
+  }
+
+  .ow-date-picker__trigger:where([data-popup-open]) {
+    --_bg: color-mix(in oklab, var(--ow-fg) 9%, transparent);
+  }
+
+  .ow-date-picker__trigger:where([data-invalid], [aria-invalid="true"]) {
+    --_bg: color-mix(in oklab, var(--_critical) 14%, transparent);
+  }
+
+  /* Rejects once when it becomes invalid, as Input does (core/shake.ts). */
+  .ow-date-picker__trigger:where([data-invalid], [aria-invalid="true"])[data-armed]:not(
+    [data-shake="off"]
+  ) {
+    will-change: transform;
+    animation: ow-date-picker-shake 320ms var(--ow-ease-out);
+  }
+
+  @keyframes ow-date-picker-shake {
+    20% {
+      transform: translateX(calc(-4px * var(--ow-motion-scale)));
+    }
+    40% {
+      transform: translateX(calc(4px * var(--ow-motion-scale)));
+    }
+    60% {
+      transform: translateX(calc(-2px * var(--ow-motion-scale)));
+    }
+    80% {
+      transform: translateX(calc(2px * var(--ow-motion-scale)));
+    }
+  }
+
+  @keyframes ow-date-picker-blink {
+    from {
+      opacity: 0.6;
+    }
+  }
+
+  .ow-date-picker__trigger:where([data-disabled]) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .ow-date-picker__icon {
+    display: inline-flex;
+    flex: none;
+    inline-size: var(--icon);
+    block-size: var(--icon);
+    margin-inline-start: calc((1cap - var(--icon)) / 2);
+    color: var(--ow-muted);
+  }
+
+  .ow-date-picker__icon > :where(svg) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .ow-date-picker__value {
+    display: block;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    min-block-size: 1lh;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ow-date-picker__value:where([data-placeholder]) {
+    color: var(--ow-muted);
+  }
+
+  /* Under the field, where the browser points its own "required" message. */
+  .ow-date-picker__input {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 50%;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ow-date-picker .ow-date-picker__clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 4px;
+    margin-block: auto;
+    /* A little inside the field, and never under 24px. */
+    --py: 0.3em;
+  }
+
+  /* A disabled field, its own or the Field's, has nothing to clear. */
+  .ow-date-picker__trigger:where([data-disabled]) ~ .ow-date-picker__clear {
+    display: none;
+  }
+
+  .ow-date-picker__popup {
+    max-block-size: var(--available-height);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+  }
+
+  /* FR-20: an invalid field blinks instead of shaking. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-date-picker__trigger:where([data-invalid], [aria-invalid="true"])[data-armed]:not(
+        [data-shake="off"]
+      ) {
+      animation: ow-date-picker-blink 160ms var(--ow-ease-out);
+    }
+  }
+
+  /* More contrast asked for: the field's edge comes back. */
+  @media (prefers-contrast: more) {
+    .ow-date-picker__trigger {
+      box-shadow: inset 0 0 0 1px var(--ow-edge);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ow-date-picker__trigger:where(:focus-visible) {
+      outline-color: Highlight;
+    }
+
+    .ow-date-picker__trigger:where([data-disabled]) {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    .ow-date-picker__trigger:where([data-invalid], [aria-invalid="true"]) {
+      outline-width: 2px;
+      outline-offset: -2px;
+    }
+  }
+}

@@ -40,6 +40,22 @@ The value is a string of digits with `.` as its decimal point, whatever the loca
 `Number(value)` reads it. An amount has no leading zeros: `000` on an empty value gives `0`. Set
 `allowLeadingZeros` for a PIN or a code.
 
+In a form, put it in a [Field](/en/field): the Field's label names the keypad, its description and
+error describe it, and `required`, the Field's `validate`, and Form's `errors` work as with other
+controls. A form's reset puts `defaultValue` back and calls `onValueChange` with the reason
+`"reset"`; cancel it to keep the value.
+
+```tsx
+<Field.Root name="cash">
+  <Field.Label>Cash received</Field.Label>
+  <Numpad.Root required>
+    <Numpad.Display />
+    <Numpad.Keys />
+  </Numpad.Root>
+  <Field.Error match="valueMissing">Enter the cash received.</Field.Error>
+</Field.Root>
+```
+
 ## Examples [#examples]
 
 <Examples />
@@ -50,7 +66,7 @@ The value is a string of digits with `.` as its decimal point, whatever the loca
 
 | Part | Element | Notes |
 | --- | --- | --- |
-| <Part name="Root" /> | `div.ow-numpad` | `role="group"`; draws Keys without children; a hidden input with `name` |
+| <Part name="Root" /> | `div.ow-numpad` | `role="group"`; draws Keys without children; holds a hidden input for a form and a Field |
 | <Part name="Display" /> | `output.ow-numpad__display` | The value for the locale, or dots |
 | <Part name="Keys" /> | `div.ow-numpad__keys` | The grid; draws the default keys without children |
 | <Part name="Key" /> | `button.ow-numpad__key` | A secondary Button that types its `value` |
@@ -75,13 +91,14 @@ The value is a string of digits with `.` as its decimal point, whatever the loca
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Keys 48, 56, or 64 px tall |
 | `disabled` | `boolean` | `false` | Dims it and takes the keys out of the tab order |
 | `readOnly` | `boolean` | `false` | The keys take focus and change nothing |
-| `invalid` | `boolean` | `false` | The Display turns critical and shakes once |
-| `name` | `string` | | Submits the value with a form, through a hidden input |
+| `invalid` | `boolean` | `false` | The Display turns critical and shakes once. A Field that is invalid does the same |
+| `required` | `boolean` | `false` | A form cannot be submitted while the value is empty |
+| `name` | `string` | | Submits the value with a form, through a hidden input. A Field's `name` wins |
 | `actionsRef` | `Ref<{ keyDown(event): void }>` | | Types a key from your own listener |
 | `labels` | `{ clear?, backspace?, decimal?, count? }` | English | The default keys' names and what a masked value is read as |
 
-`eventDetails` has `reason` (`"digit"`, `"decimal"`, `"delete"`, or `"clear"`), `event`, `trigger`
-(the on-screen key), `cancel()`, and `isCanceled`.
+`eventDetails` has `reason` (`"digit"`, `"decimal"`, `"delete"`, `"clear"`, or `"reset"`),
+`event`, `trigger` (the on-screen key), `cancel()`, and `isCanceled`.
 
 To type from anywhere on the page, pass the page's `keydown` events to `actionsRef`. Keys typed in a
 text field, with a modifier, or already handled are left alone.
@@ -131,6 +148,7 @@ the digits it types, which it shows unless it has children. Calling `preventDefa
 | `data-size` | Always, on the root and the keys |
 | `data-disabled`, `data-readonly` | On the root and the keys, when so |
 | `data-invalid` | On the root, when invalid |
+| `data-valid`, `data-touched`, `data-dirty`, `data-filled`, `data-focused` | On the root, inside a Field, as Base UI's controls set them |
 | `data-empty`, `data-mask` | On the display, while empty or masked |
 | `data-key` | On each key: its digits, `decimal`, `clear`, or `backspace` |
 | `data-held` | On a key while its physical key is down |
@@ -163,9 +181,10 @@ the digits it types, which it shows unless it has children. Calling `preventDefa
 | Delete, Escape | Clear. With nothing to clear, Escape goes on, to close a dialog |
 | `,` or `.` | Type the separator, if there is a Decimal key |
 
-- The Root is a group. Name it with `aria-label` or `aria-labelledby`. It is not a form control of a
-  `Field`: it does not read a Field's label or invalid state, so set `invalid` and write the message
-  beside it.
+- The Root is a group. Name it with `aria-label` or `aria-labelledby`, or put it in a `Field`: the
+  Field's label names it and its description and error describe it. Its own name wins.
+- Inside a Field, a click on the label focuses the keypad, and so does a form whose submit fails
+  because of it.
 - The Display is an `<output>`, a polite live region. Each change is announced in full, so a cashier
   who cannot see the screen hears the total after every press; a quick press replaces the last
   announcement instead of queueing behind it.

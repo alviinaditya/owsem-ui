@@ -2,7 +2,17 @@ import { expect, test } from "@playwright/test";
 import { demo, pageTests, pick, visit } from "./example-page.ts";
 
 pageTests("numpad", {
-  examples: ["Default", "Cash", "PIN", "Quantity", "With an Input", "Sizes", "States"],
+  examples: [
+    "Default",
+    "Cash",
+    "PIN",
+    "Quantity",
+    "With an Input",
+    "In a Field",
+    "In a form",
+    "Sizes",
+    "States",
+  ],
   parts: ["Root", "Display", "Keys", "Key", "Clear", "Decimal", "Backspace"],
   specimen: ".ow-numpad",
 });
@@ -72,6 +82,36 @@ test("the keypad and the Input share one value", async ({ page }) => {
   await expect(input).toHaveValue("123");
   await demo(page).getByRole("button", { name: "Delete" }).click();
   await expect(input).toHaveValue("12");
+});
+
+test("a Field holds an empty or short payment back", async ({ page }) => {
+  await visit(page, "/en/numpad");
+  await pick(page, "In a Field");
+  const pad = demo(page).getByRole("group", { name: "Cash received" });
+  const pay = demo(page).getByRole("button", { name: "Pay" });
+  await pay.click();
+  await expect(demo(page).getByText("Enter the cash received.")).toBeVisible();
+  await expect(pad).toHaveAttribute("data-invalid", "");
+  await expect(pad.getByRole("button", { name: "1", exact: true })).toBeFocused();
+  await page.keyboard.type("4");
+  await expect(demo(page).getByText("That is less than the total due.")).toBeVisible();
+  await page.keyboard.type("00000");
+  await expect(pad).not.toHaveAttribute("data-invalid");
+  await pay.click();
+  await expect(demo(page).getByText(/Paid:\sRp\s400\.000/)).toBeVisible();
+});
+
+test("a form's reset clears the keypad", async ({ page }) => {
+  await visit(page, "/en/numpad");
+  await pick(page, "In a form");
+  const pad = demo(page).getByRole("group", { name: "Opening cash" });
+  await pad.getByRole("button", { name: "5", exact: true }).click();
+  await pad.getByRole("button", { name: "0", exact: true }).click();
+  await demo(page).getByRole("button", { name: "Save" }).click();
+  await expect(demo(page).getByText(/Saved:/)).toBeVisible();
+  await demo(page).getByRole("button", { name: "Reset" }).click();
+  await expect(pad.locator(display)).toHaveText(/Rp\s0/);
+  await expect(demo(page).getByText(/Saved:/)).toBeHidden();
 });
 
 test("nothing on the page overflows a phone's width", async ({ page }, testInfo) => {

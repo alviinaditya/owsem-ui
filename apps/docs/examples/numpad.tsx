@@ -1,6 +1,14 @@
 "use client";
 
-import { Button, Input, Numpad, type NumpadLabels, type NumpadSize } from "owsem-ui/base";
+import {
+  Button,
+  Field,
+  Form,
+  Input,
+  Numpad,
+  type NumpadLabels,
+  type NumpadSize,
+} from "owsem-ui/base";
 import { useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
 import { defineComponent, exampleFile, importPath } from "@/lib/examples";
@@ -16,6 +24,16 @@ const TEXT = {
     short: "Kurang",
     exact: "Uang pas",
     quick: "Nominal cepat",
+    received: "Uang diterima",
+    due: "Total yang harus dibayar Rp 50.000.",
+    empty: "Masukkan uang yang diterima.",
+    tooLittle: "Uang yang diterima kurang dari total.",
+    pay: "Bayar",
+    paid: "Dibayar:",
+    float: "Modal awal",
+    save: "Simpan",
+    reset: "Atur ulang",
+    saved: "Tersimpan:",
     pin: "PIN kasir",
     wrong: "PIN salah. Coba lagi.",
     right: "PIN benar.",
@@ -36,6 +54,16 @@ const TEXT = {
     short: "Still owed",
     exact: "Exact amount",
     quick: "Quick amounts",
+    received: "Cash received",
+    due: "The total due is Rp 50.000.",
+    empty: "Enter the cash received.",
+    tooLittle: "That is less than the total due.",
+    pay: "Pay",
+    paid: "Paid:",
+    float: "Opening cash",
+    save: "Save",
+    reset: "Reset",
+    saved: "Saved:",
     pin: "Cashier PIN",
     wrong: "Wrong PIN. Try again.",
     right: "PIN accepted.",
@@ -53,6 +81,7 @@ const TEXT = {
 const SIZES: readonly NumpadSize[] = ["sm", "md", "lg"];
 const TOTAL = 87_500;
 const QUICK = [50_000, 100_000] as const;
+const DUE = 50_000;
 // The keys' English names are built in; Indonesian ones are passed to Root.
 const LABELS: Record<Lang, NumpadLabels | undefined> = {
   id: {
@@ -236,6 +265,61 @@ function WithInput({ lang }: { lang: Lang }) {
   );
 }
 
+function InField({ lang }: { lang: Lang }) {
+  const t = TEXT[lang];
+  const [paid, setPaid] = useState("");
+  return (
+    <Form className="demo-numpad" onFormSubmit={(values) => setPaid(String(values.cash))}>
+      <Field.Root
+        name="cash"
+        validate={(value) => (value && Number(value) < DUE ? t.tooLittle : null)}
+      >
+        <Field.Label>{t.received}</Field.Label>
+        <Numpad.Root labels={LABELS[lang]} locale="id-ID" maxLength={12} required>
+          <Numpad.Display format={FORMAT} />
+          <Numpad.Keys />
+        </Numpad.Root>
+        <Field.Description>{t.due}</Field.Description>
+        <Field.Error match="valueMissing">{t.empty}</Field.Error>
+        <Field.Error match="customError" />
+      </Field.Root>
+      <Button type="submit">{t.pay}</Button>
+      <output className="demo-numpad-result">
+        {paid ? `${t.paid} ${RUPIAH.format(Number(paid))}` : ""}
+      </output>
+    </Form>
+  );
+}
+
+function InForm({ lang }: { lang: Lang }) {
+  const t = TEXT[lang];
+  const [saved, setSaved] = useState("");
+  return (
+    <Form
+      className="demo-numpad"
+      onFormSubmit={(values) => setSaved(String(values.float))}
+      onReset={() => setSaved("")}
+    >
+      <Field.Root name="float">
+        <Field.Label>{t.float}</Field.Label>
+        <Numpad.Root labels={LABELS[lang]} locale="id-ID" maxLength={12}>
+          <Numpad.Display format={FORMAT} />
+          <Numpad.Keys />
+        </Numpad.Root>
+      </Field.Root>
+      <div className="demo-numpad-actions">
+        <Button type="reset" variant="outline">
+          {t.reset}
+        </Button>
+        <Button type="submit">{t.save}</Button>
+      </div>
+      <output className="demo-numpad-result">
+        {saved ? `${t.saved} ${RUPIAH.format(Number(saved))}` : ""}
+      </output>
+    </Form>
+  );
+}
+
 function Sizes({ lang }: { lang: Lang }) {
   return (
     <div className="demo-numpad-set">
@@ -280,11 +364,10 @@ function States({ lang }: { lang: Lang }) {
   );
 }
 
-const imp = (setup: TokenSetup, ...others: ("button" | "input")[]) => [
-  ...others.map(
-    (name) =>
-      `import { ${name === "button" ? "Button" : "Input"} } from "${importPath(setup, name)}";`,
-  ),
+const EXPORTS = { button: "Button", field: "Field", form: "Form", input: "Input" } as const;
+
+const imp = (setup: TokenSetup, ...others: (keyof typeof EXPORTS)[]) => [
+  ...others.map((name) => `import { ${EXPORTS[name]} } from "${importPath(setup, name)}";`),
   `import { Numpad } from "${importPath(setup, "numpad")}";`,
 ];
 
@@ -294,6 +377,8 @@ const labelProp = (lang: Lang, names: string): string[] =>
 const KEY_NAMES = 'clear: "Hapus semua", backspace: "Hapus"';
 
 const STATE = 'import { useState } from "react";';
+const CASH_FORMAT =
+  'const format = { style: "currency", currency: "IDR", maximumFractionDigits: 0 } as const;';
 
 const digits = (indent: string) =>
   ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => `${indent}<Numpad.Key value="${d}" />`);
@@ -385,7 +470,7 @@ export const numpadDefinition = defineComponent({
             ['  const [cash, setCash] = useState("");', "  const change = Number(cash) - total;"],
             [
               `const total = ${TOTAL};`,
-              'const format = { style: "currency", currency: "IDR", maximumFractionDigits: 0 } as const;',
+              CASH_FORMAT,
               'const rupiah = new Intl.NumberFormat("id-ID", format);',
             ],
           ),
@@ -515,6 +600,98 @@ export const numpadDefinition = defineComponent({
       },
     },
     {
+      id: "field",
+      title: { id: "Di Field", en: "In a Field" },
+      description: {
+        id: "Field memberi Numpad nama, keterangan, dan error. required menahan form yang kosong, dan validate menolak uang di bawah Rp 50.000.",
+        en: "A Field gives the Numpad its name, description, and error. required holds back an empty form, and validate turns down less than Rp 50.000.",
+      },
+      uses: ["Numpad", "Field", "Form", "Button"],
+      demo: (lang) => <InField lang={lang} />,
+      code: (setup, lang) => {
+        const t = TEXT[lang];
+        return [
+          exampleFile(
+            "Payment",
+            imp(setup, "button", "field", "form"),
+            [
+              "<Form onFormSubmit={(values) => console.log(values.cash)}>",
+              "  <Field.Root",
+              '    name="cash"',
+              `    validate={(value) => (value && Number(value) < ${DUE} ? "${t.tooLittle}" : null)}`,
+              "  >",
+              `    <Field.Label>${t.received}</Field.Label>`,
+              ...(lang === "id"
+                ? [
+                    "    <Numpad.Root",
+                    `      labels={{ ${KEY_NAMES} }}`,
+                    '      locale="id-ID"',
+                    "      maxLength={12}",
+                    "      required",
+                    "    >",
+                  ]
+                : ['    <Numpad.Root locale="id-ID" maxLength={12} required>']),
+              "      <Numpad.Display format={format} />",
+              "      <Numpad.Keys />",
+              "    </Numpad.Root>",
+              `    <Field.Description>${t.due}</Field.Description>`,
+              `    <Field.Error match="valueMissing">${t.empty}</Field.Error>`,
+              '    <Field.Error match="customError" />',
+              "  </Field.Root>",
+              `  <Button type="submit">${t.pay}</Button>`,
+              "</Form>",
+            ],
+            [],
+            [CASH_FORMAT],
+          ),
+        ];
+      },
+    },
+    {
+      id: "form",
+      title: { id: "Di form", en: "In a form" },
+      description: {
+        id: "name pada Field mengirim digitnya. Tombol reset mengembalikan Numpad ke defaultValue, di sini kosong, dan onValueChange dipanggil dengan reason reset.",
+        en: "The Field's name submits the digits. A reset button puts the Numpad back to its defaultValue, empty here, and calls onValueChange with the reason reset.",
+      },
+      uses: ["Numpad", "Field", "Form", "Button"],
+      demo: (lang) => <InForm lang={lang} />,
+      code: (setup, lang) => {
+        const t = TEXT[lang];
+        return [
+          exampleFile(
+            "OpeningCash",
+            imp(setup, "button", "field", "form"),
+            [
+              "<Form onFormSubmit={(values) => console.log(values.float)}>",
+              '  <Field.Root name="float">',
+              `    <Field.Label>${t.float}</Field.Label>`,
+              ...(lang === "id"
+                ? [
+                    "    <Numpad.Root",
+                    `      labels={{ ${KEY_NAMES} }}`,
+                    '      locale="id-ID"',
+                    "      maxLength={12}",
+                    "    >",
+                  ]
+                : ['    <Numpad.Root locale="id-ID" maxLength={12}>']),
+              "      <Numpad.Display format={format} />",
+              "      <Numpad.Keys />",
+              "    </Numpad.Root>",
+              "  </Field.Root>",
+              '  <Button type="reset" variant="outline">',
+              `    ${t.reset}`,
+              "  </Button>",
+              `  <Button type="submit">${t.save}</Button>`,
+              "</Form>",
+            ],
+            [],
+            [CASH_FORMAT],
+          ),
+        ];
+      },
+    },
+    {
       id: "sizes",
       title: { id: "Ukuran", en: "Sizes" },
       description: {
@@ -578,8 +755,8 @@ export const numpadDefinition = defineComponent({
       name: "Root",
       selector: ".ow-numpad",
       note: {
-        id: "Div dengan role group yang menyimpan value, menerima keyboard fisik, dan menambahkan input tersembunyi bila diberi name. size-nya menentukan font dan tinggi tombol.",
-        en: "A div with the group role that holds the value, takes a physical keyboard, and adds a hidden input when it has a name. Its size sets the font and the keys' height.",
+        id: "Div dengan role group yang menyimpan value, menerima keyboard fisik, dan membawa input tersembunyi untuk form dan Field. size-nya menentukan font dan tinggi tombol.",
+        en: "A div with the group role that holds the value, takes a physical keyboard, and carries a hidden input for a form and a Field. Its size sets the font and the keys' height.",
       },
     },
     {

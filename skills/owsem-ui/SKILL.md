@@ -673,9 +673,11 @@ import { Numpad } from "owsem-ui/base"; // or "@/components/owsem/numpad"
   columns; change `grid-template-columns` for another layout.
 - Props on Root: `maxLength`, `onValueComplete`, `allowLeadingZeros`, `maxFractionDigits` (2),
   `locale` (`en-US`), `size` (`sm|md|lg`: keys 48, 56, 64 px), `disabled`, `readOnly`, `invalid`,
-  `name` (hidden input), `actionsRef`.
-- Name it with `aria-label` or `aria-labelledby`. It does not read a Field's label or invalid state:
-  set `invalid` yourself and show the message beside it.
+  `required`, `name` (hidden input), `actionsRef`.
+- Name it with `aria-label` or `aria-labelledby`, or put it in a `Field`: label, description, error,
+  `validate`, `disabled`, and Form `errors` by `name` work as with other controls.
+- A form's reset puts `defaultValue` back and calls `onValueChange` with reason `"reset"`
+  (cancelable).
 - A physical keyboard types while focus is inside: digits, Backspace, Delete, Escape, and `,` or `.`
   when there is a Decimal key. For the whole page, call `actions.current?.keyDown(event)` from your
   own `keydown` listener.

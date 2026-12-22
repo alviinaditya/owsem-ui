@@ -41,6 +41,22 @@ Value-nya string angka dengan `.` sebagai titik desimal, apa pun locale-nya, jad
 bisa membacanya. Nominal tidak punya nol di depan: `000` pada value kosong menjadi `0`. Pakai
 `allowLeadingZeros` untuk PIN atau kode.
 
+Di dalam form, letakkan di [Field](/id/field): label Field menamai keypad, keterangan dan errornya
+menjelaskannya, serta `required`, `validate` milik Field, dan `errors` milik Form bekerja seperti pada
+kontrol lain. Reset form mengembalikan `defaultValue` dan memanggil `onValueChange` dengan reason
+`"reset"`; batalkan untuk mempertahankan value.
+
+```tsx
+<Field.Root name="cash">
+  <Field.Label>Uang diterima</Field.Label>
+  <Numpad.Root required>
+    <Numpad.Display />
+    <Numpad.Keys />
+  </Numpad.Root>
+  <Field.Error match="valueMissing">Masukkan uang yang diterima.</Field.Error>
+</Field.Root>
+```
+
 ## Contoh [#examples]
 
 <Examples />
@@ -51,7 +67,7 @@ bisa membacanya. Nominal tidak punya nol di depan: `000` pada value kosong menja
 
 | Bagian | Elemen | Catatan |
 | --- | --- | --- |
-| <Part name="Root" /> | `div.ow-numpad` | `role="group"`; menggambar Keys tanpa children; input tersembunyi bila ada `name` |
+| <Part name="Root" /> | `div.ow-numpad` | `role="group"`; menggambar Keys tanpa children; membawa input tersembunyi untuk form dan Field |
 | <Part name="Display" /> | `output.ow-numpad__display` | Value sesuai locale, atau titik-titik |
 | <Part name="Keys" /> | `div.ow-numpad__keys` | Grid; menggambar tombol bawaan tanpa children |
 | <Part name="Key" /> | `button.ow-numpad__key` | Button secondary yang mengetik `value`-nya |
@@ -76,13 +92,14 @@ bisa membacanya. Nominal tidak punya nol di depan: `000` pada value kosong menja
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Tombol setinggi 48, 56, atau 64 px |
 | `disabled` | `boolean` | `false` | Meredupkan dan mengeluarkan tombol dari urutan tab |
 | `readOnly` | `boolean` | `false` | Tombol bisa difokuskan tetapi tidak mengubah apa pun |
-| `invalid` | `boolean` | `false` | Display menjadi critical dan bergetar sekali |
-| `name` | `string` | | Mengirim value bersama form lewat input tersembunyi |
+| `invalid` | `boolean` | `false` | Display menjadi critical dan bergetar sekali. Field yang invalid berefek sama |
+| `required` | `boolean` | `false` | Form tidak bisa dikirim selama value kosong |
+| `name` | `string` | | Mengirim value bersama form lewat input tersembunyi. `name` milik Field diutamakan |
 | `actionsRef` | `Ref<{ keyDown(event): void }>` | | Mengetik tombol dari listener Anda |
 | `labels` | `{ clear?, backspace?, decimal?, count? }` | English | Nama tombol bawaan dan bacaan value yang disamarkan |
 
-`eventDetails` berisi `reason` (`"digit"`, `"decimal"`, `"delete"`, atau `"clear"`), `event`,
-`trigger` (tombol di layar), `cancel()`, dan `isCanceled`.
+`eventDetails` berisi `reason` (`"digit"`, `"decimal"`, `"delete"`, `"clear"`, atau `"reset"`),
+`event`, `trigger` (tombol di layar), `cancel()`, dan `isCanceled`.
 
 Untuk mengetik dari mana saja di halaman, teruskan event `keydown` halaman ke `actionsRef`. Tombol
 yang diketik di kolom teks, dengan modifier, atau sudah ditangani dibiarkan.
@@ -132,6 +149,7 @@ menerima `value`, angka yang diketiknya, yang ditampilkan bila tidak ada childre
 | `data-size` | Selalu, pada root dan tombol |
 | `data-disabled`, `data-readonly` | Pada root dan tombol, bila demikian |
 | `data-invalid` | Pada root, saat invalid |
+| `data-valid`, `data-touched`, `data-dirty`, `data-filled`, `data-focused` | Pada root, di dalam Field, seperti pada kontrol Base UI |
 | `data-empty`, `data-mask` | Pada display, saat kosong atau disamarkan |
 | `data-key` | Pada tiap tombol: angkanya, `decimal`, `clear`, atau `backspace` |
 | `data-held` | Pada tombol selama tombol fisiknya ditekan |
@@ -164,9 +182,9 @@ menerima `value`, angka yang diketiknya, yang ditampilkan bila tidak ada childre
 | Delete, Escape | Mengosongkan. Bila sudah kosong, Escape diteruskan, untuk menutup dialog |
 | `,` atau `.` | Mengetik pemisah, bila ada tombol Decimal |
 
-- Root adalah group. Beri nama dengan `aria-label` atau `aria-labelledby`. Ia bukan kontrol form
-  milik `Field`: ia tidak membaca label atau status invalid Field, jadi atur `invalid` dan tulis
-  pesannya di sebelahnya.
+- Root adalah group. Beri nama dengan `aria-label` atau `aria-labelledby`, atau letakkan di `Field`:
+  label Field menamainya, keterangan dan errornya menjelaskannya. Nama miliknya sendiri diutamakan.
+- Di dalam Field, klik pada label memfokuskan keypad, begitu juga form yang gagal dikirim karenanya.
 - Display adalah `<output>`, live region yang sopan. Setiap perubahan diumumkan utuh, sehingga kasir
   yang tidak melihat layar mendengar totalnya setelah tiap tekan; tekan yang cepat menggantikan
   pengumuman sebelumnya, bukan mengantre.

@@ -5209,6 +5209,80 @@ body {
   margin: 0;
 }
 
+/* Table with TanStack Table: the search and the count, sort buttons, and the stacked rows. */
+.demo-tanstack {
+  display: grid;
+  gap: 12px;
+}
+
+.demo-tanstack-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.demo-tanstack-search {
+  flex: 1 1 12rem;
+  max-inline-size: 16rem;
+}
+
+.demo-tanstack-count {
+  margin-inline-start: auto;
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A column heading that sorts: it reads as the heading, with its direction beside it. */
+.demo-tanstack-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: -2px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.demo-tanstack-sort > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  opacity: 0.5;
+}
+
+.demo-tanstack [aria-sort] .demo-tanstack-sort,
+.demo-tanstack-sort:hover {
+  color: var(--ow-fg);
+}
+
+.demo-tanstack [aria-sort] .demo-tanstack-sort > svg {
+  opacity: 1;
+}
+
+.demo-tanstack-sort:focus-visible {
+  outline: 2px solid var(--ow-focus);
+  outline-offset: 2px;
+}
+
+.demo-tanstack-empty {
+  padding-block: 32px;
+  color: var(--ow-muted);
+  text-align: center;
+}
+
+/* The checkboxes' column is only as wide as they are. */
+.demo-tanstack :is(thead, tbody) tr > :first-child:not([colspan]) {
+  inline-size: 1px;
+  padding-inline-end: 0;
+}
+
 /* Table's footer with pages: the range, the rows per page, and the pages at the end; narrower, it wraps. */
 .demo-table-pager {
   display: flex;

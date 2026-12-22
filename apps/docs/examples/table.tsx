@@ -1,12 +1,29 @@
 "use client";
 
-import { Pagination, paginationRange, Select } from "owsem-ui/base";
-import { Table } from "owsem-ui/owsem";
+import {
+  columnFilteringFeature,
+  createColumnHelper,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  filterFn_includesString,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import { Checkbox, Pagination, paginationRange, Select } from "owsem-ui/base";
+import { SearchInput, Table } from "owsem-ui/owsem";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
+import type { CodeFile } from "@/components/component-page/types";
+import { Icon } from "@/components/icons/icon";
 import { defineComponent, exampleFile, importPath, literal } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
-import { isDefaultSetup, type TokenSetup } from "@/lib/token-setup";
+import { isDefaultSetup, type TokenSetup, withPrefix } from "@/lib/token-setup";
 
 const TEXT = {
   id: {
@@ -430,6 +447,592 @@ const invoice = ([id, status, method, amount]: string[]) => ({
   amount: amount as string,
 });
 
+/** The words of the TanStack Table example. */
+const GRID = {
+  id: {
+    search: "Cari tagihan",
+    clear: "Hapus pencarian",
+    selectAll: "Pilih semua tagihan",
+    select: "Pilih",
+    empty: "Tidak ada tagihan yang cocok.",
+    selected: (count: number, total: number) => `${count} dari ${total} dipilih`,
+  },
+  en: {
+    search: "Search invoices",
+    clear: "Clear search",
+    selectAll: "Select all invoices",
+    select: "Select",
+    empty: "No invoices match your search.",
+    selected: (count: number, total: number) => `${count} of ${total} selected`,
+  },
+} satisfies Record<Lang, Record<string, unknown>>;
+
+/** TanStack Table v9 takes what it uses: each feature, its row model, and its functions. */
+const features = tableFeatures({
+  rowSortingFeature,
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  sortedRowModel: createSortedRowModel(),
+  filteredRowModel: createFilteredRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric },
+  filterFns: { includesString: filterFn_includesString },
+});
+
+/** An invoice with its amount as a number, so it sorts as one. */
+const records = (lang: Lang) =>
+  manyRows(lang)
+    .map(invoice)
+    .map((item) => ({ ...item, amount: Number(item.amount.slice(1)) }));
+
+type Invoice = ReturnType<typeof records>[number];
+
+const column = createColumnHelper<typeof features, Invoice>();
+
+const columnsFor = (lang: Lang) => {
+  const [id, status, method, amount] = TEXT[lang].columns as [string, string, string, string];
+  const words = GRID[lang];
+  return column.columns([
+    column.display({
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox.Root
+          aria-label={words.selectAll}
+          checked={table.getIsAllRowsSelected()}
+          indeterminate={!table.getIsAllRowsSelected() && table.getIsSomeRowsSelected()}
+          onCheckedChange={(checked) => table.toggleAllRowsSelected(checked)}
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox.Root
+          aria-label={`${words.select} ${row.id}`}
+          checked={row.getIsSelected()}
+          onCheckedChange={(checked) => row.toggleSelected(checked)}
+        />
+      ),
+    }),
+    column.accessor("id", { header: id, sortFn: "alphanumeric" }),
+    column.accessor("status", { header: status, sortFn: "alphanumeric" }),
+    column.accessor("method", { header: method, sortFn: "alphanumeric" }),
+    column.accessor("amount", {
+      header: amount,
+      cell: (info) => `$${info.getValue().toFixed(2)}`,
+      sortDescFirst: false,
+      enableGlobalFilter: false,
+    }),
+  ]);
+};
+
+// Stable between renders, as the table needs them.
+const COLUMNS = { id: columnsFor("id"), en: columnsFor("en") };
+const RECORDS = { id: records("id"), en: records("en") };
+
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
+const SORT_ICON = { asc: "arrow-up", desc: "arrow-down" } as const;
+
+/** Table's parts drawing what TanStack Table gives them: sorted, filtered, paged, and selected. */
+function Headless({ lang }: { lang: Lang }) {
+  const t = TEXT[lang];
+  const more = MORE[lang];
+  const words = GRID[lang];
+  const columns = COLUMNS[lang];
+  const table = useTable({
+    features,
+    columns,
+    data: RECORDS[lang],
+    getRowId: (row) => row.id,
+    globalFilterFn: "includesString",
+    enableMultiSort: false,
+    initialState: { pagination: { pageIndex: 0, pageSize: 5 } },
+  });
+  const { pageIndex, pageSize } = table.state.pagination;
+  const page = pageIndex + 1;
+  const pageCount = Math.max(1, table.getPageCount());
+  const total = table.getRowCount();
+  const rows = table.getRowModel().rows;
+  const from = total === 0 ? 0 : pageIndex * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+  const button = <button type="button" />;
+  return (
+    <div className="demo-tanstack" style={WIDTH}>
+      <div className="demo-tanstack-bar">
+        <span className="demo-tanstack-search">
+          <SearchInput
+            aria-label={words.search}
+            placeholder={words.search}
+            labels={{ clear: words.clear }}
+            value={table.state.globalFilter ?? ""}
+            onValueChange={(value) => table.setGlobalFilter(value)}
+          />
+        </span>
+        <span className="demo-tanstack-count" role="status">
+          {words.selected(table.getSelectedRowIds().length, RECORDS[lang].length)}
+        </span>
+      </div>
+      {/* The headings have the controls, so narrow it scrolls: stacking would hide them. */}
+      <Table.Root layout="table" nowrap aria-label={t.caption}>
+        <Table.Header>
+          {table.getHeaderGroups().map((group) => (
+            <Table.Row key={group.id}>
+              {group.headers.map((header) => {
+                const sorted = header.column.getIsSorted();
+                const label = <table.FlexRender header={header} />;
+                return (
+                  <Table.Head key={header.id} aria-sort={sorted ? ARIA_SORT[sorted] : undefined}>
+                    {header.column.getCanSort() ? (
+                      <button
+                        type="button"
+                        className="demo-tanstack-sort"
+                        onClick={header.column.getToggleSortingHandler()}
+                      >
+                        {label}
+                        <Icon name={sorted ? SORT_ICON[sorted] : "chevrons-up-down"} size={14} />
+                      </button>
+                    ) : (
+                      label
+                    )}
+                  </Table.Head>
+                );
+              })}
+            </Table.Row>
+          ))}
+        </Table.Header>
+        <Table.Body>
+          {rows.map((row) => (
+            <Table.Row key={row.id}>
+              {row.getAllCells().map((cell) => (
+                <Table.Cell key={cell.id}>
+                  <table.FlexRender cell={cell} />
+                </Table.Cell>
+              ))}
+            </Table.Row>
+          ))}
+          {rows.length === 0 ? (
+            <Table.Row>
+              <Table.Cell colSpan={columns.length} className="demo-tanstack-empty">
+                {words.empty}
+              </Table.Cell>
+            </Table.Row>
+          ) : null}
+        </Table.Body>
+        <Table.Footer>
+          <Table.Row>
+            <Table.Cell colSpan={columns.length}>
+              <span className="demo-table-pager">
+                <span className="demo-pagination-range">{more.range(from, to, total)}</span>
+                <span className="demo-pagination-rows">
+                  <span aria-hidden="true">{more.rows}</span>
+                  <Select.Root
+                    size="sm"
+                    value={String(pageSize)}
+                    onValueChange={(value) => {
+                      if (value === null) return;
+                      table.setPagination({ pageIndex: 0, pageSize: Number(value) });
+                    }}
+                  >
+                    <Select.Trigger aria-label={more.rows} className="demo-pagination-size" />
+                    <Select.Popup>
+                      {PAGE_SIZES.map((size) => (
+                        <Select.Item key={size} value={String(size)}>
+                          {size}
+                        </Select.Item>
+                      ))}
+                    </Select.Popup>
+                  </Select.Root>
+                </span>
+                <Pagination.Root aria-label={more.pages} size="sm">
+                  <Pagination.List>
+                    <Pagination.Item>
+                      <Pagination.Previous
+                        render={button}
+                        label={more.previous}
+                        iconOnly
+                        disabled={page <= 1}
+                        onClick={() => table.previousPage()}
+                      />
+                    </Pagination.Item>
+                    {paginationRange({ page, pageCount }).map((item) =>
+                      typeof item === "number" ? (
+                        <Pagination.Item key={item}>
+                          <Pagination.Link
+                            render={button}
+                            current={item === page}
+                            onClick={() => table.setPageIndex(item - 1)}
+                          >
+                            {item}
+                          </Pagination.Link>
+                        </Pagination.Item>
+                      ) : (
+                        <Pagination.Item key={item}>
+                          <Pagination.Ellipsis />
+                        </Pagination.Item>
+                      ),
+                    )}
+                    <Pagination.Item>
+                      <Pagination.Next
+                        render={button}
+                        label={more.next}
+                        iconOnly
+                        disabled={page >= pageCount}
+                        onClick={() => table.nextPage()}
+                      />
+                    </Pagination.Item>
+                  </Pagination.List>
+                </Pagination.Root>
+              </span>
+            </Table.Cell>
+          </Table.Row>
+        </Table.Footer>
+      </Table.Root>
+    </div>
+  );
+}
+
+/** The CSS the TanStack Table sample needs: its toolbar, sort buttons, and pager. */
+const GRID_CSS = `.invoices {
+  display: grid;
+  gap: 12px;
+}
+
+.invoices-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.invoices-search {
+  flex: 1 1 12rem;
+  max-inline-size: 16rem;
+}
+
+.invoices-count {
+  margin-inline-start: auto;
+}
+
+.invoices-count,
+.invoices-pager {
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoices-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-weight: 400;
+}
+
+.invoices-pager > nav {
+  margin-inline-start: auto;
+}
+
+/* A column heading that sorts: it reads as the heading, with its direction beside it. */
+.invoices-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: -2px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.invoices-sort > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  opacity: 0.5;
+}
+
+.invoices [aria-sort] .invoices-sort,
+.invoices-sort:hover {
+  color: var(--ow-fg);
+}
+
+.invoices [aria-sort] .invoices-sort > svg {
+  opacity: 1;
+}
+
+.invoices-sort:focus-visible {
+  outline: 2px solid var(--ow-focus);
+  outline-offset: 2px;
+}
+
+.invoices-empty {
+  padding-block: 32px;
+  color: var(--ow-muted);
+  text-align: center;
+}
+
+/* The checkboxes' column is only as wide as they are. */
+.invoices :is(thead, tbody) tr > :first-child:not([colspan]) {
+  inline-size: 1px;
+  padding-inline-end: 0;
+}`;
+
+/** A component of the visitor's setup from `owsem-ui/owsem`, or the CLI's copy. */
+const owsemPath = (setup: TokenSetup, item: string) =>
+  isDefaultSetup(setup) ? "owsem-ui/owsem" : `@/components/owsem/${item}`;
+
+/** The TanStack Table sample: the columns, the component, and its CSS. */
+function headlessSample(setup: TokenSetup, lang: Lang): CodeFile[] {
+  const t = TEXT[lang];
+  const more = MORE[lang];
+  const words = GRID[lang];
+  const [id, status, method, amount] = t.columns as [string, string, string, string];
+  const range = lang === "id" ? "{from}–{to} dari {total}" : "{from}–{to} of {total}";
+  const selected =
+    lang === "id"
+      ? "{table.getSelectedRowIds().length} dari {invoices.length} dipilih"
+      : "{table.getSelectedRowIds().length} of {invoices.length} selected";
+  const component = exampleFile(
+    "Invoices",
+    [
+      "import {",
+      "  columnFilteringFeature,",
+      "  createColumnHelper,",
+      "  createFilteredRowModel,",
+      "  createPaginatedRowModel,",
+      "  createSortedRowModel,",
+      "  filterFn_includesString,",
+      "  globalFilteringFeature,",
+      "  rowPaginationFeature,",
+      "  rowSelectionFeature,",
+      "  rowSortingFeature,",
+      "  sortFn_alphanumeric,",
+      "  tableFeatures,",
+      "  useTable,",
+      '} from "@tanstack/react-table";',
+      'import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";',
+      `import { Checkbox } from "${importPath(setup, "checkbox")}";`,
+      `import { Pagination, paginationRange } from "${importPath(setup, "pagination")}";`,
+      `import { Select } from "${importPath(setup, "select")}";`,
+      `import { SearchInput } from "${owsemPath(setup, "search-input")}";`,
+      `import { Table } from "${owsemPath(setup, "table")}";`,
+      'import "./invoices.css";',
+    ],
+    [
+      '<div className="invoices">',
+      '  <div className="invoices-bar">',
+      '    <span className="invoices-search">',
+      "      <SearchInput",
+      `        aria-label="${words.search}"`,
+      `        placeholder="${words.search}"`,
+      `        labels={{ clear: "${words.clear}" }}`,
+      '        value={table.state.globalFilter ?? ""}',
+      "        onValueChange={(value) => table.setGlobalFilter(value)}",
+      "      />",
+      "    </span>",
+      '    <span className="invoices-count" role="status">',
+      `      ${selected}`,
+      "    </span>",
+      "  </div>",
+      "  {/* The headings have the controls, so narrow it scrolls: stacking would hide them. */}",
+      `  <Table.Root layout="table" nowrap aria-label="${t.caption}">`,
+      "    <Table.Header>",
+      "      {table.getHeaderGroups().map((group) => (",
+      "        <Table.Row key={group.id}>",
+      "          {group.headers.map((header) => {",
+      "            const sorted = header.column.getIsSorted();",
+      "            const SortIcon = sorted ? SORT_ICON[sorted] : ChevronsUpDown;",
+      "            const label = <table.FlexRender header={header} />;",
+      "            return (",
+      "              <Table.Head key={header.id} aria-sort={sorted ? ARIA_SORT[sorted] : undefined}>",
+      "                {header.column.getCanSort() ? (",
+      "                  <button",
+      '                    type="button"',
+      '                    className="invoices-sort"',
+      "                    onClick={header.column.getToggleSortingHandler()}",
+      "                  >",
+      "                    {label}",
+      '                    <SortIcon aria-hidden="true" />',
+      "                  </button>",
+      "                ) : (",
+      "                  label",
+      "                )}",
+      "              </Table.Head>",
+      "            );",
+      "          })}",
+      "        </Table.Row>",
+      "      ))}",
+      "    </Table.Header>",
+      "    <Table.Body>",
+      "      {rows.map((row) => (",
+      "        <Table.Row key={row.id}>",
+      "          {row.getAllCells().map((cell) => (",
+      "            <Table.Cell key={cell.id}>",
+      "              <table.FlexRender cell={cell} />",
+      "            </Table.Cell>",
+      "          ))}",
+      "        </Table.Row>",
+      "      ))}",
+      "      {rows.length === 0 ? (",
+      "        <Table.Row>",
+      '          <Table.Cell colSpan={columns.length} className="invoices-empty">',
+      `            ${words.empty}`,
+      "          </Table.Cell>",
+      "        </Table.Row>",
+      "      ) : null}",
+      "    </Table.Body>",
+      "    <Table.Footer>",
+      "      <Table.Row>",
+      "        <Table.Cell colSpan={columns.length}>",
+      '          <span className="invoices-pager">',
+      `            <span>${range}</span>`,
+      `            <span aria-hidden="true">${more.rows}</span>`,
+      "            <Select.Root",
+      '              size="sm"',
+      "              value={String(pageSize)}",
+      "              onValueChange={(value) => {",
+      "                if (value === null) return;",
+      "                table.setPagination({ pageIndex: 0, pageSize: Number(value) });",
+      "              }}",
+      "            >",
+      `              <Select.Trigger aria-label="${more.rows}" />`,
+      "              <Select.Popup>",
+      "                {[5, 10, 20].map((size) => (",
+      "                  <Select.Item key={size} value={String(size)}>",
+      "                    {size}",
+      "                  </Select.Item>",
+      "                ))}",
+      "              </Select.Popup>",
+      "            </Select.Root>",
+      `            <Pagination.Root aria-label="${more.pages}" size="sm">`,
+      "              <Pagination.List>",
+      "                <Pagination.Item>",
+      "                  <Pagination.Previous",
+      '                    render={<button type="button" />}',
+      `                    label="${more.previous}"`,
+      "                    iconOnly",
+      "                    disabled={page <= 1}",
+      "                    onClick={() => table.previousPage()}",
+      "                  />",
+      "                </Pagination.Item>",
+      "                {paginationRange({ page, pageCount }).map((item) =>",
+      '                  typeof item === "number" ? (',
+      "                    <Pagination.Item key={item}>",
+      "                      <Pagination.Link",
+      '                        render={<button type="button" />}',
+      "                        current={item === page}",
+      "                        onClick={() => table.setPageIndex(item - 1)}",
+      "                      >",
+      "                        {item}",
+      "                      </Pagination.Link>",
+      "                    </Pagination.Item>",
+      "                  ) : (",
+      "                    <Pagination.Item key={item}>",
+      "                      <Pagination.Ellipsis />",
+      "                    </Pagination.Item>",
+      "                  ),",
+      "                )}",
+      "                <Pagination.Item>",
+      "                  <Pagination.Next",
+      '                    render={<button type="button" />}',
+      `                    label="${more.next}"`,
+      "                    iconOnly",
+      "                    disabled={page >= pageCount}",
+      "                    onClick={() => table.nextPage()}",
+      "                  />",
+      "                </Pagination.Item>",
+      "              </Pagination.List>",
+      "            </Pagination.Root>",
+      "          </span>",
+      "        </Table.Cell>",
+      "      </Table.Row>",
+      "    </Table.Footer>",
+      "  </Table.Root>",
+      "</div>",
+    ],
+    [
+      "  const table = useTable({",
+      "    features,",
+      "    columns,",
+      "    data: invoices,",
+      "    getRowId: (row) => row.id,",
+      '    globalFilterFn: "includesString",',
+      "    enableMultiSort: false,",
+      "    initialState: { pagination: { pageIndex: 0, pageSize: 5 } },",
+      "  });",
+      "  const { pageIndex, pageSize } = table.state.pagination;",
+      "  const page = pageIndex + 1;",
+      "  const pageCount = Math.max(1, table.getPageCount());",
+      "  const total = table.getRowCount();",
+      "  const rows = table.getRowModel().rows;",
+      "  const from = total === 0 ? 0 : pageIndex * pageSize + 1;",
+      "  const to = Math.min(page * pageSize, total);",
+    ],
+    [
+      "// Register only what the table uses: each feature, its row model, and its functions.",
+      "const features = tableFeatures({",
+      "  rowSortingFeature,",
+      "  columnFilteringFeature,",
+      "  globalFilteringFeature,",
+      "  rowPaginationFeature,",
+      "  rowSelectionFeature,",
+      "  sortedRowModel: createSortedRowModel(),",
+      "  filteredRowModel: createFilteredRowModel(),",
+      "  paginatedRowModel: createPaginatedRowModel(),",
+      "  sortFns: { alphanumeric: sortFn_alphanumeric },",
+      "  filterFns: { includesString: filterFn_includesString },",
+      "});",
+      "",
+      `const statuses = ${literal([t.paid, t.pending, t.unpaid])};`,
+      `const invoices = Array.from({ length: ${TOTAL} }, (_, i) => ({`,
+      `  id: \`INV-\${String(i + 1).padStart(3, "0")}\`,`,
+      "  status: statuses[i % 3] as string,",
+      `  method: i % 2 ? ${JSON.stringify(t.transfer)} : ${JSON.stringify(t.card)},`,
+      "  amount: 100 + ((i * 70) % 450),",
+      "}));",
+      "",
+      "const column = createColumnHelper<typeof features, (typeof invoices)[number]>();",
+      "",
+      "const columns = column.columns([",
+      "  column.display({",
+      '    id: "select",',
+      "    header: ({ table }) => (",
+      "      <Checkbox.Root",
+      `        aria-label="${words.selectAll}"`,
+      "        checked={table.getIsAllRowsSelected()}",
+      "        indeterminate={!table.getIsAllRowsSelected() && table.getIsSomeRowsSelected()}",
+      "        onCheckedChange={(checked) => table.toggleAllRowsSelected(checked)}",
+      "      />",
+      "    ),",
+      "    cell: ({ row }) => (",
+      "      <Checkbox.Root",
+      `        aria-label={\`${words.select} \${row.id}\`}`,
+      "        checked={row.getIsSelected()}",
+      "        onCheckedChange={(checked) => row.toggleSelected(checked)}",
+      "      />",
+      "    ),",
+      "  }),",
+      `  column.accessor("id", { header: "${id}", sortFn: "alphanumeric" }),`,
+      `  column.accessor("status", { header: "${status}", sortFn: "alphanumeric" }),`,
+      `  column.accessor("method", { header: "${method}", sortFn: "alphanumeric" }),`,
+      '  column.accessor("amount", {',
+      `    header: "${amount}",`,
+      "    cell: (info) => `$${info.getValue().toFixed(2)}`,",
+      "    sortDescFirst: false,",
+      "    enableGlobalFilter: false,",
+      "  }),",
+      "]);",
+      "",
+      'const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;',
+      "const SORT_ICON = { asc: ArrowUp, desc: ArrowDown };",
+    ],
+  );
+  return [component, { name: "invoices.css", code: withPrefix(GRID_CSS, setup.prefix) }];
+}
+
 export const tableDefinition = defineComponent({
   item: "table",
   imports: ["Table"],
@@ -831,6 +1434,17 @@ export const tableDefinition = defineComponent({
           ),
         ];
       },
+    },
+    {
+      id: "tanstack-table",
+      title: { id: "TanStack Table", en: "TanStack Table" },
+      description: {
+        id: "TanStack Table v9 sebagai mesin headless: urutan lewat tombol di judul kolom, pencarian, pilihan baris dengan Checkbox, dan halaman, digambar dengan bagian-bagian Table.",
+        en: "TanStack Table v9 as the headless engine: sorting from the column headings, a search, row selection with Checkbox, and pages, drawn with Table's parts.",
+      },
+      uses: ["Table", "Checkbox", "SearchInput", "Pagination", "paginationRange", "Select"],
+      demo: (lang) => <Headless lang={lang} />,
+      code: headlessSample,
     },
   ],
   anatomy: {

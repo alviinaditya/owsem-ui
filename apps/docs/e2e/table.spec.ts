@@ -11,6 +11,7 @@ pageTests("table", {
     "Rows that open",
     "Grouped rows",
     "With pages",
+    "TanStack Table",
   ],
   parts: [
     "Root",
@@ -150,4 +151,59 @@ test("the footer pages through the rows, and a new page size goes back to page 1
   await expect(rows).toHaveCount(10);
   await expect(rows.first()).toContainText("INV-001");
   await expect(demo(page).getByText("1–10 of 23")).toBeVisible();
+});
+
+test("TanStack Table: headings sort, the search filters, rows select, and pages turn", async ({
+  page,
+}) => {
+  await visit(page, "/en/table");
+  await pick(page, "TanStack Table");
+  const stage = demo(page);
+  const rows = stage.locator("tbody tr");
+  const first = rows.first();
+  await expect(rows).toHaveCount(5);
+  await expect(first).toContainText("INV-001");
+
+  // By number: $100.00, then the largest.
+  const amount = stage.getByRole("columnheader", { name: "Amount" });
+  const sort = amount.getByRole("button", { name: "Amount" });
+  await expect(amount).not.toHaveAttribute("aria-sort");
+  await sort.click();
+  await expect(amount).toHaveAttribute("aria-sort", "ascending");
+  await expect(first).toContainText("$100.00");
+  await sort.click();
+  await expect(amount).toHaveAttribute("aria-sort", "descending");
+  await expect(first).toContainText("$530.00");
+  await sort.click();
+  await expect(amount).not.toHaveAttribute("aria-sort");
+  await expect(first).toContainText("INV-001");
+
+  await stage.getByRole("button", { name: "2", exact: true }).click();
+  await expect(first).toContainText("INV-006");
+  await expect(stage.getByText("6–10 of 23")).toBeVisible();
+
+  const search = stage.getByRole("searchbox", { name: "Search invoices" });
+  await search.fill("INV-02");
+  await expect(rows).toHaveCount(4);
+  await expect(stage.getByText("1–4 of 4")).toBeVisible();
+  await search.fill("nothing");
+  await expect(rows).toHaveText(["No invoices match your search."]);
+  await expect(rows.locator("td")).toHaveAttribute("colspan", "5");
+  await search.fill("");
+  await expect(rows).toHaveCount(5);
+
+  const all = stage.getByRole("checkbox", { name: "Select all invoices" });
+  await expect(all).toHaveAttribute("aria-checked", "false");
+  await stage.getByRole("checkbox", { name: "Select INV-001" }).click();
+  await stage.getByRole("checkbox", { name: "Select INV-002" }).click();
+  await expect(stage.getByRole("status")).toHaveText("2 of 23 selected");
+  await expect(all).toHaveAttribute("aria-checked", "mixed");
+  await all.click();
+  await expect(all).toHaveAttribute("aria-checked", "true");
+  await expect(stage.getByRole("status")).toHaveText("23 of 23 selected");
+
+  await stage.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(first).toContainText("INV-006");
+  await stage.getByRole("button", { name: "Previous", exact: true }).click();
+  await expect(first).toContainText("INV-001");
 });

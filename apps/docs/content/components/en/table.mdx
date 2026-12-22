@@ -55,6 +55,16 @@ table a page at a time keeps its pager in the `Footer`, in one `Cell` with `colS
 column; the "With pages" example does it with [Pagination](/en/pagination) and a
 [Select](/en/select) for the rows per page.
 
+### TanStack Table [#tanstack-table]
+
+Table is only the markup, so a headless library can drive it. Install it with
+`pnpm add @tanstack/react-table` (v9), then render the header groups and rows it gives you with
+`Table.Head` and `Table.Cell`, using `table.FlexRender` for their content and the header, row, and
+cell ids as keys. To sort, put a button in `Table.Head` and set `aria-sort` on the `Head`. A header
+with controls must stay in sight, so the example sets `layout="table"` with `nowrap`: a narrow card
+scrolls instead of stacking, because stacking hides the header. The "TanStack Table"
+example adds a search, row selection, and pages.
+
 ## Examples [#examples]
 
 <Examples />

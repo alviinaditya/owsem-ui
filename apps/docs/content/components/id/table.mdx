@@ -55,6 +55,17 @@ Tabel yang tampil per halaman menaruh pager-nya di `Footer`, dalam satu `Cell` d
 selebar semua kolom; contoh "Dengan halaman" memakai [Pagination](/id/pagination) dan
 [Select](/id/select) untuk baris per halaman.
 
+### TanStack Table [#tanstack-table]
+
+Table hanya mengurus markup, jadi library headless bisa menggerakkannya. Pasang dengan
+`pnpm add @tanstack/react-table` (v9), lalu gambar grup judul dan baris darinya dengan `Table.Head`
+dan `Table.Cell`, memakai `table.FlexRender` untuk isinya serta id judul, baris, dan sel sebagai
+key. Untuk mengurutkan, taruh tombol di dalam `Table.Head` dan beri `aria-sort` pada `Head`-nya.
+Judul yang berisi kontrol harus tetap terlihat, jadi contohnya memakai `layout="table"` dengan
+`nowrap`: di kartu yang sempit tabel menggulir, bukan bertumpuk, karena bertumpuk menyembunyikan
+judul. Contoh
+"TanStack Table" menambahkan pencarian, pilihan baris, dan halaman.
+
 ## Contoh [#examples]
 
 <Examples />

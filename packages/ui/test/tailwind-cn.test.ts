@@ -45,6 +45,10 @@ import {
 } from "../src/tailwind/empty-state/empty-state-variants";
 import { fieldSlots } from "../src/tailwind/field/field-variants";
 import { fieldsetSlots } from "../src/tailwind/fieldset/fieldset-variants";
+import {
+  fileUploadSlots,
+  fileUploadVariants,
+} from "../src/tailwind/file-upload/file-upload-variants";
 import { formSlots } from "../src/tailwind/form/form-variants";
 import { iconMorphSlots } from "../src/tailwind/icon-morph/icon-morph-variants";
 import {
@@ -194,6 +198,7 @@ const all = classNames(
     paginationSlots,
     passwordInputSlots,
     numpadSlots,
+    fileUploadSlots,
     progressStepsSlots,
     searchInputSlots,
     skeletonSlots,
@@ -222,6 +227,7 @@ const all = classNames(
   ),
   ...(["rect", "circle", "text"] as const).map((variant) => skeletonVariants({ variant })),
   spinnerVariants(),
+  fileUploadVariants(),
   ...SIZES.flatMap((size) => [
     badgeVariants({ size }),
     statusDotVariants({ size }),
@@ -672,6 +678,31 @@ describe("a user's className wins over Combobox", () => {
     gone(cn(comboboxSlots.trigger, "rounded-none size-4 bg-red-500"), [
       "rounded-(--_radius)",
       "size-(--_stepper)",
+    ]);
+  });
+});
+
+describe("a user's className wins over File Upload", () => {
+  const tokens = (value: string) => value.split(" ");
+  const gone = (value: string, names: string[]) => {
+    for (const name of names) expect(tokens(value), name).not.toContain(name);
+  };
+
+  test("on the zone, an item, and its preview; a single image takes another shape", () => {
+    gone(cn(fileUploadSlots.dropzone, "p-0 rounded-none bg-red-500"), [
+      "py-[24px]",
+      "px-[16px]",
+      "rounded-(--ow-radius)",
+      "bg-[color-mix(in_oklab,var(--ow-fg)_4%,transparent)]",
+    ]);
+    gone(cn(fileUploadSlots.dropzone, fileUploadSlots.dropzoneImage, "aspect-video"), [
+      "aspect-square",
+    ]);
+    gone(cn(fileUploadSlots.item, "p-0 gap-1 rounded-none"), ["p-[8px]", "gap-[12px]"]);
+    gone(cn(fileUploadSlots.itemPreview, "size-16 rounded-full"), [
+      "w-[40px]",
+      "h-[40px]",
+      "rounded-[calc(var(--ow-radius)_*_0.5)]",
     ]);
   });
 });

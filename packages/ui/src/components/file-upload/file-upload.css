@@ -1,0 +1,401 @@
+@import "../button/button.css";
+@import "../progress/progress.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * File Upload (Base). A dropzone that is a quiet tint with an icon, a heading, the limits, and a
+ * button, over a list of files: each a tinted row with a thumbnail, its name, its size and status,
+ * a bar while it uploads, and its buttons. A grid draws the files as square thumbnails instead,
+ * and a single image fills the zone. Items enter and leave on the settle spring; a field that
+ * turns invalid shakes once. The rules that change Button's own values take two classes, so they
+ * win wherever a bundle puts that file.
+ */
+@layer owsem.components {
+  .ow-file-upload {
+    /* The theme tokens it reads (TK-9). */
+    --_fg: var(--ow-fg);
+    --_muted: var(--ow-muted);
+    --_radius: var(--ow-radius);
+    --_tint: color-mix(in oklab, var(--_fg) 4%, transparent);
+    --_tint-hover: color-mix(in oklab, var(--_fg) 6%, transparent);
+    /* The hidden input and status stay inside it. */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+    color: var(--_fg);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .ow-file-upload:where([data-disabled]) {
+    opacity: 0.5;
+  }
+
+  /* The input a form submits, and what is announced, for no eyes. */
+  .ow-file-upload__input,
+  .ow-file-upload__status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ow-file-upload__dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: 24px 16px;
+    border-radius: var(--_radius);
+    /* Invisible until forced colors draw it as the edge (DP-8). */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_tint);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--ow-ease-out),
+      outline-color 150ms var(--ow-ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-file-upload__dropzone:where(:hover:not([data-disabled], [data-invalid])) {
+      background-color: var(--_tint-hover);
+    }
+  }
+
+  .ow-file-upload__dropzone:where([data-disabled]) {
+    cursor: not-allowed;
+  }
+
+  .ow-file-upload__dropzone:where([data-invalid]) {
+    background-color: color-mix(in oklab, var(--ow-critical) 14%, transparent);
+  }
+
+  .ow-file-upload__dropzone:where([data-invalid][data-armed]) {
+    animation: ow-file-upload-shake 250ms var(--ow-ease-in-out);
+  }
+
+  .ow-file-upload__dropzone:where([data-invalid][data-shake="off"]) {
+    animation: none;
+  }
+
+  /* Files held over it. */
+  .ow-file-upload__dropzone:where([data-dragging]) {
+    outline: 2px solid var(--ow-focus);
+    outline-offset: -2px;
+    background-color: color-mix(in oklab, var(--ow-accent) 10%, transparent);
+  }
+
+  /* One image: a square, which your className can reshape. */
+  .ow-file-upload__dropzone--image {
+    aspect-ratio: 1;
+    padding: 16px;
+  }
+
+  .ow-file-upload__dropzone:where([data-image][data-filled]) {
+    overflow: hidden;
+  }
+
+  .ow-file-upload__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    margin-block-end: 8px;
+    border-radius: calc(var(--_radius) * 0.75);
+    background-color: color-mix(in oklab, var(--_fg) 8%, transparent);
+    color: var(--_muted);
+  }
+
+  .ow-file-upload__icon > :where(svg) {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  .ow-file-upload__title {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .ow-file-upload__description {
+    margin: 0;
+    color: var(--_muted);
+    font-size: 0.8125rem;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    text-wrap: balance;
+  }
+
+  .ow-file-upload__actions {
+    display: flex;
+    gap: 8px;
+    margin-block-start: 12px;
+  }
+
+  /* Over an image: the buttons sit at its foot on raised faces. */
+  .ow-file-upload__actions:where([data-filled]) {
+    position: absolute;
+    inset-inline: 8px;
+    inset-block-end: 8px;
+    justify-content: flex-end;
+  }
+
+  .ow-file-upload__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ow-file-upload__list:where([data-layout="grid"]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
+  }
+
+  .ow-file-upload__item {
+    /* How far it travels; none with reduced motion. */
+    --_move: var(--ow-motion-scale);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: 8px;
+    border-radius: calc(var(--_radius) * 0.75);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_tint);
+  }
+
+  .ow-file-upload__item:where([data-status="error"]) {
+    background-color: color-mix(in oklab, var(--ow-critical) 8%, transparent);
+  }
+
+  .ow-file-upload__item:where([data-entering]) {
+    animation: ow-file-upload-in var(--ow-spring-settle-duration) var(--ow-spring-settle) backwards;
+    will-change: transform, opacity;
+  }
+
+  .ow-file-upload__item:where([data-ending-style]) {
+    animation: ow-file-upload-out 150ms var(--ow-ease-out) forwards;
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+
+  .ow-file-upload__item:where([data-layout="grid"]) {
+    aspect-ratio: 1;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .ow-file-upload__item:where([data-layout="image"]) {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border-radius: inherit;
+    background-color: transparent;
+  }
+
+  .ow-file-upload__item-preview {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    overflow: hidden;
+    border-radius: calc(var(--_radius) * 0.5);
+    background-color: color-mix(in oklab, var(--_fg) 8%, transparent);
+    color: var(--_muted);
+  }
+
+  .ow-file-upload__item-preview > :where(svg) {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  .ow-file-upload__item-preview:where([data-layout="grid"], [data-layout="image"]) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: 0;
+  }
+
+  .ow-file-upload__item-image {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .ow-file-upload__item-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    text-align: start;
+  }
+
+  .ow-file-upload__item-name {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ow-file-upload__item-status {
+    color: var(--_muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .ow-file-upload__item-status:where([data-status="error"]) {
+    color: var(--ow-critical);
+  }
+
+  .ow-file-upload__item-progress {
+    margin-block-start: 4px;
+  }
+
+  .ow-file-upload__item-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /*
+   * In a tile and over a single image the words sit on a panel at the foot, only while there is
+   * something to say: an upload running or failed. The name stays for screen readers.
+   */
+  .ow-file-upload__item:where([data-layout="grid"], [data-layout="image"])
+  .ow-file-upload__item-body {
+    position: absolute;
+    inset-inline: 6px;
+    inset-block-end: 6px;
+    padding: 4px 8px;
+    border-radius: calc(var(--_radius) * 0.5);
+    background-color: var(--ow-panel);
+    box-shadow: var(--ow-surface-shadow);
+  }
+
+  .ow-file-upload__item:where([data-layout="image"]) .ow-file-upload__item-body {
+    inset-block-end: 48px;
+  }
+
+  .ow-file-upload__item:where([data-layout="grid"], [data-layout="image"]):where(
+      [data-status="done"],
+      [data-status="ready"]
+    )
+    .ow-file-upload__item-body,
+  .ow-file-upload__item-name:where([data-layout="grid"], [data-layout="image"]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ow-file-upload__item:where([data-layout="grid"]) .ow-file-upload__item-actions {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+  }
+
+  /* Buttons over a picture stand on raised faces. */
+  .ow-button.ow-file-upload__item-remove:where([data-layout="grid"], [data-layout="image"]),
+  .ow-button.ow-file-upload__item-retry:where([data-layout="grid"], [data-layout="image"]),
+  .ow-file-upload__actions:where([data-filled]) .ow-button.ow-file-upload__trigger {
+    --_bg: var(--ow-raised-bg);
+    --_shadow: var(--ow-surface-shadow);
+  }
+
+  .ow-button.ow-file-upload__item-retry:where([data-layout="image"]) {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: 8px;
+  }
+
+  .ow-file-upload__rejections {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    color: var(--ow-critical);
+    font-size: 0.8125rem;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+
+  @keyframes ow-file-upload-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(8px * var(--_move))) scale(calc(1 - 0.04 * var(--_move)));
+    }
+  }
+
+  @keyframes ow-file-upload-out {
+    to {
+      opacity: 0;
+      transform: scale(calc(1 - 0.04 * var(--_move)));
+    }
+  }
+
+  @keyframes ow-file-upload-shake {
+    20% {
+      transform: translateX(calc(-4px * var(--ow-motion-scale)));
+    }
+    40% {
+      transform: translateX(calc(4px * var(--ow-motion-scale)));
+    }
+    60% {
+      transform: translateX(calc(-3px * var(--ow-motion-scale)));
+    }
+    80% {
+      transform: translateX(calc(2px * var(--ow-motion-scale)));
+    }
+  }
+
+  /* FR-20: fades only. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-file-upload__item {
+      --_move: 0;
+    }
+
+    .ow-file-upload__dropzone:where([data-invalid][data-armed]) {
+      animation: none;
+    }
+  }
+
+  /* More contrast asked for: the edges come back at 3:1. */
+  @media (prefers-contrast: more) {
+    .ow-file-upload__dropzone:where(:not([data-dragging])),
+    .ow-file-upload__item {
+      outline-color: var(--ow-edge);
+    }
+  }
+
+  /* The edges stay as outlines; the system's highlight marks a drag. */
+  @media (forced-colors: active) {
+    .ow-file-upload__dropzone:where([data-dragging]) {
+      outline-color: Highlight;
+    }
+  }
+}

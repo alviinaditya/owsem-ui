@@ -77,6 +77,7 @@ export const components: string[] = [
   "password-input",
   "search-input",
   "numpad",
+  "file-upload",
 ];
 
 const HEADER = "// Generated from";

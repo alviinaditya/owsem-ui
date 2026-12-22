@@ -18,6 +18,7 @@ export * from "./components/drawer";
 export * from "./components/empty-state";
 export * from "./components/field";
 export * from "./components/fieldset";
+export * from "./components/file-upload";
 export * from "./components/form";
 export * from "./components/input";
 export { Kbd } from "./components/kbd";

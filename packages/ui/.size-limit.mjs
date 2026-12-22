@@ -39,6 +39,8 @@ export default [
   entry("drawer", "dist/components/drawer/index.js", "3 kB"),
   entry("field", "dist/components/field/index.js", "3 kB"),
   entry("fieldset", "dist/components/fieldset/index.js", "3 kB"),
+  // Uploads, checks, drop and paste, two layouts, and every label: Owsem's budget.
+  entry("file-upload", "dist/components/file-upload/index.js", "8 kB"),
   entry("form", "dist/components/form/index.js", "3 kB"),
   entry("input", "dist/components/input/index.js", "3 kB"),
   entry("kbd", "dist/components/kbd/index.js", "3 kB"),

@@ -1,0 +1,457 @@
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Chart (Base). Line, area, and bar charts in our own SVG, drawn at the size of their box. The plot
+ * is one grid cell: the surface that takes focus and pointer, and a layer of SVG for each part,
+ * stacked in the order they are written, with the legend in the row below. Series colors are theme
+ * tokens or mixes of them, each at 3:1 on the page and a panel. A mark arrives once and moves when
+ * its data does; at rest nothing animates, except the pulse while it loads.
+ */
+@layer owsem.components {
+  .ow-chart {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    color: var(--ow-fg);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  /* It gives the plot its height until the Root is given one. */
+  .ow-chart__surface {
+    grid-area: 1 / 1;
+    z-index: 1;
+    align-self: stretch;
+    inline-size: 100%;
+    aspect-ratio: 2 / 1;
+    border-radius: calc(var(--ow-radius) / 2);
+    outline: none;
+    /* A sideways drag reads the chart; up and down still scrolls the page. */
+    touch-action: pan-y;
+  }
+
+  .ow-chart__surface:focus-visible {
+    outline: 2px solid var(--ow-focus);
+    outline-offset: 2px;
+  }
+
+  .ow-chart__layer {
+    position: absolute;
+    grid-area: 1 / 1;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    pointer-events: none;
+    transition: opacity 180ms var(--ow-ease-out);
+  }
+
+  .ow-chart__grid-line {
+    stroke: var(--ow-line);
+  }
+
+  .ow-chart__baseline {
+    stroke: color-mix(in oklab, var(--ow-fg) 24%, transparent);
+  }
+
+  .ow-chart__axis {
+    fill: var(--ow-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A color of the series' own, from the config, wins. */
+  .ow-chart__series--first {
+    --_color: var(--_own, var(--ow-accent));
+  }
+
+  .ow-chart__series--second {
+    --_color: var(--_own, color-mix(in oklab, var(--ow-accent) 40%, var(--ow-fg)));
+  }
+
+  .ow-chart__series--third {
+    --_color: var(--_own, var(--ow-muted));
+  }
+
+  .ow-chart__series--fourth {
+    --_color: var(--_own, var(--ow-good));
+  }
+
+  .ow-chart__series--fifth {
+    --_color: var(--_own, var(--ow-warning));
+  }
+
+  .ow-chart__stroke,
+  .ow-chart__dashed {
+    fill: none;
+    stroke: var(--_color);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ow-chart__dashed {
+    stroke-dasharray: 5 5;
+  }
+
+  .ow-chart__lone,
+  .ow-chart__column {
+    fill: var(--_color);
+  }
+
+  .ow-chart__column {
+    transition: opacity 150ms var(--ow-ease-out);
+  }
+
+  /* The others step back from the one the tooltip reads. */
+  .ow-chart__column[data-dimmed] {
+    opacity: 0.5;
+  }
+
+  .ow-chart__stop-from {
+    stop-color: var(--_color);
+    stop-opacity: 0.24;
+  }
+
+  .ow-chart__stop-to {
+    stop-color: var(--_color);
+    stop-opacity: 0;
+  }
+
+  .ow-chart__cursor {
+    stroke: color-mix(in oklab, var(--ow-fg) 32%, transparent);
+  }
+
+  .ow-chart__dot {
+    fill: var(--_color);
+    stroke: var(--ow-panel);
+    stroke-width: 2px;
+  }
+
+  .ow-chart__tooltip {
+    position: absolute;
+    grid-area: 1 / 1;
+    /* Physical: `--_x` is measured from the left, in either direction. */
+    /* biome-ignore lint/nursery/useLogicalProperties: as above */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: as above */
+    left: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    /* No wider than the chart leaves it, `--_room`: a row that does not fit wraps. */
+    min-inline-size: min(8rem, var(--_room));
+    max-inline-size: var(--_room);
+    padding: 8px 12px;
+    border-radius: calc(var(--ow-radius) * 0.625);
+    /* Invisible until forced colors draw it as the edge. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--ow-raised-bg);
+    box-shadow: var(--ow-popup-shadow);
+    color: var(--ow-fg);
+    white-space: nowrap;
+    pointer-events: none;
+    /* Beside its position: `--_x` is the place, `--_offset` the room left for the marks. */
+    transform: translate(calc(var(--_x) + var(--_offset)), 4px);
+    transition: transform var(--ow-spring-glide-duration) var(--ow-spring-glide);
+    will-change: transform;
+    animation: ow-chart-fade 150ms var(--ow-ease-out) backwards;
+  }
+
+  .ow-chart__tooltip[data-side="left"] {
+    transform: translate(calc(var(--_x) - 100% - var(--_offset)), 4px);
+  }
+
+  .ow-chart__tooltip-label {
+    color: var(--ow-muted);
+  }
+
+  .ow-chart__tooltip-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* The name takes the free room, which holds the value at the end of the row. */
+  .ow-chart__tooltip-item .ow-chart__name {
+    flex: 1 0 auto;
+    margin-inline-start: 8px;
+  }
+
+  /* Swatch and gap wide, so a value that wraps lines up under its name. */
+  .ow-chart__value {
+    padding-inline-start: 20px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .ow-chart__legend {
+    display: flex;
+    grid-area: 2 / 1;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    margin-block-start: 8px;
+  }
+
+  .ow-chart__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-block-size: 28px;
+    margin: 0;
+    padding: 2px 10px;
+    border: 0;
+    border-radius: calc(var(--ow-radius) / 2);
+    background-color: transparent;
+    color: var(--ow-fg);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 150ms var(--ow-ease-out);
+  }
+
+  .ow-chart__legend-item:focus-visible {
+    outline: 2px solid var(--ow-focus);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .ow-chart__legend-item:hover {
+      background-color: var(--ow-hover);
+    }
+  }
+
+  /* Hidden: the name is muted and struck, and the swatch is a ring. */
+  .ow-chart__legend-item[aria-pressed="false"] {
+    color: var(--ow-muted);
+    text-decoration: line-through;
+  }
+
+  .ow-chart__swatch {
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 12px;
+    block-size: 12px;
+    /* literal: a key to the color, whatever the theme's radius */
+    border-radius: 4px;
+    background-color: var(--_color);
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    print-color-adjust: exact;
+  }
+
+  .ow-chart__swatch[data-kind="line"],
+  .ow-chart__swatch[data-kind="dashed"] {
+    block-size: 4px;
+    /* literal: the rounded ends of a line */
+    border-radius: 2px;
+  }
+
+  .ow-chart__swatch[data-kind="dashed"] {
+    background-color: transparent;
+    background-image: linear-gradient(
+      to right,
+      var(--_color) 0 5px,
+      transparent 5px 7px,
+      var(--_color) 7px
+    );
+  }
+
+  .ow-chart__legend-item[aria-pressed="false"] .ow-chart__swatch {
+    opacity: 0.4;
+  }
+
+  .ow-chart__loading {
+    position: absolute;
+    grid-area: 1 / 1;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+    animation: ow-chart-pulse 2s var(--ow-ease-in-out) infinite;
+  }
+
+  /* What is there already waits, dimmed, under the placeholder. */
+  .ow-chart[data-loading] .ow-chart__layer {
+    opacity: 0.4;
+  }
+
+  .ow-chart__ghost-grid,
+  .ow-chart__ghost-line {
+    fill: none;
+    stroke: var(--ow-line);
+    vector-effect: non-scaling-stroke;
+  }
+
+  .ow-chart__ghost-line {
+    stroke: color-mix(in oklab, var(--ow-fg) 16%, transparent);
+    stroke-width: 2px;
+  }
+
+  .ow-chart__ghost-area {
+    fill: color-mix(in oklab, var(--ow-fg) 6%, transparent);
+  }
+
+  .ow-chart__empty {
+    grid-area: 1 / 1;
+    place-self: center;
+    color: var(--ow-muted);
+  }
+
+  .ow-chart__sr-only {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    white-space: nowrap;
+  }
+
+  /* A mark arrives: a line draws from the start, an area rises, bars grow from zero. */
+  .ow-chart__layer--line {
+    animation: ow-chart-draw 700ms var(--ow-ease-in-out) backwards;
+  }
+
+  .ow-chart[data-rtl] .ow-chart__layer--line {
+    animation-name: ow-chart-draw-rtl;
+  }
+
+  .ow-chart__layer--area {
+    animation: ow-chart-rise var(--ow-spring-travel-duration) var(--ow-spring-travel) backwards;
+  }
+
+  .ow-chart__bar {
+    animation: ow-chart-grow var(--ow-spring-travel-duration) var(--ow-spring-travel) backwards;
+    will-change: transform;
+  }
+
+  @keyframes ow-chart-draw {
+    from {
+      clip-path: inset(-8px 100% -8px -8px);
+    }
+    to {
+      clip-path: inset(-8px -8px -8px -8px);
+    }
+  }
+
+  @keyframes ow-chart-draw-rtl {
+    from {
+      clip-path: inset(-8px -8px -8px 100%);
+    }
+    to {
+      clip-path: inset(-8px -8px -8px -8px);
+    }
+  }
+
+  @keyframes ow-chart-rise {
+    from {
+      opacity: 0;
+      transform: translateY(calc(12px * var(--ow-motion-scale)));
+    }
+  }
+
+  @keyframes ow-chart-grow {
+    from {
+      transform: scaleY(calc(1 - var(--ow-motion-scale)));
+    }
+  }
+
+  @keyframes ow-chart-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ow-chart-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .ow-chart__grid-line,
+    .ow-chart__baseline,
+    .ow-chart__cursor {
+      stroke: var(--ow-edge);
+    }
+
+    .ow-chart__axis {
+      fill: var(--ow-fg);
+    }
+
+    .ow-chart__tooltip {
+      outline-color: var(--ow-edge);
+    }
+  }
+
+  /* System colors, a different one for each neighbor. */
+  @media (forced-colors: active) {
+    .ow-chart__series--first {
+      --_color: Highlight;
+    }
+
+    .ow-chart__series--second {
+      --_color: CanvasText;
+    }
+
+    .ow-chart__series--third {
+      --_color: GrayText;
+    }
+
+    .ow-chart__series--fourth {
+      --_color: LinkText;
+    }
+
+    .ow-chart__series--fifth {
+      --_color: CanvasText;
+    }
+
+    .ow-chart__grid-line {
+      stroke: GrayText;
+    }
+
+    .ow-chart__baseline,
+    .ow-chart__cursor,
+    .ow-chart__ghost-line {
+      stroke: CanvasText;
+    }
+
+    .ow-chart__axis {
+      fill: CanvasText;
+    }
+
+    .ow-chart__dot {
+      stroke: Canvas;
+    }
+
+    .ow-chart__stop-from {
+      stop-opacity: 0;
+    }
+
+    .ow-chart__swatch {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* Reduced motion: marks only fade in, and the placeholder holds still. */
+  @media (prefers-reduced-motion: reduce) {
+    .ow-chart__layer--line,
+    .ow-chart__layer--area,
+    .ow-chart__bar,
+    .ow-chart[data-rtl] .ow-chart__layer--line {
+      animation: ow-chart-fade 200ms var(--ow-ease-out) backwards;
+    }
+
+    .ow-chart__tooltip {
+      transition: none;
+    }
+
+    .ow-chart__loading {
+      animation: none;
+    }
+  }
+}

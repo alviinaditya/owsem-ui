@@ -65,6 +65,7 @@ export const components: string[] = [
   "status-dot",
   "badge",
   "skeleton",
+  "chart",
   "spinner",
   "card",
   "empty-state",

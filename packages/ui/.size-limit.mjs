@@ -28,6 +28,8 @@ export default [
   entry("accordion", "dist/components/accordion/index.js", "3 kB"),
   entry("alert-dialog", "dist/components/alert-dialog/index.js", "3 kB"),
   entry("autocomplete", "dist/components/autocomplete/index.js", "3 kB"),
+  // Scales, paths, and seven parts, with no chart library behind it.
+  entry("chart", "dist/components/chart/index.js", "7 kB"),
   entry("avatar", "dist/components/avatar/index.js", "3 kB"),
   entry("button", "dist/components/button/index.js", "3 kB"),
   // Calendar is its own date math, grid, and keys; the pickers add Popover and the field on it.

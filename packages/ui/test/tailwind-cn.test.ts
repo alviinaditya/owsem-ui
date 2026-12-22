@@ -13,6 +13,7 @@ import { breadcrumbSlots } from "../src/tailwind/breadcrumb/breadcrumb-variants"
 import { buttonSlots, buttonVariants } from "../src/tailwind/button/button-variants";
 import { calendarSlots, calendarVariants } from "../src/tailwind/calendar/calendar-variants";
 import { cardSlots, cardVariants } from "../src/tailwind/card/card-variants";
+import { chartSeriesVariants, chartSlots } from "../src/tailwind/chart/chart-variants";
 import { checkboxSlots, checkboxVariants } from "../src/tailwind/checkbox/checkbox-variants";
 import { checkboxGroupVariants } from "../src/tailwind/checkbox-group/checkbox-group-variants";
 import { codeBlockSlots } from "../src/tailwind/code-block/code-block-variants";
@@ -211,6 +212,7 @@ const all = classNames(
     progressStepsSlots,
     searchInputSlots,
     skeletonSlots,
+    chartSlots,
     spinnerSlots,
     tagInputSlots,
     textareaSlots,
@@ -237,6 +239,7 @@ const all = classNames(
   ...(["rect", "circle", "text"] as const).map((variant) => skeletonVariants({ variant })),
   spinnerVariants(),
   fileUploadVariants(),
+  ...[0, 1, 2, 3, 4].map(chartSeriesVariants),
   ...SIZES.flatMap((size) => [
     badgeVariants({ size }),
     statusDotVariants({ size }),

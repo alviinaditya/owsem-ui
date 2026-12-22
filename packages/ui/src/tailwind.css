@@ -571,3 +571,47 @@
     transform: translateX(calc(2px * var(--ow-motion-scale)));
   }
 }
+
+/* Chart: a line draws, an area rises, bars grow, the card fades, and the placeholder pulses. */
+@keyframes ow-chart-draw {
+  from {
+    clip-path: inset(-8px 100% -8px -8px);
+  }
+  to {
+    clip-path: inset(-8px -8px -8px -8px);
+  }
+}
+
+@keyframes ow-chart-draw-rtl {
+  from {
+    clip-path: inset(-8px -8px -8px 100%);
+  }
+  to {
+    clip-path: inset(-8px -8px -8px -8px);
+  }
+}
+
+@keyframes ow-chart-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(12px * var(--ow-motion-scale)));
+  }
+}
+
+@keyframes ow-chart-grow {
+  from {
+    transform: scaleY(calc(1 - var(--ow-motion-scale)));
+  }
+}
+
+@keyframes ow-chart-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ow-chart-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

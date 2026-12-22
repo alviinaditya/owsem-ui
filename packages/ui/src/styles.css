@@ -53,6 +53,7 @@
 @import "./components/skeleton/skeleton.css";
 @import "./components/spinner/spinner.css";
 @import "./components/card/card.css";
+@import "./components/chart/chart.css";
 @import "./components/empty-state/empty-state.css";
 @import "./components/alert/alert.css";
 @import "./components/breadcrumb/breadcrumb.css";

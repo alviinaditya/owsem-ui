@@ -1,11 +1,12 @@
 "use client";
 
 import { Tabs } from "@base-ui/react/tabs";
-import { Children, createContext, type ReactElement, useContext, useEffect, useRef } from "react";
+import { Children, createContext, type ReactElement, useContext, useRef } from "react";
 import { cn } from "../../core/cn";
 import { GlideHighlight, useGlide } from "../../core/glide/use-glide";
 import { useMergedRefs } from "../../core/merge-refs";
-import { prefersReducedMotion } from "../../core/reduced-motion";
+import { bringIn, useOverflowTrack } from "../../core/overflow-track";
+import { ScrollButtons } from "../../core/scroll-buttons";
 import { useBeforePaint } from "../../core/use-before-paint";
 import { createThumb } from "../toggle-group/thumb";
 import { type TabsListVariantProps, tabsListVariants, tabsSlots } from "./tabs-variants";
@@ -45,101 +46,6 @@ export interface TabsListProps extends Omit<Tabs.List.Props, "className">, TabsL
   scrollButtons?: boolean | undefined;
 }
 
-// Lucide icons (ISC): chevron-left, chevron-right, chevron-up, chevron-down.
-const CHEVRON = {
-  left: "m15 18-6-6 6-6",
-  right: "m9 18 6-6-6-6",
-  up: "m18 15-6-6-6 6",
-  down: "m6 9 6 6 6-6",
-} as const;
-
-// A wheel that counts lines, not pixels.
-const lines = (event: WheelEvent) => (event.deltaMode === 1 ? 16 : 1);
-
-/**
- * Keeps the track's overflow honest: `data-overflow-start` and `-end` say which sides have more
- * tabs, a vertical wheel scrolls a horizontal track, and the active tab is brought into view.
- */
-function watchTrack(el: HTMLElement, vertical: boolean): () => void {
-  const rtl = () => getComputedStyle(el).direction === "rtl";
-
-  const update = () => {
-    const room = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-    // scrollLeft is negative in right-to-left writing.
-    const at = Math.abs(vertical ? el.scrollTop : el.scrollLeft);
-    el.toggleAttribute("data-overflow-start", at > 1);
-    el.toggleAttribute("data-overflow-end", room - at > 1);
-  };
-
-  // Moves only this track, never the page, so the first paint does not scroll it. The gap it
-  // keeps to the edge is the track's scroll-padding.
-  const reveal = (smooth: boolean) => {
-    const tab = el.querySelector<HTMLElement>(`${TAB}[data-active]`);
-    if (!tab) return;
-    const box = el.getBoundingClientRect();
-    const at = tab.getBoundingClientRect();
-    const style = getComputedStyle(el);
-    const before = vertical
-      ? at.top - box.top - Number.parseFloat(style.scrollPaddingTop)
-      : at.left - box.left - Number.parseFloat(style.scrollPaddingLeft);
-    const after = vertical
-      ? box.bottom - at.bottom - Number.parseFloat(style.scrollPaddingBottom)
-      : box.right - at.right - Number.parseFloat(style.scrollPaddingRight);
-    const by = before < 0 ? before : after < 0 ? -after : 0;
-    if (!by) return;
-    const behavior = smooth && !prefersReducedMotion() ? "smooth" : "instant";
-    el.scrollBy(vertical ? { top: by, behavior } : { left: by, behavior });
-  };
-
-  // A wheel turns a horizontal track; at its end the page gets the wheel back.
-  const wheel = (event: WheelEvent) => {
-    if (vertical || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-    const room = el.scrollWidth - el.clientWidth;
-    const flip = rtl() ? -1 : 1;
-    const [min, max] = flip < 0 ? [-room, 0] : [0, room];
-    const next = Math.min(max, Math.max(min, el.scrollLeft + event.deltaY * flip * lines(event)));
-    if (room <= 0 || next === el.scrollLeft) return;
-    event.preventDefault();
-    el.scrollLeft = next;
-  };
-
-  const sizes = new ResizeObserver(update);
-  const observe = () => {
-    sizes.disconnect();
-    sizes.observe(el);
-    for (const tab of el.querySelectorAll(TAB)) sizes.observe(tab);
-  };
-  const changes = new MutationObserver((records) => {
-    if (records.some((record) => record.type === "childList")) observe();
-    if (records.some((record) => record.attributeName === "data-active")) reveal(true);
-  });
-  changes.observe(el, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    attributeFilter: ["data-active"],
-  });
-  observe();
-  update();
-  reveal(false);
-  el.addEventListener("scroll", update, { passive: true });
-  el.addEventListener("wheel", wheel, { passive: false });
-  return () => {
-    sizes.disconnect();
-    changes.disconnect();
-    el.removeEventListener("scroll", update);
-    el.removeEventListener("wheel", wheel);
-  };
-}
-
-function useTrack(track: { current: HTMLElement | null }, vertical: boolean): void {
-  useEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    return watchTrack(el, vertical);
-  }, [track, vertical]);
-}
-
 /**
  * The tabs: a flat well as wide as they are. When they do not fit, they scroll inside it, with the
  * edges fading where more tabs hide and a chevron button there. It draws the indicator that slides
@@ -169,21 +75,7 @@ export function TabsList({
     const instance = createThumb(track.current, indicator.current, TAB, "data-active");
     return () => instance.destroy();
   }, []);
-  useTrack(track, vertical);
-
-  // About a page: what shows, less one tab, so the one at the edge stays in sight.
-  const page = (toward: 1 | -1) => {
-    const el = track.current;
-    if (!el) return;
-    const tab = el.querySelector<HTMLElement>(TAB);
-    const view = vertical ? el.clientHeight : el.clientWidth;
-    const one = tab ? (vertical ? tab.offsetHeight : tab.offsetWidth) : 0;
-    const by = Math.max(view / 2, view - one) * toward;
-    const flip = !vertical && getComputedStyle(el).direction === "rtl" ? -1 : 1;
-    const behavior = prefersReducedMotion() ? "instant" : "smooth";
-    el.scrollBy(vertical ? { top: by, behavior } : { left: by * flip, behavior });
-  };
-  const shape = vertical ? (["up", "down"] as const) : (["left", "right"] as const);
+  useOverflowTrack(track, vertical, TAB, "data-active");
 
   return (
     <Tabs.List
@@ -192,11 +84,7 @@ export function TabsList({
       className={cn(tabsListVariants({ size }), className)}
       data-size={size}
       onClick={(event) => {
-        // A tab the list's edge cuts comes in when it is clicked; the arrow keys already do this.
-        (event.target as Element).closest(TAB)?.scrollIntoView({
-          block: "nearest",
-          inline: "nearest",
-        });
+        bringIn(event.target, TAB);
         onClick?.(event);
       }}
     >
@@ -215,35 +103,15 @@ export function TabsList({
         />
         {children}
       </div>
-      {scrollButtons
-        ? (["start", "end"] as const).map((edge, i) => (
-            // Out of the tab order and the tree: the tabs are reached with the arrow keys.
-            <button
-              key={edge}
-              type="button"
-              tabIndex={-1}
-              aria-hidden="true"
-              data-slot="tabs-scroll-button"
-              data-edge={edge}
-              className={tabsSlots.scrollButton}
-              // The selected tab keeps focus.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => page(i === 0 ? -1 : 1)}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d={CHEVRON[shape[i] as keyof typeof CHEVRON]} />
-              </svg>
-            </button>
-          ))
-        : null}
+      {scrollButtons ? (
+        <ScrollButtons
+          track={track}
+          vertical={vertical}
+          item={TAB}
+          slot="tabs-scroll-button"
+          className={tabsSlots.scrollButton}
+        />
+      ) : null}
     </Tabs.List>
   );
 }

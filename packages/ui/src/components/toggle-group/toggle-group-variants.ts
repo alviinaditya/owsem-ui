@@ -36,6 +36,8 @@ export function toggleGroupVariants({
 
 /** The classes of the inner parts. */
 export const toggleGroupSlots = {
+  track: "ow-toggle-group__track",
+  scrollButton: "ow-toggle-group__scroll-button",
   thumb: "ow-toggle-group__thumb",
   item: "ow-toggle-group__item",
   label: "ow-toggle-group__label",

@@ -7,6 +7,8 @@ import { Children, type ReactElement, useRef } from "react";
 import { cn } from "../lib/cn";
 import { GlideHighlight, useGlide } from "../lib/glide/use-glide";
 import { useMergedRefs } from "../lib/merge-refs";
+import { bringIn, useOverflowTrack } from "../lib/overflow-track";
+import { ScrollButtons } from "../lib/scroll-buttons";
 import { useBeforePaint } from "../lib/use-before-paint";
 import { createThumb } from "./thumb";
 import {
@@ -27,54 +29,89 @@ export interface ToggleGroupRootProps<Value extends string = string>
    * stretches it.
    */
   equal?: boolean | undefined;
+  /** Chevron buttons at the end with more items beyond it, when they do not fit. @default true */
+  scrollButtons?: boolean | undefined;
 }
 
 /**
- * The group: a flat track holding the items, the thumb that slides under the pressed one
- * (single selection), and the hover highlight (Glide).
+ * The group: a flat well holding the items, the thumb that slides under the pressed one (single
+ * selection), and the hover highlight (Glide). When the items do not fit, they scroll inside it,
+ * with the edges fading where more hide and a chevron button there.
  */
 export function ToggleGroupRoot<Value extends string = string>({
   size = "md",
   variant = "soft",
   equal,
+  scrollButtons = true,
   className,
+  onClick,
+  onFocus,
   children,
-  ref,
   ...props
 }: ToggleGroupRootProps<Value>): ReactElement {
+  const orientation = props.orientation ?? "horizontal";
+  const vertical = orientation === "vertical";
   const glide = useGlide<HTMLDivElement>({
     items: ITEM,
     skip: "[data-pressed]",
-    axis: props.orientation === "vertical" ? "y" : "x",
+    axis: vertical ? "y" : "x",
   });
-  const root = useRef<HTMLDivElement | null>(null);
+  const track = useRef<HTMLDivElement | null>(null);
   const thumb = useRef<HTMLSpanElement>(null);
-  const merged = useMergedRefs(root, useMergedRefs(glide.ref, ref));
+  const merged = useMergedRefs(track, glide.ref);
 
   useBeforePaint(() => {
-    if (!root.current || !thumb.current) return;
-    const instance = createThumb(root.current, thumb.current, ITEM);
+    if (!track.current || !thumb.current) return;
+    const instance = createThumb(track.current, thumb.current, ITEM);
     return () => instance.destroy();
   }, []);
+  useOverflowTrack(track, vertical, ITEM, "data-pressed");
 
   return (
     <BaseToggleGroup
       data-slot="toggle-group"
       {...props}
-      ref={merged}
       className={cn(toggleGroupVariants({ size, variant }), className)}
       data-size={size}
       data-variant={variant}
       data-equal={equal ? "" : undefined}
+      onClick={(event) => {
+        bringIn(event.target, ITEM);
+        onClick?.(event);
+      }}
+      onFocus={(event) => {
+        // The browser leaves an item half in view where it is. Only for the keyboard: a press
+        // that moved the items would miss its click.
+        if (event.target.matches(":focus-visible")) bringIn(event.target, ITEM);
+        onFocus?.(event);
+      }}
     >
-      <GlideHighlight glide={glide} />
-      <span
-        ref={thumb}
-        data-slot="toggle-group-thumb"
-        className={toggleGroupSlots.thumb}
-        aria-hidden="true"
-      />
-      {children}
+      <div
+        data-slot="toggle-group-track"
+        data-orientation={orientation}
+        // The thumb reads it off its container.
+        data-multiple={props.multiple ? "" : undefined}
+        ref={merged}
+        className={toggleGroupSlots.track}
+      >
+        <GlideHighlight glide={glide} />
+        <span
+          ref={thumb}
+          data-slot="toggle-group-thumb"
+          className={toggleGroupSlots.thumb}
+          aria-hidden="true"
+        />
+        {children}
+      </div>
+      {scrollButtons ? (
+        <ScrollButtons
+          track={track}
+          vertical={vertical}
+          item={ITEM}
+          slot="toggle-group-scroll-button"
+          className={toggleGroupSlots.scrollButton}
+        />
+      ) : null}
     </BaseToggleGroup>
   );
 }

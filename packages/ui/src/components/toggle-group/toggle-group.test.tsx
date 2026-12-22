@@ -346,7 +346,8 @@ describe("Toggle Group", () => {
   test("a hovered key shifts its fill a little; the thumb does not", async () => {
     const hover = (group: Element, el: Element) => {
       const r = el.getBoundingClientRect();
-      group.dispatchEvent(
+      // Glide listens on the track.
+      group.querySelector(".ow-toggle-group__track")?.dispatchEvent(
         new PointerEvent("pointermove", {
           bubbles: true,
           clientX: r.left + r.width / 2,
@@ -375,7 +376,8 @@ describe("Toggle Group", () => {
     const background = () => getComputedStyle(item("Week")).backgroundColor;
     expect(background()).toBe("rgba(0, 0, 0, 0)");
     // As in server-rendered HTML before hydration.
-    group.removeAttribute("data-thumb");
+    // The thumb's container is the track.
+    group.querySelector(".ow-toggle-group__track")?.removeAttribute("data-thumb");
     expect(background()).toBe(resolveColor(TINT));
   });
 
@@ -575,7 +577,8 @@ describe("Toggle Group, solid", () => {
   test("with multiple selection, each pressed item is an accent key; a hovered one is 5% black deeper", async () => {
     const hover = (group: Element, el: Element) => {
       const r = el.getBoundingClientRect();
-      group.dispatchEvent(
+      // Glide listens on the track.
+      group.querySelector(".ow-toggle-group__track")?.dispatchEvent(
         new PointerEvent("pointermove", {
           bubbles: true,
           clientX: r.left + r.width / 2,
@@ -611,7 +614,8 @@ describe("Toggle Group, solid", () => {
     });
     const hover = (group: Element, el: Element) => {
       const r = el.getBoundingClientRect();
-      group.dispatchEvent(
+      // Glide listens on the track.
+      group.querySelector(".ow-toggle-group__track")?.dispatchEvent(
         new PointerEvent("pointermove", {
           bubbles: true,
           clientX: r.left + r.width / 2,
@@ -658,7 +662,8 @@ describe("Toggle Group, solid", () => {
 
   test("the pressed item is the accent key until the thumb is placed", async () => {
     const { group, item } = await mount(<Views variant="solid" />);
-    group.removeAttribute("data-thumb");
+    // The thumb's container is the track.
+    group.querySelector(".ow-toggle-group__track")?.removeAttribute("data-thumb");
     const style = getComputedStyle(item("Week"));
     expect(style.backgroundColor).toBe(resolveColor("var(--ow-accent)"));
     expect(style.boxShadow).toBe(resolveProp("box-shadow", SHADOW));
@@ -692,7 +697,8 @@ describe("Toggle Group, solid", () => {
   test("hovered, a pressed solid item keeps its text on the fill; a lit one turns at once, as in soft", async () => {
     const hover = (group: Element, el: Element) => {
       const r = el.getBoundingClientRect();
-      group.dispatchEvent(
+      // Glide listens on the track.
+      group.querySelector(".ow-toggle-group__track")?.dispatchEvent(
         new PointerEvent("pointermove", {
           bubbles: true,
           clientX: r.left + r.width / 2,
@@ -890,9 +896,267 @@ test("every part has its data-slot", async () => {
   );
   expect(slots).toEqual([
     "toggle-group",
+    "toggle-group-track",
     "glide",
     "toggle-group-thumb",
     "toggle-group-item",
     "toggle-group-label",
+    "toggle-group-scroll-button",
+    "toggle-group-scroll-button",
   ]);
+});
+
+const NAMES = ["a", "b", "c", "d", "e", "f"];
+const file = (name: string) => `component-${name}.tsx`;
+
+/** More items than fit in 220px. */
+function Long({
+  dir,
+  items = NAMES,
+  ...props
+}: Partial<ToggleGroup.Root.Props> & { dir?: "ltr" | "rtl"; items?: string[] }) {
+  return (
+    <div dir={dir} style={{ inlineSize: 220 }}>
+      <ToggleGroup.Root aria-label="Files" defaultValue={["a"]} {...props}>
+        {items.map((name) => (
+          <ToggleGroup.Item key={name} value={name}>
+            {file(name)}
+          </ToggleGroup.Item>
+        ))}
+      </ToggleGroup.Root>
+    </div>
+  );
+}
+
+describe("Toggle Group that overflows", () => {
+  async function mountLong(ui: ReactNode) {
+    const { screen, group, thumb, item } = await mount(ui);
+    const track = group.querySelector<HTMLElement>(".ow-toggle-group__track");
+    if (!track) throw new Error("not mounted");
+    const button = (edge: "start" | "end") =>
+      group.querySelector<HTMLElement>(
+        `[data-slot="toggle-group-scroll-button"][data-edge="${edge}"]`,
+      ) as HTMLElement;
+    return { screen, group, thumb, item, track, start: button("start"), end: button("end") };
+  }
+  const shows = (el: Element) =>
+    getComputedStyle(el).visibility === "visible" && getComputedStyle(el).opacity === "1";
+  const masked = (el: Element) => getComputedStyle(el).maskImage !== "none";
+  const room = (el: HTMLElement) => el.scrollWidth - el.clientWidth;
+
+  test("items that fit show no buttons and no fade", async () => {
+    const { track, start, end } = await mountLong(<Views />);
+    expect(track.hasAttribute("data-overflow-start")).toBe(false);
+    expect(track.hasAttribute("data-overflow-end")).toBe(false);
+    expect(room(track)).toBe(0);
+    expect(masked(track)).toBe(false);
+    expect(shows(start)).toBe(false);
+    expect(shows(end)).toBe(false);
+  });
+
+  test("items keep their width and scroll inside the well, without a scrollbar", async () => {
+    const { group, track, item } = await mountLong(<Long />);
+    expect(group.getBoundingClientRect().width).toBeCloseTo(220, 1);
+    expect(room(track)).toBeGreaterThan(0);
+    expect(getComputedStyle(track).scrollbarWidth).toBe("none");
+    expect(track.offsetHeight - track.clientHeight).toBe(0);
+    // Not squeezed: the labels are whole.
+    const label = item(file("a")).querySelector("span") as HTMLElement;
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  });
+
+  test("buttons and the fade show only at the ends with more, and follow the scroll", async () => {
+    const { group, track, start, end } = await mountLong(<Long />);
+    await expect.poll(() => shows(end)).toBe(true);
+    expect(shows(start)).toBe(false);
+    expect(track.hasAttribute("data-overflow-end")).toBe(true);
+    expect(masked(track)).toBe(true);
+    // Only the track fades: the well stays whole.
+    expect(masked(group)).toBe(false);
+    track.scrollLeft = 80;
+    await expect.poll(() => shows(start)).toBe(true);
+    expect(shows(end)).toBe(true);
+    track.scrollLeft = track.scrollWidth;
+    await expect.poll(() => shows(end)).toBe(false);
+    expect(shows(start)).toBe(true);
+  });
+
+  test("a button scrolls by about a page, and the thumb stays on its item", async () => {
+    const { track, thumb, item, start, end } = await mountLong(<Long />);
+    await expect.poll(() => shows(end)).toBe(true);
+    const page = track.clientWidth - item(file("a")).offsetWidth;
+    end.click();
+    await expect.poll(() => track.scrollLeft).toBeGreaterThan(page - 2);
+    await expect.poll(() => shows(start)).toBe(true);
+    expect(over(thumb, item(file("a")))).toBe(true);
+    const at = track.scrollLeft;
+    start.click();
+    await expect.poll(() => track.scrollLeft).toBeLessThan(at);
+    expect(over(thumb, item(file("a")))).toBe(true);
+  });
+
+  test("with reduced motion a button scrolls at once", async () => {
+    onTestFinished(() => commands.setReducedMotion("no-preference"));
+    await commands.setReducedMotion("reduce");
+    const { track, end } = await mountLong(<Long />);
+    await expect.poll(() => shows(end)).toBe(true);
+    end.click();
+    expect(track.scrollLeft).toBeGreaterThan(0);
+    expect(getComputedStyle(end).transitionDuration).toBe("0s");
+  });
+
+  test("the buttons are decorative: hidden from the tree and out of the tab order", async () => {
+    const { group, item, start, end } = await mountLong(<Long />);
+    for (const el of [start, end]) {
+      expect(el.getAttribute("aria-hidden")).toBe("true");
+      expect(el.tabIndex).toBe(-1);
+    }
+    item(file("a")).focus();
+    await userEvent.tab();
+    expect(group.contains(document.activeElement)).toBe(false);
+    // A press on a button does not take the focus from the item.
+    item(file("a")).focus();
+    end.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(item(file("a")));
+  });
+
+  test("scrollButtons={false} keeps the fade and draws no buttons", async () => {
+    const { group, track } = await mountLong(<Long scrollButtons={false} />);
+    expect(group.querySelector('[data-slot="toggle-group-scroll-button"]')).toBeNull();
+    await expect.poll(() => masked(track)).toBe(true);
+  });
+
+  test("a vertical wheel turns a horizontal group until it runs out, then the page gets it", async () => {
+    const { track } = await mountLong(<Long />);
+    const wheel = (deltaY: number) => {
+      const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+      track.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(wheel(60)).toBe(true);
+    expect(track.scrollLeft).toBe(60);
+    track.scrollLeft = 0;
+    expect(wheel(-20)).toBe(false);
+    track.scrollLeft = track.scrollWidth;
+    expect(wheel(20)).toBe(false);
+  });
+
+  test("a pressed item past the end is in view from the start, clear of the fade", async () => {
+    const { track, thumb, item } = await mountLong(<Long defaultValue={["f"]} />);
+    await expect.poll(() => track.scrollLeft).toBe(room(track));
+    expect(over(thumb, item(file("f")))).toBe(true);
+  });
+
+  test("a value set from outside brings its item into view", async () => {
+    const screen = await render(<Long value={["a"]} />);
+    const track = screen.container.querySelector(".ow-toggle-group__track") as HTMLElement;
+    await screen.rerender(<Long value={["f"]} />);
+    await expect.poll(() => track.scrollLeft).toBe(room(track));
+  });
+
+  test("with multiple, the item just pressed comes into view, not the first pressed one", async () => {
+    const { track, item } = await mountLong(<Long multiple />);
+    track.scrollLeft = track.scrollWidth;
+    const at = track.scrollLeft;
+    await userEvent.click(item(file("f")));
+    await expect.poll(() => item(file("f")).getAttribute("aria-pressed")).toBe("true");
+    await settle();
+    expect(track.scrollLeft).toBe(at);
+    // Releasing it does not scroll back to the first one pressed either.
+    await userEvent.click(item(file("f")));
+    await settle();
+    expect(track.scrollLeft).toBe(at);
+  });
+
+  test("a click on an item the edge cuts brings it in", async () => {
+    const { track, item } = await mountLong(<Long />);
+    await expect.poll(() => masked(track)).toBe(true);
+    await userEvent.click(item(file("b")), { force: true, position: { x: 2, y: 10 } });
+    await expect.poll(() => track.scrollLeft).toBeGreaterThan(0);
+    const box = track.getBoundingClientRect();
+    await expect
+      .poll(() => item(file("b")).getBoundingClientRect().right)
+      .toBeLessThanOrEqual(box.right + 0.5);
+  });
+
+  test("the arrow keys reach every item, and the focused one scrolls in", async () => {
+    const { track, item } = await mountLong(<Long />);
+    item(file("a")).focus();
+    await userEvent.keyboard("{End}");
+    await expect.poll(() => document.activeElement).toBe(item(file("f")));
+    await expect.poll(() => track.scrollLeft).toBeGreaterThan(0);
+    const inside = () => {
+      const box = track.getBoundingClientRect();
+      const at = (document.activeElement as Element).getBoundingClientRect();
+      return at.left >= box.left - 0.5 && at.right <= box.right + 0.5;
+    };
+    await expect.poll(inside).toBe(true);
+    await userEvent.keyboard("{Home}");
+    await expect.poll(inside).toBe(true);
+    // One at a time: an item half in view is where the browser would not scroll by itself.
+    for (let i = 0; i < NAMES.length; i++) {
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(inside).toBe(true);
+    }
+  });
+
+  test("right to left: the start button is on the right and scrolling goes the other way", async () => {
+    const { track, start, end } = await mountLong(
+      <DirectionProvider direction="rtl">
+        <Long dir="rtl" />
+      </DirectionProvider>,
+    );
+    await expect.poll(() => shows(end)).toBe(true);
+    expect(start.getBoundingClientRect().left).toBeGreaterThan(end.getBoundingClientRect().left);
+    expect(getComputedStyle(track).maskImage).toContain("to left");
+    end.click();
+    await expect.poll(() => track.scrollLeft).toBeLessThan(-50);
+    await expect.poll(() => shows(start)).toBe(true);
+    // The chevron turns round with the writing.
+    expect(getComputedStyle(end.firstElementChild as Element).scale).toBe("-1 1");
+  });
+
+  test("vertical: the buttons sit at the top and bottom, and the track scrolls down and up", async () => {
+    const { track, thumb, item, start, end } = await mountLong(
+      <div style={{ blockSize: 120, display: "flex" }}>
+        <ToggleGroup.Root aria-label="Files" orientation="vertical" defaultValue={["a"]}>
+          {NAMES.map((name) => (
+            <ToggleGroup.Item key={name} value={name}>
+              {file(name)}
+            </ToggleGroup.Item>
+          ))}
+        </ToggleGroup.Root>
+      </div>,
+    );
+    await expect.poll(() => shows(end)).toBe(true);
+    expect(shows(start)).toBe(false);
+    expect(track.scrollHeight).toBeGreaterThan(track.clientHeight);
+    expect(item(file("a")).offsetHeight).toBe(32);
+    expect(end.getBoundingClientRect().top).toBeGreaterThan(start.getBoundingClientRect().top);
+    end.click();
+    await expect.poll(() => track.scrollTop).toBeGreaterThan(0);
+    await expect.poll(() => shows(start)).toBe(true);
+    expect(over(thumb, item(file("a")))).toBe(true);
+    expect(getComputedStyle(start.firstElementChild as Element).scale).toBe("none");
+  });
+
+  test("has no axe violations when it overflows", async () => {
+    const screen = await render(
+      <main>
+        <Long />
+      </main>,
+    );
+    await settle();
+    // Contrast of the items scrolled out of view cannot be computed, so only violations count.
+    expect((await axeReport(screen.container)).violations).toEqual([]);
+  });
+
+  test("runs no rAF and no animations when idle, after a scroll too", async () => {
+    const { end } = await mountLong(<Long />);
+    await expect.poll(() => shows(end)).toBe(true);
+    end.click();
+    await settle({ maxMs: 4000 });
+    const idle = await measureIdle();
+    expect(idle).toEqual({ rafCalls: 0, runningAnimations: [] });
+  });
 });

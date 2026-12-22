@@ -18,8 +18,8 @@ export interface ToggleGroupVariantProps {
   variant?: ToggleGroupVariant | undefined;
 }
 
-// A track (a tint of the text color, no shadow) and a thumb that slides under the pressed item. It
-// is also Glide's container, so it holds the highlight behind the items (relative isolate).
+// A well (a tint of the text color, no shadow) holding a track with the items and a thumb that
+// slides under the pressed one. The track scrolls when they do not fit.
 const root = [
   "group/ow-toggle-group",
   "[--_track:color-mix(in_oklab,var(--ow-fg)_6%,transparent)]",
@@ -27,22 +27,71 @@ const root = [
   "[--_key:var(--_thumb)] [--_fg:var(--ow-fg)] [--_muted:var(--ow-muted)] [--_focus:var(--ow-focus)]",
   // The items' and the thumb's radius: the track's, --ow-radius, less its padding.
   "[--_radius:max(0px,var(--ow-radius)_-_var(--_inset))] [--_inset:4px]",
+  // How far the items fade at an edge with more beyond it. Under its button they are gone.
+  "[--_fade:2.75em]",
   // How far a held item presses in, scaled by the motion intensity.
   "[--_press:calc(1_-_0.03_*_var(--ow-motion-scale))]",
   // Box. A layer like the thumb's, so both snap to device pixels alike and the thumb's gaps to
   // the track stay even at a fractional zoom.
-  "relative isolate inline-flex gap-[2px] box-border p-(--_inset)",
+  "relative isolate inline-flex gap-[2px] box-border min-w-0 max-w-full max-h-full p-(--_inset)",
   "rounded-[calc(var(--_radius)_+_var(--_inset))] bg-(color:--_track) align-middle",
   "will-change-transform",
   "data-[orientation=vertical]:flex-col",
-  // Glide's highlight takes the items' corners.
-  "[&>[data-slot=glide]]:[--_radius:max(0px,var(--ow-radius)_-_4px)]",
-  // Equal columns: the widest item's width each, or equal shares once the group is stretched.
-  "data-equal:inline-grid data-equal:auto-cols-[minmax(0,1fr)] data-equal:grid-flow-col",
-  "data-equal:data-[orientation=vertical]:auto-rows-[minmax(0,1fr)]",
-  "data-equal:data-[orientation=vertical]:grid-flow-row",
   // The track's edge shows.
   "forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-transparent",
+];
+
+// The items, as wide as they are, scrolling without a scrollbar, and fading at an edge with more
+// beyond it (data-overflow-start and -end). It covers the well, padding included, so the thumb and
+// the focus ring have room inside what it clips. It is also Glide's container, so it holds the
+// highlight behind the items (relative isolate).
+const track = [
+  "group/ow-toggle-group-track peer/ow-toggle-group-track",
+  "[--_fade-start:0px] [--_fade-end:0px] [--_fade-dir:to_right]",
+  "relative isolate flex flex-1 [flex-direction:inherit] gap-[inherit] box-border min-w-0 min-h-0",
+  "m-[calc(-1_*_var(--_inset))] p-(--_inset)",
+  "overflow-x-auto overflow-y-hidden [scrollbar-width:none]",
+  "[&::-webkit-scrollbar]:hidden rounded-[inherit] will-change-transform",
+  // An item brought in by focus keeps the well's gap to the edge, and clear of the fade.
+  "scroll-p-(--_inset)",
+  "data-[orientation=vertical]:overflow-x-hidden data-[orientation=vertical]:overflow-y-auto",
+  "data-overflow-start:[--_fade-start:var(--_fade)] data-overflow-end:[--_fade-end:var(--_fade)]",
+  "[&:where([data-overflow-start],[data-overflow-end])]:[mask-image:linear-gradient(var(--_fade-dir),transparent_calc(var(--_fade-start)_/_2),#000_var(--_fade-start),#000_calc(100%_-_var(--_fade-end)),transparent_calc(100%_-_var(--_fade-end)_/_2))]",
+  "not-data-[orientation=vertical]:rtl:[--_fade-dir:to_left]",
+  "data-[orientation=vertical]:[--_fade-dir:to_bottom]",
+  "[&:where(:not([data-orientation=vertical]):is([data-overflow-start],[data-overflow-end]))]:scroll-px-(--_fade)",
+  "[&:where([data-orientation=vertical]:is([data-overflow-start],[data-overflow-end]))]:scroll-py-(--_fade)",
+  "[&:where([data-orientation=vertical]:is([data-overflow-start],[data-overflow-end]))]:scroll-px-(--_inset)",
+  // Glide's highlight takes the items' corners.
+  "[&>[data-slot=glide]]:[--_radius:max(0px,var(--ow-radius)_-_4px)]",
+  // Equal columns: the widest item's width each, or equal shares once the group is stretched or
+  // squeezed.
+  "group-data-equal/ow-toggle-group:grid group-data-equal/ow-toggle-group:auto-cols-[minmax(0,1fr)]",
+  "group-data-equal/ow-toggle-group:grid-flow-col",
+  "group-data-equal/ow-toggle-group:data-[orientation=vertical]:auto-rows-[minmax(min-content,1fr)]",
+  "group-data-equal/ow-toggle-group:data-[orientation=vertical]:grid-flow-row",
+];
+
+// A chevron over each faded end, out of the way until that end has more. Right-to-left writing
+// turns it round, and a vertical group moves it to the top and bottom.
+const scrollButton = [
+  "absolute inset-y-0 flex items-center justify-center box-border w-[24px] m-0 p-0 border-0",
+  "bg-transparent text-(color:--_muted) hover:text-(color:--_fg) cursor-pointer",
+  "opacity-0 invisible transition-[opacity,visibility,color] duration-150 ease-(--ow-ease-out)",
+  "motion-reduce:transition-none",
+  "data-[edge=start]:start-0 data-[edge=end]:end-0",
+  "[&>svg]:size-[1.125em] rtl:[&>svg]:[scale:-1_1]",
+  "group-data-[orientation=vertical]/ow-toggle-group:inset-y-auto",
+  "group-data-[orientation=vertical]/ow-toggle-group:inset-x-0",
+  "group-data-[orientation=vertical]/ow-toggle-group:w-auto",
+  "group-data-[orientation=vertical]/ow-toggle-group:h-[24px]",
+  "group-data-[orientation=vertical]/ow-toggle-group:data-[edge=start]:top-0",
+  "group-data-[orientation=vertical]/ow-toggle-group:data-[edge=end]:bottom-0",
+  "group-data-[orientation=vertical]/ow-toggle-group:[&>svg]:[scale:none]",
+  "peer-data-[overflow-start]/ow-toggle-group-track:data-[edge=start]:opacity-100",
+  "peer-data-[overflow-start]/ow-toggle-group-track:data-[edge=start]:visible",
+  "peer-data-[overflow-end]/ow-toggle-group-track:data-[edge=end]:opacity-100",
+  "peer-data-[overflow-end]/ow-toggle-group-track:data-[edge=end]:visible",
 ];
 
 const sizeStyles = {
@@ -128,8 +177,10 @@ const item = [
   "[--px:calc(var(--_py)_+_(1lh_-_1cap)_/_2)] [--icon:calc(1em_+_2px)]",
   "group-data-[size=sm]/ow-toggle-group:[--py:0.3em]",
   "group-data-[size=lg]/ow-toggle-group:[--py:0.625em]",
-  // Box. An icon alone is shorter than a line: the item keeps the height of the others.
-  "relative isolate inline-flex items-center justify-center gap-[0.5em] box-border min-w-0 m-0",
+  // Box. An icon alone is shorter than a line: the item keeps the height of the others. Never
+  // squeezed: the track scrolls instead.
+  "relative isolate inline-flex flex-none items-center justify-center gap-[0.5em] box-border",
+  "min-w-0 m-0",
   "py-(--_py) px-(--px) min-h-[calc(2_*_var(--_py)_+_1lh)] border-0 rounded-(--_radius)",
   // Invisible here, the item's edge in forced colors.
   "outline-1 -outline-offset-1 outline-transparent bg-transparent",
@@ -142,9 +193,9 @@ const item = [
   "data-glide-active:not-data-pressed:text-(color:--_fg) data-pressed:text-(color:--_on)",
   // A pressed item as a key of its own: with multiple selection, and before the script places the
   // thumb (server-rendered HTML). It changes with the state, at once.
-  "group-not-data-thumb/ow-toggle-group:data-pressed:bg-(color:--_key)",
+  "group-not-data-thumb/ow-toggle-group-track:data-pressed:bg-(color:--_key)",
   "group-data-multiple/ow-toggle-group:data-pressed:bg-(color:--_key)",
-  "group-not-data-thumb/ow-toggle-group:data-pressed:[box-shadow:var(--_key-shadow)]",
+  "group-not-data-thumb/ow-toggle-group-track:data-pressed:[box-shadow:var(--_key-shadow)]",
   "group-data-multiple/ow-toggle-group:data-pressed:[box-shadow:var(--_key-shadow)]",
   // A hovered key with multiple selection, which a click turns off: its fill moves 3% toward the
   // label color. The thumb is not an action, so it keeps its fill.
@@ -153,9 +204,9 @@ const item = [
   // literal: black darkens any fill
   "group-data-multiple/ow-toggle-group:group-data-[variant=solid]/ow-toggle-group:data-pressed:data-glide-active:bg-[linear-gradient(color-mix(in_oklab,black_5%,transparent)_0_0)]",
   // The text of an item the thumb arrives at or leaves turns with it (see the solid variant).
-  "group-data-thumb/ow-toggle-group:group-not-data-multiple/ow-toggle-group:group-data-[variant=solid]/ow-toggle-group:data-pressed:delay-[var(--_color-delay),0s]",
-  "group-data-thumb/ow-toggle-group:group-not-data-multiple/ow-toggle-group:group-data-[variant=solid]/ow-toggle-group:not-data-pressed:not-data-glide-active:delay-[var(--_leave-delay),0s]",
-  "group-data-thumb/ow-toggle-group:group-not-data-multiple/ow-toggle-group:group-data-[variant=solid]/ow-toggle-group:data-glide-active:not-data-pressed:[--_color-time:150ms]",
+  "group-data-thumb/ow-toggle-group-track:group-not-data-multiple/ow-toggle-group:group-data-[variant=solid]/ow-toggle-group:data-pressed:delay-[var(--_color-delay),0s]",
+  "group-data-thumb/ow-toggle-group-track:group-not-data-multiple/ow-toggle-group:group-data-[variant=solid]/ow-toggle-group:not-data-pressed:not-data-glide-active:delay-[var(--_leave-delay),0s]",
+  "group-data-thumb/ow-toggle-group-track:group-not-data-multiple/ow-toggle-group:group-data-[variant=solid]/ow-toggle-group:data-glide-active:not-data-pressed:[--_color-time:150ms]",
   "data-held:scale-(--_press) data-held:duration-[var(--_color-time),90ms] data-held:ease-[var(--ow-ease-out),var(--ow-ease-out)]",
   // Above its neighbors, so a raised one beside it never covers the ring.
   "focus-visible:z-1 focus-visible:outline-2 focus-visible:outline-offset-2",
@@ -173,15 +224,15 @@ const item = [
   // The pressed items are filled with the system highlight, and a disabled one stays gray.
   "forced-colors:data-pressed:forced-color-adjust-none",
   "forced-colors:data-pressed:text-[HighlightText]",
-  "forced-colors:group-not-data-thumb/ow-toggle-group:data-pressed:forced-color-adjust-none",
-  "forced-colors:group-not-data-thumb/ow-toggle-group:data-pressed:bg-[Highlight]",
+  "forced-colors:group-not-data-thumb/ow-toggle-group-track:data-pressed:forced-color-adjust-none",
+  "forced-colors:group-not-data-thumb/ow-toggle-group-track:data-pressed:bg-[Highlight]",
   "forced-colors:group-data-multiple/ow-toggle-group:data-pressed:forced-color-adjust-none",
   "forced-colors:group-data-multiple/ow-toggle-group:data-pressed:bg-[Highlight]",
   "forced-colors:focus-visible:outline-[Highlight] forced-colors:disabled:text-[GrayText]",
   "forced-colors:disabled:opacity-100 forced-colors:disabled:data-pressed:text-[GrayText]",
   "forced-colors:group-data-[variant=solid]/ow-toggle-group:disabled:data-pressed:text-[GrayText]",
   "forced-colors:data-pressed:bg-none forced-colors:data-pressed:[box-shadow:none]",
-  "forced-colors:group-not-data-thumb/ow-toggle-group:data-pressed:[box-shadow:none]",
+  "forced-colors:group-not-data-thumb/ow-toggle-group-track:data-pressed:[box-shadow:none]",
   "forced-colors:group-data-multiple/ow-toggle-group:data-pressed:[box-shadow:none]",
   "forced-colors:group-data-multiple/ow-toggle-group:group-data-[variant=solid]/ow-toggle-group:data-pressed:data-glide-active:bg-none",
 ];
@@ -190,7 +241,12 @@ const item = [
 const label = ["min-w-0 -mx-[0.125em] px-[0.125em] overflow-hidden text-ellipsis"];
 
 /** The classes of the inner parts. */
-export const toggleGroupSlots: Record<"thumb" | "item" | "label", string> = {
+export const toggleGroupSlots: Record<
+  "track" | "scrollButton" | "thumb" | "item" | "label",
+  string
+> = {
+  track: track.join(" "),
+  scrollButton: scrollButton.join(" "),
   thumb: thumb.join(" "),
   item: item.join(" "),
   label: label.join(" "),

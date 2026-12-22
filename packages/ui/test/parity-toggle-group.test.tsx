@@ -48,6 +48,13 @@ const tw = tailwindParity(
 // What these parts draw that PROPS leaves out.
 const props = [
   ...PROPS,
+  "overflowX",
+  "overflowY",
+  "scrollbarWidth",
+  "scrollPaddingTop",
+  "scrollPaddingLeft",
+  "maskImage",
+  "scale",
   "translate",
   "transformOrigin",
   "forcedColorAdjust",
@@ -89,6 +96,11 @@ interface GroupProps {
   itemClassName?: string;
   /** The group's width, in px. */
   width?: number;
+  /** A root box of this size, in px, so a group that does not fit scrolls. */
+  room?: { width?: number; height?: number };
+  /** Six items instead of three. */
+  many?: boolean;
+  scrollButtons?: boolean;
 }
 
 function Group({
@@ -105,6 +117,9 @@ function Group({
   className,
   itemClassName,
   width,
+  room,
+  many,
+  scrollButtons,
 }: GroupProps): ReactElement {
   const { Root, Item } = kit;
   const label = (text: string) => (items === "long" ? `${text} of a long, long label` : text);
@@ -119,8 +134,10 @@ function Group({
     ) : (
       label(text)
     );
-  return (
+  const texts = many ? ["One", "Two", "Three", "Four", "Five", "Six"] : ["One", "Two", "Three"];
+  const group = (
     <Root
+      scrollButtons={scrollButtons}
       aria-label="Group"
       size={size}
       variant={variant}
@@ -132,10 +149,10 @@ function Group({
       className={className}
       style={width ? { inlineSize: width } : undefined}
     >
-      {["One", "Two", "Three"].map((text, i) => (
+      {texts.map((text, i) => (
         <Item
           key={text}
-          value={"abc"[i] as string}
+          value={"abcdef"[i] as string}
           aria-label={items === "icons" ? text : undefined}
           disabled={one && i === 1 ? true : undefined}
           className={itemClassName}
@@ -144,6 +161,10 @@ function Group({
         </Item>
       ))}
     </Root>
+  );
+  if (!room) return group;
+  return (
+    <div style={{ inlineSize: room.width, blockSize: room.height, display: "flex" }}>{group}</div>
   );
 }
 
@@ -217,16 +238,45 @@ const solid: [string, Omit<GroupProps, "kit">][] = [
 ];
 cases.push(...solid.map(([name, group]) => make(name, group)));
 
+const overflow: [string, Omit<GroupProps, "kit">][] = [
+  ["overflow, scrolls sideways", { many: true, room: { width: 160 }, value: ["a"] }],
+  ["overflow, scrolled to the middle", { many: true, room: { width: 160 }, value: ["a"] }],
+  ["overflow, scrolled to the end", { many: true, room: { width: 160 }, value: ["f"] }],
+  [
+    "overflow, vertical",
+    { many: true, orientation: "vertical", room: { height: 110 }, value: ["a"] },
+  ],
+  [
+    "overflow, vertical, scrolled",
+    { many: true, orientation: "vertical", room: { height: 110 }, value: ["a"] },
+  ],
+  ["overflow, solid", { many: true, variant: "solid", room: { width: 160 }, value: ["a"] }],
+  ["overflow, no buttons", { many: true, room: { width: 160 }, scrollButtons: false }],
+];
+cases.push(...overflow.map(([name, group]) => make(name, group)));
+
+/** Scrolls the track as the case's name says. */
+const scroll = (side: Element) => {
+  const name = side.closest("[data-case]")?.getAttribute("data-case") ?? "";
+  const track = side.querySelector<HTMLElement>("[data-slot=toggle-group-track]");
+  if (!track) return;
+  const toward = getComputedStyle(track).direction === "rtl" ? -1 : 1;
+  if (name.includes("middle")) track.scrollLeft = 60 * toward;
+  else if (name.includes("end")) track.scrollLeft = 1e6 * toward;
+  else if (name.includes("vertical, scrolled")) track.scrollTop = 60;
+};
+
 // The moment before the script places the thumb: server-rendered HTML has no layout, and the
 // pressed item draws its own key.
 const beforeThumb = (side: Element) => {
-  side.querySelector("[data-slot=toggle-group]")?.removeAttribute("data-thumb");
+  scroll(side);
+  side.querySelector("[data-slot=toggle-group-track]")?.removeAttribute("data-thumb");
   side.querySelector("[data-slot=toggle-group-thumb]")?.removeAttribute("data-visible");
 };
 
 const item = { target: "[aria-pressed=false]", props, pseudo };
 const pressed = { target: "[aria-pressed=true]", props, pseudo };
-const run = { props, pseudo };
+const run = { props, pseudo, prepare: scroll };
 
 describe("Toggle Group in Tailwind CSS v4 against toggle-group.css", () => {
   test("every size, layout, and state matches in the light theme", async () => {
@@ -408,6 +458,31 @@ const within = (a: number[], b: number[], tol = 0.02) =>
   a.every((n, i) => Math.abs(n - (b[i] as number)) <= tol);
 
 describe("Toggle Group in Tailwind CSS v4 behaves as in CSS", () => {
+  test("the scroll buttons show and hover as in CSS, in the same places", {
+    timeout: 60_000,
+  }, async () => {
+    const names = ["overflow, scrolled to the middle", "overflow, vertical, scrolled"];
+    const screen = await tw.mount(
+      cases.filter((c) => names.includes(c.name)),
+      run,
+    );
+    for (const name of names) {
+      const row = screen.container.querySelector(`[data-case="${name}"]`);
+      for (const edge of ["start", "end"]) {
+        const boxes = ["css", "tw"].map((flavor) => {
+          const side = row?.querySelector(`[data-side=${flavor}]`) as Element;
+          const button = side.querySelector(`[data-edge=${edge}]`) as Element;
+          expect(getComputedStyle(button).visibility, `${name} ${flavor} ${edge}`).toBe("visible");
+          return boxOf(side, button);
+        });
+        expect(within(boxes[0] as number[], boxes[1] as number[]), `${name} ${edge}`).toBe(true);
+      }
+    }
+    for (const name of names) {
+      await tw.states(cases, name, "hover", { ...run, target: "[data-edge=start]" });
+    }
+  });
+
   test("the thumb lands on the pressed item, in the same box as in the CSS flavor", {
     timeout: 60_000,
   }, async () => {
@@ -462,7 +537,7 @@ describe("Toggle Group in Tailwind CSS v4 behaves as in CSS", () => {
   test("Glide lights the hovered item in the Tailwind flavor", async () => {
     tw.load();
     const screen = await render(<Group kit={twind} />);
-    const group = screen.container.querySelector<HTMLElement>("[data-slot=toggle-group]");
+    const group = screen.container.querySelector<HTMLElement>("[data-slot=toggle-group-track]");
     if (!group) throw new Error("not rendered");
     const items = [...group.querySelectorAll("button")];
     const highlight = group.querySelector<HTMLElement>("[data-slot=glide]");

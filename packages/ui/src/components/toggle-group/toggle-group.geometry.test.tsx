@@ -16,7 +16,7 @@ async function mount(ui: ReactNode) {
   const groups = [...screen.container.querySelectorAll<HTMLElement>(".ow-toggle-group")];
   const thumbOf = (group: Element) =>
     group.querySelector<HTMLElement>(".ow-toggle-group__thumb") as HTMLElement;
-  const itemsOf = (group: Element) => [...group.querySelectorAll<HTMLElement>("button")];
+  const itemsOf = (group: Element) => [...group.querySelectorAll<HTMLElement>("[aria-pressed]")];
   return { groups, thumbOf, itemsOf };
 }
 

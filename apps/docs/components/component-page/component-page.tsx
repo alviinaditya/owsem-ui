@@ -30,7 +30,6 @@ import { Tip } from "../tip";
 import { TokenChip, useTokenNames, useTokenSetup } from "../token-setup";
 import { ANATOMY_LEAVE_MS, Anatomy } from "./anatomy";
 import { SHEET_FULL_GAP, SHEET_HALF } from "./layout";
-import { pagePicker, watchPicker } from "./picker-overflow";
 import type { ManualInstall } from "./types";
 
 /** What the page passes to a component's example module (examples/<name>.tsx). */
@@ -179,17 +178,6 @@ export function ComponentPage({
   const demoRef = useRef<HTMLDivElement>(null);
   const docsRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const pickerRef = useRef<HTMLDivElement | null>(null);
-  // More examples than fit scroll inside the picker, as Tabs' list does (picker-overflow.ts).
-  const picker = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return;
-    pickerRef.current = el;
-    const stop = watchPicker(el);
-    return () => {
-      stop();
-      pickerRef.current = null;
-    };
-  }, []);
   const buttons = useRef(new Map<string, HTMLElement | null>());
   const drag = useRef<{ y: number; height: number; moved: boolean } | null>(null);
   useTokenNames(scrollerRef);
@@ -712,18 +700,10 @@ export function ComponentPage({
           {examples.length > 1 ? (
             <div className="cp-picker">
               <ToggleGroup.Root
-                ref={picker}
                 aria-label={labels.examples}
                 className="docs-choice"
                 value={active ? [active.id] : []}
                 onValueChange={([next]) => next && setActiveId(next)}
-                onClick={(event) => {
-                  // An example the edge cuts comes in when it is clicked; the arrow keys already do this.
-                  (event.target as Element).closest("[aria-pressed]")?.scrollIntoView({
-                    block: "nearest",
-                    inline: "nearest",
-                  });
-                }}
               >
                 {examples.map((example) => (
                   <ToggleGroup.Item key={example.id} value={example.id} data-example={example.id}>
@@ -731,24 +711,6 @@ export function ComponentPage({
                   </ToggleGroup.Item>
                 ))}
               </ToggleGroup.Root>
-              {(["start", "end"] as const).map((edge) => (
-                // Out of the tab order and the tree: the examples are reached with the arrow keys.
-                <button
-                  key={edge}
-                  type="button"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  className="cp-picker-scroll"
-                  data-edge={edge}
-                  // The picked example keeps focus.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    if (pickerRef.current) pagePicker(pickerRef.current, edge === "start" ? -1 : 1);
-                  }}
-                >
-                  <Icon name={edge === "start" ? "chevron-left" : "chevron-right"} size={14} />
-                </button>
-              ))}
             </div>
           ) : null}
         </section>

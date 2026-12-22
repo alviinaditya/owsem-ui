@@ -4677,7 +4677,9 @@ body {
 .demo-toggle-scroll {
   display: flex;
   justify-content: center;
-  inline-size: min(280px, 100%);
+  /* A px width, so the stage measures this box and not the items past it. */
+  inline-size: 280px;
+  max-inline-size: 100%;
 }
 
 .demo-toggle-stack p {

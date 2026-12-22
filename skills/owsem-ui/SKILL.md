@@ -173,7 +173,7 @@ Glide never moves focus; for a keyboard highlight, call `glide.setActive(item)`.
 
 Read the registry index or the docs, not a hard-coded list. As of this version of the skill,
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Card**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Dialog**, **Drawer**,
-**Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
+**Empty State**, **Field**, **Fieldset**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
@@ -646,6 +646,41 @@ import { AlertDialog, Button } from "owsem-ui/base"; // or "@/components/owsem/a
   class to reach the scrim too.
 - Reads `--ow-backdrop`, `--ow-raised-bg`, `--ow-popup-shadow`, `--ow-fg`, `--ow-muted`,
   `--ow-radius`, `--ow-focus`, and `--ow-ease-out`.
+
+### Numpad
+
+A keypad for cash amounts, quantities, and PINs (a Base component of OwsemUI's own). Registry item:
+`numpad` (installs Button).
+
+```tsx
+import { Numpad } from "owsem-ui/base"; // or "@/components/owsem/numpad"
+<Numpad.Root aria-label="Amount" value={value} onValueChange={setValue} />
+
+<Numpad.Root aria-label="Cash" locale="id-ID" maxLength={12} value={cash} onValueChange={setCash}>
+  <Numpad.Display format={{ style: "currency", currency: "IDR", maximumFractionDigits: 0 }} />
+  <Numpad.Keys />
+</Numpad.Root>
+
+<Numpad.Root aria-label="PIN" maxLength={6} allowLeadingZeros onValueComplete={check}>
+  <Numpad.Display mask />
+  <Numpad.Keys />
+</Numpad.Root>
+```
+
+- The value is a string of digits with `.` as the decimal point in any locale: `Number(value)`.
+- Root alone draws 1 2 3 / 4 5 6 / 7 8 9 / Clear 0 Backspace. Children of `Numpad.Keys` replace the
+  keys: `Numpad.Key value="000"`, `Numpad.Decimal`, `Numpad.Clear`, `Numpad.Backspace`. Three
+  columns; change `grid-template-columns` for another layout.
+- Props on Root: `maxLength`, `onValueComplete`, `allowLeadingZeros`, `maxFractionDigits` (2),
+  `locale` (`en-US`), `size` (`sm|md|lg`: keys 48, 56, 64 px), `disabled`, `readOnly`, `invalid`,
+  `name` (hidden input), `actionsRef`.
+- Name it with `aria-label` or `aria-labelledby`. It does not read a Field's label or invalid state:
+  set `invalid` yourself and show the message beside it.
+- A physical keyboard types while focus is inside: digits, Backspace, Delete, Escape, and `,` or `.`
+  when there is a Decimal key. For the whole page, call `actions.current?.keyDown(event)` from your
+  own `keydown` listener.
+- English names to translate, through `labels` on Root: `clear` ("Clear"), `backspace` ("Delete"),
+  `decimal` ("Decimal separator"), and `count(count, maxLength)` for a masked value.
 
 ### Drawer
 

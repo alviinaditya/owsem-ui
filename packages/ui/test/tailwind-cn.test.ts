@@ -76,6 +76,7 @@ import {
   numberFieldVariants,
 } from "../src/tailwind/number-field/number-field-variants";
 import { numberTickerSlots } from "../src/tailwind/number-ticker/number-ticker-variants";
+import { numpadSlots, numpadVariants } from "../src/tailwind/numpad/numpad-variants";
 import { otpFieldSlots, otpFieldVariants } from "../src/tailwind/otp-field/otp-field-variants";
 import {
   paginationLinkVariants,
@@ -192,6 +193,7 @@ const all = classNames(
     emptyStateSlots,
     paginationSlots,
     passwordInputSlots,
+    numpadSlots,
     progressStepsSlots,
     searchInputSlots,
     skeletonSlots,
@@ -234,6 +236,7 @@ const all = classNames(
     ),
     tagInputVariants({ size }),
     passwordInputVariants({ size }),
+    numpadVariants({ size }),
     searchInputVariants({ size }),
     textareaVariants({ size }),
     accordionTriggerVariants({ size }),

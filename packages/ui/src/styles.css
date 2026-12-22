@@ -27,6 +27,7 @@
 @import "./components/meter/meter.css";
 @import "./components/navigation-menu/navigation-menu.css";
 @import "./components/number-field/number-field.css";
+@import "./components/numpad/numpad.css";
 @import "./components/otp-field/otp-field.css";
 @import "./components/popover/popover.css";
 @import "./components/preview-card/preview-card.css";

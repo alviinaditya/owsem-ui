@@ -76,6 +76,7 @@ export const components: string[] = [
   "textarea",
   "password-input",
   "search-input",
+  "numpad",
 ];
 
 const HEADER = "// Generated from";

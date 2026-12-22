@@ -1,0 +1,175 @@
+@import "../button/button.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Numpad (Base). A grid of keys under an optional display. A key is a Button, so it presses, rings,
+ * and dims as one: digits are secondary (a tint of the text color), Clear and Backspace are ghost
+ * in the muted color. The size sets the font and the key's height, --_key. The rules that change
+ * Button's own values take two classes, so they win wherever a bundle puts that file.
+ */
+@layer owsem.components {
+  .ow-numpad {
+    --_key: 3.5rem;
+    --_key-font: 1.375rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+    box-sizing: border-box;
+    inline-size: 100%;
+    /* A keypad stretched across a page is hard to hit; set max-inline-size to change it. */
+    max-inline-size: 20em;
+    min-inline-size: 0;
+    color: var(--ow-fg);
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .ow-numpad--sm {
+    --_key: 3rem;
+    --_key-font: 1.25rem;
+    font-size: 0.8125rem;
+  }
+
+  .ow-numpad--lg {
+    --_key: 4rem;
+    --_key-font: 1.5rem;
+    font-size: 1rem;
+  }
+
+  /* A total: large, tabular, from the end edge. A value too long for the line wraps, never cut. */
+  .ow-numpad__display {
+    /* Holds the hidden count. */
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    min-block-size: 1.25em;
+    min-inline-size: 0;
+    padding-inline: 0.25em;
+    font-size: 2em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+
+  .ow-numpad__display[data-mask] {
+    display: grid;
+    place-items: center;
+  }
+
+  .ow-numpad__display[data-empty] .ow-numpad__value {
+    color: var(--ow-muted);
+  }
+
+  .ow-numpad__display[data-disabled] {
+    opacity: 0.5;
+  }
+
+  .ow-numpad__dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5em;
+    /* Fills from the left in any page, as the keys read. */
+    direction: ltr;
+  }
+
+  /* A ring while empty, solid once typed: drawn with borders, which forced colors keep. */
+  .ow-numpad__dot {
+    box-sizing: border-box;
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    border: 2px solid var(--ow-muted);
+    border-radius: 50%;
+  }
+
+  .ow-numpad__dot[data-filled] {
+    border: 0.25em solid currentColor;
+  }
+
+  /* The count a masked value is read as. */
+  .ow-numpad__label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The shake's place is the display; data-armed is set while valid (core/shake.ts). */
+  .ow-numpad:where([data-invalid]) .ow-numpad__display {
+    color: var(--ow-critical);
+  }
+
+  .ow-numpad:where([data-invalid]) .ow-numpad__dot {
+    border-color: var(--ow-critical);
+  }
+
+  .ow-numpad:where([data-invalid])[data-armed] .ow-numpad__display {
+    will-change: transform;
+    animation: ow-numpad-shake 320ms var(--ow-ease-out);
+  }
+
+  @keyframes ow-numpad-shake {
+    20% {
+      transform: translateX(calc(-4px * var(--ow-motion-scale)));
+    }
+    40% {
+      transform: translateX(calc(4px * var(--ow-motion-scale)));
+    }
+    60% {
+      transform: translateX(calc(-2px * var(--ow-motion-scale)));
+    }
+    80% {
+      transform: translateX(calc(2px * var(--ow-motion-scale)));
+    }
+  }
+
+  @keyframes ow-numpad-blink {
+    from {
+      opacity: 0.6;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ow-numpad:where([data-invalid])[data-armed] .ow-numpad__display {
+      animation: ow-numpad-blink 160ms var(--ow-ease-out);
+    }
+  }
+
+  /* Left to right in any page: 1 2 3, as on a phone and a PIN pad. */
+  .ow-numpad__keys {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5em;
+    direction: ltr;
+  }
+
+  .ow-button.ow-numpad__key {
+    min-inline-size: 0;
+    min-block-size: var(--_key);
+    padding: 0;
+    font-size: var(--_key-font);
+    font-variant-numeric: tabular-nums;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    user-select: none;
+  }
+
+  .ow-button.ow-numpad__key--quiet {
+    --_fg: var(--ow-muted);
+  }
+
+  /* An icon centers on the key, not on the text's baseline. */
+  .ow-button.ow-numpad__key svg {
+    display: block;
+  }
+
+  /* Read only: it keeps its look, and a pointer does nothing to it. */
+  .ow-button.ow-numpad__key[data-readonly] {
+    pointer-events: none;
+  }
+}

@@ -47,6 +47,8 @@ export default [
   entry("meter", "dist/components/meter/index.js", "3 kB"),
   entry("navigation-menu", "dist/components/navigation-menu/index.js", "3 kB"),
   entry("number-field", "dist/components/number-field/index.js", "3 kB"),
+  // Numpad builds on Button, which counts here too.
+  entry("numpad", "dist/components/numpad/index.js", "5 kB"),
   entry("otp-field", "dist/components/otp-field/index.js", "3 kB"),
   entry("popover", "dist/components/popover/index.js", "3 kB"),
   entry("preview-card", "dist/components/preview-card/index.js", "3 kB"),

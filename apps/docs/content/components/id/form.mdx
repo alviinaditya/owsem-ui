@@ -39,6 +39,25 @@ di `Field.Error`. `onFormSubmit` menerima values menurut `name` tiap Field setel
 Setelah submit yang gagal, field memeriksa lagi saat Anda mengetik. `validationMode` membuatnya memeriksa
 saat blur atau saat berubah sejak awal.
 
+### Dengan pustaka form [#form-library]
+
+React Hook Form atau TanStack Form bisa memegang values dan memeriksanya. Teruskan state-nya ke tiap
+Field: `invalid`, `touched`, dan `dirty` pada `Field.Root`, serta `match` pada `Field.Error` yang
+menampilkan pesan dari pustaka. Dengan React Hook Form, beri juga kontrolnya `ref` milik field (pada
+Select, di Trigger), supaya fokus bisa pindah ke error pertama.
+
+Zod atau Yup pada Form biasa tidak butuh pustaka form: periksa values sendiri lalu masukkan
+kegagalannya ke `errors` menurut name field. Jangan pakai `type="email"` bila skema yang memeriksa
+alamatnya, sebab pemeriksaan browser akan mendahului dengan pesannya sendiri.
+
+```bash
+pnpm add react-hook-form @hookform/resolvers zod
+pnpm add @tanstack/react-form zod
+```
+
+Untuk Yup, pasang `yup` sebagai ganti `zod`; React Hook Form lalu memakai `yupResolver`, dan TanStack
+Form menerima skema Yup apa adanya.
+
 ## Contoh [#examples]
 
 <Examples />

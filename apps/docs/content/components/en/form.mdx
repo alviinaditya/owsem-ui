@@ -39,6 +39,25 @@ values by each Field's `name` once all of them pass.
 After a failed submit, fields check again as you type. `validationMode` makes them check on blur or on
 change from the start.
 
+### With a form library [#form-library]
+
+React Hook Form or TanStack Form can hold the values and do the checking. Pass their state to each
+Field: `invalid`, `touched`, and `dirty` on `Field.Root`, and `match` on `Field.Error`, which shows the
+library's message. With React Hook Form, also give the control the field's `ref` (on a Select, its
+Trigger), so focus can go to the first error.
+
+Zod or Yup on the bare Form needs no form library: check the values yourself and pass the failures
+to `errors`, by field name. Leave out `type="email"` when a schema checks the address, or the
+browser's check comes first, with its own message.
+
+```bash
+pnpm add react-hook-form @hookform/resolvers zod
+pnpm add @tanstack/react-form zod
+```
+
+For Yup, install `yup` in place of `zod`; React Hook Form then takes `yupResolver`, and TanStack Form
+takes the Yup schema as it is.
+
 ## Examples [#examples]
 
 <Examples />

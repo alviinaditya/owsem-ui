@@ -2658,6 +2658,14 @@ body {
   flex: none;
 }
 
+/* The library examples: a checkbox beside its label. */
+.demo-form-terms {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  cursor: pointer;
+}
+
 /* Toolbar's editor: the toolbar over the line it formats. */
 .demo-editor {
   display: grid;

@@ -46,12 +46,14 @@ choice, so ignore an empty value as above.
 
 <InspectButton />
 
-Three parts, two of them yours to write: Root and Item. The hover highlight is Glide, from
-`owsem-ui/core`.
+Two parts are yours to write, Root and Item; Root draws the track, the thumb, and the scroll buttons.
+The hover highlight is Glide, from `owsem-ui/core`.
 
 | Part | Element | Notes |
 | --- | --- | --- |
-| <Part name="Root" /> | `div.ow-toggle-group` | Base UI's `ToggleGroup` with `role="group"`: the track |
+| <Part name="Root" /> | `div.ow-toggle-group` | Base UI's `ToggleGroup` with `role="group"`: the pill around the track |
+| Track | `div.ow-toggle-group__track` | Holds the items, the thumb, and Glide's highlight. It scrolls along the group's axis when the items do not fit, and fades the edge with more beyond it |
+| Scroll button | `button.ow-toggle-group__scroll-button` | A chevron at each end, shown only while that end has more items. Decorative: `aria-hidden`, out of the tab order |
 | <Part name="Item" /> | `button.ow-toggle-group__item` | Base UI's `Toggle` with `aria-pressed`; its text is wrapped in `span.ow-toggle-group__label`, so an icon-only item is square |
 | <Part name="Thumb" /> | `span.ow-toggle-group__thumb` | Decorative (`aria-hidden`): placed by a script, moved by CSS; single selection only |
 
@@ -67,7 +69,8 @@ Three parts, two of them yours to write: Root and Item. The hover highlight is G
 | --- | --- | --- | --- |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Font size and padding of the items. The group is 32, 40, or 48px tall, as a Button of that size; its items are 8px shorter |
 | `variant` | `"soft" \| "solid"` | `"soft"` | The thumb, and each pressed item with `multiple`: a tint of the accent, or the primary Button's fill with its edge and the text that goes on it |
-| `equal` | `boolean` | `false` | Every item as wide as the widest, or an equal share of a stretched group |
+| `equal` | `boolean` | `false` | Every item as wide as the widest, or an equal share of a stretched group. A group squeezed narrower than its items shares the width and cuts long labels instead of scrolling |
+| `scrollButtons` | `boolean` | `true` | Draws the chevron buttons when the items overflow. The fade stays without them |
 
 #### Data attributes
 
@@ -76,6 +79,9 @@ Three parts, two of them yours to write: Root and Item. The hover highlight is G
 | `data-size` | Always: `sm`, `md`, or `lg` |
 | `data-variant` | Always: `soft` or `solid` |
 | `data-equal` | `equal` is set |
+
+The track has `data-overflow-start` and `data-overflow-end` while items are hidden at that side, and
+`data-orientation`. The scroll buttons have `data-edge`, `start` or `end`.
 
 ### ToggleGroup.Item
 
@@ -94,6 +100,8 @@ A value kept in storage is only known after hydration. Render none on the server
 | CSS class | Part |
 | --- | --- |
 | `ow-toggle-group` | Root |
+| `ow-toggle-group__track` | Track |
+| `ow-toggle-group__scroll-button` | The scroll buttons the group draws |
 | `ow-toggle-group__item` | Item |
 | `ow-toggle-group__label` | An item's text |
 | `ow-toggle-group__thumb` | Thumb |
@@ -112,6 +120,10 @@ The group is one tab stop; its keyboard comes from Base UI.
 | Space, Enter | Press or release the focused item |
 
 - With `orientation="vertical"`, Arrow Down and Arrow Up move instead.
+- When the items overflow, the track scrolls: the arrow keys reach every item and bring it into view,
+  as does pressing one, and a mouse wheel or a trackpad scrolls it (a vertical wheel turns a
+  horizontal group until it reaches its end). The scroll buttons are for the pointer only, so they
+  are hidden from screen readers and skipped by Tab.
 - Screen readers announce each item as a toggle button with its pressed state. Name the group with
   `aria-label` or `aria-labelledby`, and an item with only an icon with `aria-label`.
 - With `prefers-reduced-motion`, the thumb moves at once and nothing scales when held.
@@ -161,3 +173,6 @@ in `soft`; only the label that goes back to rest waits. With `multiple`, and wit
 
 Held down, the item and the thumb scale to 0.97 in 90 ms and spring back on release. With
 `prefers-reduced-motion`, the thumb only fades and a held thumb dims instead.
+
+A group wider than its parent scrolls without a scrollbar, and the thumb travels with its item. A
+chevron button scrolls by about a page, smoothly unless `prefers-reduced-motion` is set.

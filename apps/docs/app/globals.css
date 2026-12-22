@@ -4756,6 +4756,13 @@ body {
   gap: 16px;
 }
 
+/* Narrower than its items, so the group scrolls. */
+.demo-toggle-scroll {
+  display: flex;
+  justify-content: center;
+  inline-size: min(280px, 100%);
+}
+
 .demo-toggle-stack p {
   margin: 0;
   color: var(--ow-fg);

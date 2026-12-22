@@ -46,6 +46,9 @@ const TEXT = {
     strikethrough: "Coret",
     sample: "Rapat tim pindah ke Kamis pagi.",
     disabled: "Nonaktif",
+    month: "Bulan",
+    months:
+      "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember",
   },
   en: {
     view: "View",
@@ -59,6 +62,8 @@ const TEXT = {
     strikethrough: "Strikethrough",
     sample: "The team meeting moves to Thursday morning.",
     disabled: "Disabled",
+    month: "Month",
+    months: "January February March April May June July August September October November December",
   },
 } satisfies Record<Lang, unknown>;
 
@@ -115,6 +120,28 @@ function Sizes({ lang }: { lang: Lang }) {
       {SIZES.map((size) => (
         <Views key={size} lang={lang} size={size} />
       ))}
+    </div>
+  );
+}
+
+const months = (lang: Lang) => TEXT[lang].months.split(" ");
+
+/** Twelve months in a narrow box: the group scrolls, fades, and draws its buttons by itself. */
+function Scrolling({ lang }: { lang: Lang }) {
+  const [month, setMonth] = useState(months(lang)[0] ?? "");
+  return (
+    <div className="demo-toggle-scroll">
+      <ToggleGroup.Root
+        aria-label={TEXT[lang].month}
+        value={[month]}
+        onValueChange={([next]) => next && setMonth(next)}
+      >
+        {months(lang).map((name) => (
+          <ToggleGroup.Item key={name} value={name}>
+            {name}
+          </ToggleGroup.Item>
+        ))}
+      </ToggleGroup.Root>
     </div>
   );
 }
@@ -303,6 +330,40 @@ export const toggleGroupDefinition = defineComponent({
       demo: (lang) => <Views lang={lang} equal />,
       code: (setup, lang) => [
         exampleFile("EqualViews", viewImports(setup), viewGroup(lang, ["equal"]), viewState),
+      ],
+    },
+    {
+      id: "scrolling",
+      title: { id: "Gulir", en: "Scrolling" },
+      description: {
+        id: "Saat item tidak muat, grup menggulir ke samping, dengan chevron dan pudar di ujung yang masih punya isi; item yang terpotong masuk saat dipilih.",
+        en: "When the items do not fit, the group scrolls sideways, with chevrons and a fade at the ends that have more; an item the edge cuts comes in when picked.",
+      },
+      uses: ["ToggleGroup"],
+      demo: (lang) => <Scrolling lang={lang} />,
+      code: (setup, lang) => [
+        exampleFile(
+          "MonthPicker",
+          [
+            'import { useState } from "react";',
+            `import { ToggleGroup } from "${importPath(setup, "toggle-group")}";`,
+          ],
+          [
+            "{/* No wiring: when the items do not fit, the group scrolls, fades, and draws its buttons. */}",
+            '<div style={{ inlineSize: 280, maxInlineSize: "100%" }}>',
+            "  <ToggleGroup.Root",
+            `    aria-label="${TEXT[lang].month}"`,
+            "    value={[month]}",
+            "    onValueChange={([next]) => next && setMonth(next)}",
+            "  >",
+            ...months(lang).map(
+              (name) => `    <ToggleGroup.Item value="${name}">${name}</ToggleGroup.Item>`,
+            ),
+            "  </ToggleGroup.Root>",
+            "</div>",
+          ],
+          [`  const [month, setMonth] = useState("${months(lang)[0]}");`],
+        ),
       ],
     },
     {

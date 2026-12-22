@@ -136,7 +136,8 @@ describe("Dialog", () => {
     await expect.poll(() => dialog.contains(document.activeElement)).toBe(true);
     for (let i = 0; i < 4; i++) {
       await userEvent.keyboard("{Tab}");
-      expect(dialog.contains(document.activeElement)).toBe(true);
+      // Base UI's focus guards may hand focus back a frame later.
+      await expect.poll(() => dialog.contains(document.activeElement)).toBe(true);
     }
     // OwsemUI's lock holds the page; Base UI's `overflow` is put back before it is drawn.
     await frames();

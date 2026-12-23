@@ -69,6 +69,10 @@ test("loading says so and then draws the slices", async ({ page }) => {
   const root = demo(page).locator(".ow-pie-chart");
   await expect(root).toHaveAttribute("aria-busy", "true");
   await expect(demo(page).getByRole("status")).toHaveText("Loading chart");
+  // A pie loads as a disc, a donut as a ring.
+  await expect(demo(page).locator(".ow-pie-chart__ghost-disc")).toHaveCount(1);
+  await demo(page).getByRole("button", { name: "Donut", exact: true }).click();
+  await expect(demo(page).locator(".ow-pie-chart__ghost-ring")).toHaveCount(1);
   await demo(page).getByRole("button", { name: "Finish loading" }).click();
   await expect(root).not.toHaveAttribute("aria-busy", "true");
   await expect(demo(page).locator(".ow-pie-chart__slice")).toHaveCount(4);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, PieChart, type PieChartConfig } from "owsem-ui/base";
+import { Button, Card, PieChart, type PieChartConfig, ToggleGroup } from "owsem-ui/base";
 import { useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
 import { defineComponent, exampleFile, importPath } from "@/lib/examples";
@@ -28,6 +28,9 @@ const TEXT = {
     today: "Penjualan hari ini",
     slices: "Irisan",
     loading: "Memuat grafik",
+    variant: "Jenis grafik",
+    pie: "Pie",
+    donut: "Donat",
     load: "Muat ulang",
     done: "Selesai memuat",
     empty: "Belum ada penjualan",
@@ -52,6 +55,9 @@ const TEXT = {
     today: "Sales today",
     slices: "Slices",
     loading: "Loading chart",
+    variant: "Chart type",
+    pie: "Pie",
+    donut: "Donut",
     load: "Load again",
     done: "Finish loading",
     empty: "No sales yet",
@@ -180,21 +186,33 @@ function PlainLegend({ lang }: { lang: Lang }) {
 function Loading({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
   const [loading, setLoading] = useState(true);
+  const [variant, setVariant] = useState<"pie" | "donut">("pie");
   return (
     <div className="demo-pie">
       <PieChart.Root
         {...methodProps(lang)}
         data={loading ? [] : METHODS}
-        variant="donut"
+        variant={variant}
         loading={loading}
         loadingLabel={t.loading}
       >
         <PieChart.Pie />
         <PieChart.Tooltip />
       </PieChart.Root>
-      <Button size="sm" variant="secondary" onClick={() => setLoading(!loading)}>
-        {loading ? t.done : t.load}
-      </Button>
+      <div className="demo-chart-controls">
+        <ToggleGroup.Root
+          size="sm"
+          aria-label={t.variant}
+          value={[variant]}
+          onValueChange={([next]) => next && setVariant(next as "pie" | "donut")}
+        >
+          <ToggleGroup.Item value="pie">{t.pie}</ToggleGroup.Item>
+          <ToggleGroup.Item value="donut">{t.donut}</ToggleGroup.Item>
+        </ToggleGroup.Root>
+        <Button size="sm" variant="secondary" onClick={() => setLoading(!loading)}>
+          {loading ? t.done : t.load}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -413,10 +431,10 @@ export const pieChartDefinition = defineComponent({
       id: "loading",
       title: { id: "Memuat", en: "Loading" },
       description: {
-        id: "loading menggambar placeholder dan menandai grafik sibuk; irisan disapu masuk saat datanya tiba.",
-        en: "loading draws a placeholder and marks the chart busy; the slices sweep in when the data arrives.",
+        id: "loading menggambar placeholder, cakram untuk pie dan cincin untuk donat, dan menandai grafik sibuk; irisan disapu masuk saat datanya tiba.",
+        en: "loading draws a placeholder, a disc for a pie and a ring for a donut, and marks the chart busy; the slices sweep in when the data arrives.",
       },
-      uses: ["PieChart", "Button"],
+      uses: ["PieChart", "Button", "ToggleGroup"],
       demo: (lang) => <Loading lang={lang} />,
       code: (setup, lang) => [
         exampleFile(
@@ -428,7 +446,6 @@ export const pieChartDefinition = defineComponent({
           ],
           [
             ...rootCode(lang, [
-              `  variant="donut"`,
               "  loading={loading}",
               `  loadingLabel="${TEXT[lang].loading}"`,
             ]).map((line) => line.replace("data={sales}", "data={loading ? [] : sales}")),

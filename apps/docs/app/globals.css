@@ -5092,6 +5092,13 @@ body {
   justify-self: stretch;
 }
 
+.demo-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 .demo-chart-tile {
   inline-size: min(360px, calc(100cqw - 48px));
 }

@@ -221,5 +221,9 @@ script, since not every browser can transition a path, and it stops as soon as t
 tooltip glides between positions. Nothing runs at rest, and resizing draws again only when the size
 changes. The one exception is the placeholder while loading, which pulses as Skeleton does.
 
+The placeholder follows the marks: columns for bars, with a line over them when there is one, a
+filled wave for areas, and a plain wave for lines. When loading ends it fades out while the marks
+arrive, what came with the data fades in, and data that waited dimmed eases back.
+
 With `prefers-reduced-motion`, marks only fade in and take new values at once, the tooltip does not
-glide, and the placeholder holds still.
+glide, and the placeholder holds still and goes at once.

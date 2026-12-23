@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Card, Chart, type ChartConfig } from "owsem-ui/base";
+import { Badge, Button, Card, Chart, type ChartConfig, ToggleGroup } from "owsem-ui/base";
 import { useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
 import { defineComponent, exampleFile, importPath } from "@/lib/examples";
@@ -27,6 +27,10 @@ const TEXT = {
     day: "Hari",
     hour: "Jam",
     loading: "Memuat grafik",
+    type: "Jenis grafik",
+    area: "Area",
+    bar: "Batang",
+    line: "Garis",
     load: "Muat ulang",
     done: "Selesai memuat",
     empty: "Belum ada penjualan",
@@ -54,6 +58,10 @@ const TEXT = {
     day: "Day",
     hour: "Hour",
     loading: "Loading chart",
+    type: "Chart type",
+    area: "Area",
+    bar: "Bar",
+    line: "Line",
     load: "Load again",
     done: "Finish loading",
     empty: "No sales yet",
@@ -267,10 +275,14 @@ function TwoAxes({ lang }: { lang: Lang }) {
   );
 }
 
+const MARKS = { area: Chart.Area, bar: Chart.Bar, line: Chart.Line };
+
 function Loading({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
   const rupiah = money(lang);
   const [loading, setLoading] = useState(true);
+  const [type, setType] = useState<keyof typeof MARKS>("area");
+  const Mark = MARKS[type];
   return (
     <div className="demo-chart">
       <Chart.Root
@@ -287,10 +299,22 @@ function Loading({ lang }: { lang: Lang }) {
         <Chart.Grid />
         <Chart.XAxis />
         <Chart.YAxis format={rupiah.short} />
-        <Chart.Area series="revenue" />
+        <Mark series="revenue" />
         <Chart.Tooltip />
       </Chart.Root>
-      <div>
+      <div className="demo-chart-controls">
+        <ToggleGroup.Root
+          size="sm"
+          aria-label={t.type}
+          value={[type]}
+          onValueChange={([next]) => next && setType(next as keyof typeof MARKS)}
+        >
+          {Object.keys(MARKS).map((key) => (
+            <ToggleGroup.Item key={key} value={key}>
+              {t[key as keyof typeof MARKS]}
+            </ToggleGroup.Item>
+          ))}
+        </ToggleGroup.Root>
         <Button size="sm" variant="secondary" onClick={() => setLoading(!loading)}>
           {loading ? t.done : t.load}
         </Button>
@@ -674,10 +698,10 @@ export const chartDefinition = defineComponent({
       id: "loading",
       title: { id: "Memuat", en: "Loading" },
       description: {
-        id: "loading menggambar placeholder dan menandai grafik sibuk; data yang sudah ada tetap tampak, diredupkan.",
-        en: "loading draws a placeholder and marks the chart busy; data there already stays, dimmed.",
+        id: "loading menggambar placeholder sesuai jenis mark dan menandai grafik sibuk; setelah selesai, placeholder memudar ke data.",
+        en: "loading draws a placeholder shaped like the marks and marks the chart busy; when it ends, the placeholder fades into the data.",
       },
-      uses: ["Chart", "Button"],
+      uses: ["Chart", "Button", "ToggleGroup"],
       demo: (lang) => <Loading lang={lang} />,
       code: (setup, lang) => [
         exampleFile(

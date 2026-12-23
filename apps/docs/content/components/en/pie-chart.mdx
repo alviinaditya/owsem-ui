@@ -186,7 +186,8 @@ The slices sweep in from 12 o'clock. When the data changes or the legend hides o
 their new angles; this is a short script, since not every browser can transition a path, and it
 stops as soon as they arrive. The slice the tooltip reads moves out and the others step back, and the
 card glides between corners. Nothing runs at rest. The one exception is the placeholder while
-loading, which pulses as Skeleton does.
+loading, which pulses as Skeleton does. When loading ends the placeholder fades out while the slices
+sweep in, and the legend and the center fade in.
 
 With `prefers-reduced-motion`, the slices only fade in and take new angles at once, nothing moves
-out, the card does not glide, and the placeholder holds still.
+out, the card does not glide, and the placeholder holds still and goes at once.

@@ -106,7 +106,13 @@ test("loading says so and then draws the data", async ({ page }) => {
   const root = demo(page).locator(".ow-chart");
   await expect(root).toHaveAttribute("aria-busy", "true");
   await expect(demo(page).getByRole("status")).toHaveText("Loading chart");
+  const columns = demo(page).locator(".ow-chart__ghost-column");
+  await expect(columns).toHaveCount(0);
+  await demo(page).getByRole("button", { name: "Bar", exact: true }).click();
+  await expect(columns).toHaveCount(7);
+  await demo(page).getByRole("button", { name: "Area", exact: true }).click();
   await demo(page).getByRole("button", { name: "Finish loading" }).click();
+  await expect(demo(page).locator('[data-slot="chart-loading"]')).toHaveCount(0);
   await expect(root).not.toHaveAttribute("aria-busy", "true");
   await expect(demo(page).locator(".ow-chart__area path").first()).toBeVisible();
 });

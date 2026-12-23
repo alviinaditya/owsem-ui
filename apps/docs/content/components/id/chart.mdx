@@ -227,5 +227,10 @@ tidak semua browser bisa mentransisikan path, dan berhenti begitu sampai. Toolti
 posisi. Tidak ada yang berjalan saat diam, dan ubah ukuran hanya menggambar ulang bila ukurannya
 berubah. Satu pengecualian adalah placeholder saat memuat, yang berdenyut seperti Skeleton.
 
+Placeholder mengikuti mark: kolom untuk batang, dengan garis di atasnya bila ada garis, gelombang
+berisi untuk area, dan gelombang saja untuk garis. Saat selesai memuat, placeholder memudar sementara
+mark datang, yang muncul bersama data ikut memudar masuk, dan data yang tadi diredupkan kembali
+terang perlahan.
+
 Dengan `prefers-reduced-motion`, mark hanya memudar masuk dan langsung memakai nilai baru, tooltip
-tidak meluncur, dan placeholder diam.
+tidak meluncur, dan placeholder diam lalu langsung hilang.

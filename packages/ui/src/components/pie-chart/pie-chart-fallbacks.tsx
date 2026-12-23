@@ -1,24 +1,38 @@
 // What the Root draws itself: the placeholder while loading, the empty message, and the data table.
 
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
+import { useExit } from "../../core/use-exit";
 import { pieChartSlots } from "./pie-chart-variants";
 
 // A disc's and a ring's shape, in a box from -50 to 50 that fits the pie's.
-function Ghost({ slot, className, donut }: { slot: string; className: string; donut: boolean }) {
+function Ghost({
+  slot,
+  className,
+  donut,
+  leaving = false,
+  ref,
+}: {
+  slot: string;
+  className: string;
+  donut: boolean;
+  leaving?: boolean;
+  ref?: RefObject<SVGCircleElement | null>;
+}) {
+  const shape = { ref, "data-leaving": leaving ? "" : undefined };
   return (
     <svg data-slot={slot} className={className} viewBox="-50 -50 100 100" aria-hidden="true">
       {donut ? (
-        <circle className={pieChartSlots.ghostRing} r="39.5" strokeWidth="17" />
+        <circle {...shape} className={pieChartSlots.ghostRing} r="39.5" strokeWidth="17" />
       ) : (
-        <circle className={pieChartSlots.ghostDisc} r="48" />
+        <circle {...shape} className={pieChartSlots.ghostDisc} r="48" />
       )}
     </svg>
   );
 }
 
 /**
- * Over the pie: the placeholder while loading; the message when there is no data; a faint shape
- * when the legend has hidden every slice.
+ * Over the pie: the placeholder while loading, which then fades out over the slices; the message
+ * when there is no data; a faint shape when the legend has hidden every slice.
  */
 export function PieChartOverlay({
   loading,
@@ -32,20 +46,29 @@ export function PieChartOverlay({
   hollow: boolean;
   donut: boolean;
   emptyLabel: ReactNode;
-}): ReactElement | null {
-  if (loading) {
-    return <Ghost slot="pie-chart-loading" className={pieChartSlots.loading} donut={donut} />;
-  }
-  if (empty) {
-    return (
-      <div data-slot="pie-chart-empty" className={pieChartSlots.empty}>
-        {emptyLabel}
-      </div>
-    );
-  }
-  return hollow ? (
-    <Ghost slot="pie-chart-hollow" className={pieChartSlots.hollow} donut={donut} />
-  ) : null;
+}): ReactElement {
+  const exit = useExit<SVGCircleElement>(loading);
+  return (
+    <>
+      {exit.mounted ? (
+        <Ghost
+          slot="pie-chart-loading"
+          className={pieChartSlots.loading}
+          donut={donut}
+          leaving={exit.leaving}
+          ref={exit.ref}
+        />
+      ) : null}
+      {!loading && empty ? (
+        <div data-slot="pie-chart-empty" className={pieChartSlots.empty}>
+          {emptyLabel}
+        </div>
+      ) : null}
+      {!loading && !empty && hollow ? (
+        <Ghost slot="pie-chart-hollow" className={pieChartSlots.hollow} donut={donut} />
+      ) : null}
+    </>
+  );
 }
 
 /** The data as a table, hidden from sight, for a screen reader to walk. */

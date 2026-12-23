@@ -49,7 +49,7 @@
     block-size: 100%;
     overflow: visible;
     pointer-events: none;
-    transition: opacity 180ms var(--ow-ease-out);
+    transition: opacity 200ms var(--ow-ease-out);
   }
 
   /* A color of the slice's own, from the config, wins. */
@@ -242,6 +242,17 @@
     opacity: 0.4;
   }
 
+  /* When loading ends the shape leaves as the slices sweep in, so no frame is empty. */
+  .ow-pie-chart__loading > [data-leaving] {
+    animation: ow-pie-chart-leave 200ms var(--ow-ease-out) forwards;
+  }
+
+  /* What comes with the data fades in meanwhile. */
+  .ow-pie-chart__center,
+  .ow-pie-chart__legend-item {
+    animation: ow-pie-chart-fade 200ms var(--ow-ease-out) backwards;
+  }
+
   .ow-pie-chart__ghost-disc {
     fill: color-mix(in oklab, var(--ow-fg) 8%, transparent);
   }
@@ -269,6 +280,12 @@
 
   @keyframes ow-pie-chart-fade {
     from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ow-pie-chart-leave {
+    to {
       opacity: 0;
     }
   }
@@ -339,12 +356,9 @@
 
   /* Reduced motion: slices only fade in and take new angles at once; nothing travels. */
   @media (prefers-reduced-motion: reduce) {
-    .ow-pie-chart__pie {
-      animation: ow-pie-chart-fade 200ms var(--ow-ease-out) backwards;
-    }
-
     .ow-pie-chart__slice {
       transition: opacity 150ms var(--ow-ease-out);
+      animation: ow-pie-chart-fade 200ms var(--ow-ease-out) backwards;
     }
 
     .ow-pie-chart__slice[data-active] {
@@ -353,6 +367,10 @@
 
     .ow-pie-chart__tooltip {
       transition: none;
+    }
+
+    .ow-pie-chart__loading > [data-leaving] {
+      animation: none;
     }
 
     .ow-pie-chart__loading {

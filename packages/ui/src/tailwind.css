@@ -610,15 +610,27 @@
   }
 }
 
+@keyframes ow-chart-leave {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes ow-chart-pulse {
   50% {
     opacity: 0.5;
   }
 }
 
-/* Pie Chart: the card and, with less motion, the slices fade, and the placeholder pulses. */
+/* Pie Chart: the card, the legend, and less motion's slices fade; the placeholder pulses. */
 @keyframes ow-pie-chart-fade {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes ow-pie-chart-leave {
+  to {
     opacity: 0;
   }
 }

@@ -21,14 +21,14 @@ const surface = [
 // What is there already waits, dimmed, under the placeholder.
 const layer = [
   "absolute [grid-area:1/1] inset-0 size-full overflow-visible pointer-events-none",
-  "transition-opacity duration-[180ms] ease-(--ow-ease-out)",
+  "transition-opacity duration-200 ease-(--ow-ease-out)",
   "group-data-loading/ow-chart:opacity-40",
 ];
 
 // A mark arrives: a line draws from the start, an area rises, bars grow from zero. With less
 // motion each only fades in.
 const enterLine = [
-  "animate-[ow-chart-draw_700ms_var(--ow-ease-in-out)_backwards]",
+  "animate-[ow-chart-draw_700ms_var(--ow-ease-out)_backwards]",
   "group-data-rtl/ow-chart:[animation-name:ow-chart-draw-rtl]",
   "motion-reduce:animate-[ow-chart-fade_200ms_var(--ow-ease-out)_backwards]",
 ];
@@ -42,17 +42,23 @@ const bar = [
   "motion-reduce:animate-[ow-chart-fade_200ms_var(--ow-ease-out)_backwards]",
 ];
 
+// What comes with the data fades in as the placeholder leaves.
+const arrive = "animate-[ow-chart-fade_200ms_var(--ow-ease-out)_backwards]";
+
 const gridLine = [
+  arrive,
   "[stroke:var(--ow-line)] contrast-more:[stroke:var(--ow-edge)]",
   "forced-colors:[stroke:GrayText]",
 ];
 const baseline = [
+  arrive,
   "[stroke:color-mix(in_oklab,var(--ow-fg)_24%,transparent)]",
   "contrast-more:[stroke:var(--ow-edge)] forced-colors:[stroke:CanvasText]",
 ];
 const axis = [
   "fill-(--ow-muted) text-[0.75rem] tabular-nums",
   "contrast-more:fill-(--ow-fg) forced-colors:fill-[CanvasText]",
+  "[&_text]:animate-[ow-chart-fade_200ms_var(--ow-ease-out)_backwards]",
 ];
 
 const stroke = [
@@ -95,6 +101,7 @@ const legendItem = [
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2",
   "focus-visible:outline-(color:--ow-focus) hover:bg-(--ow-hover)",
   "aria-[pressed=false]:text-(color:--ow-muted) aria-[pressed=false]:line-through",
+  arrive,
 ];
 
 const swatch = [
@@ -139,7 +146,9 @@ export const chartSlots: Record<
   | "legendItem"
   | "swatch"
   | "loading"
+  | "ghost"
   | "ghostGrid"
+  | "ghostColumn"
   | "ghostArea"
   | "ghostLine"
   | "empty"
@@ -182,6 +191,12 @@ export const chartSlots: Record<
   loading: [
     "absolute [grid-area:1/1] inset-0 size-full pointer-events-none",
     "animate-[ow-chart-pulse_2s_var(--ow-ease-in-out)_infinite] motion-reduce:animate-none",
+  ].join(" "),
+  // When loading ends it leaves over the marks; with less motion it goes at once.
+  ghost: "motion-safe:data-leaving:animate-[ow-chart-leave_200ms_var(--ow-ease-out)_forwards]",
+  ghostColumn: [
+    "fill-[color-mix(in_oklab,var(--ow-fg)_6%,transparent)]",
+    "forced-colors:[stroke:CanvasText]",
   ].join(" "),
   ghostGrid: [...ghost, "[stroke:var(--ow-line)]"].join(" "),
   ghostArea: "fill-[color-mix(in_oklab,var(--ow-fg)_6%,transparent)]",

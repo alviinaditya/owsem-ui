@@ -1,4 +1,4 @@
-import { type ComponentProps, createRef, useState } from "react";
+import { type ComponentProps, createRef, type ReactNode, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
@@ -624,7 +624,7 @@ describe("Chart loading and empty", () => {
     expect(tooltip()).toBeNull();
     await screen.rerender(<Sales />);
     expect(chart.hasAttribute("aria-busy")).toBe(false);
-    expect(document.querySelector(slot("chart-loading"))).toBeNull();
+    await expect.poll(() => document.querySelector(slot("chart-loading"))).toBeNull();
   });
 
   test("loading with no data yet shows only the placeholder", async () => {
@@ -632,6 +632,126 @@ describe("Chart loading and empty", () => {
     expect(document.querySelector(slot("chart-loading"))).not.toBeNull();
     expect(document.querySelector(slot("chart-empty"))).toBeNull();
     expect(document.querySelector("table")).toBeNull();
+  });
+
+  /** The parts of the placeholder, once the box is measured. */
+  async function placeholder(children: ReactNode, rows: readonly object[] = []) {
+    const screen = await render(
+      <div style={{ inlineSize: 600 }}>
+        <Chart.Root data={rows} x="day" config={config} loading aria-label="Daily sales">
+          {children}
+        </Chart.Root>
+      </div>,
+    );
+    await settle({ ignore: ["ow-chart-pulse"] });
+    const parts = () => ({
+      columns: all(`${slot("chart-loading")} .ow-chart__ghost-column`).length,
+      area: all(`${slot("chart-loading")} .ow-chart__ghost-area`).length,
+      line: all(`${slot("chart-loading")} .ow-chart__ghost-line`).length,
+      grid: all(`${slot("chart-loading")} .ow-chart__ghost-grid`).length,
+    });
+    return { screen, parts };
+  }
+
+  for (const [name, marks, shape] of [
+    ["bars", <Chart.Bar key="b" series="now" />, { columns: 7, area: 0, line: 0 }],
+    [
+      "bars and a line",
+      [<Chart.Bar key="b" series="now" />, <Chart.Line key="l" series="last" />],
+      { columns: 7, area: 0, line: 1 },
+    ],
+    [
+      "areas",
+      [<Chart.Area key="a" series="now" />, <Chart.Line key="l" series="last" />],
+      { columns: 0, area: 1, line: 1 },
+    ],
+    ["lines only", <Chart.Line key="l" series="now" />, { columns: 0, area: 0, line: 1 }],
+  ] as const) {
+    test(`the placeholder looks like ${name}`, async () => {
+      const { parts } = await placeholder(marks);
+      expect(parts()).toEqual({ ...shape, grid: 1 });
+    });
+  }
+
+  test("over data, a line's placeholder is still a line, and an area's leaves it to the data", async () => {
+    const { parts, screen } = await placeholder(<Chart.Line series="now" />, data);
+    expect(parts()).toEqual({ columns: 0, area: 0, line: 1, grid: 0 });
+    await screen.unmount();
+    const area = await placeholder(<Chart.Area series="now" />, data);
+    expect(area.parts()).toEqual({ columns: 0, area: 1, line: 0, grid: 0 });
+  });
+
+  test("the columns stand on the plot, spaced as bars are", async () => {
+    await placeholder(<Chart.Bar series="now" />);
+    const boxes = all(".ow-chart__ghost-column").map((el) => el.getBoundingClientRect());
+    const plot = surface().getBoundingClientRect();
+    for (const box of boxes) expect(box.bottom).toBeCloseTo(plot.bottom - 6, 0);
+    const widths = boxes.map((box) => box.width);
+    expect(Math.max(...widths)).toBeLessThanOrEqual(48);
+    expect(new Set(boxes.map((box) => Math.round(box.height))).size).toBe(7);
+  });
+
+  const leaving = () => document.querySelector(`${slot("chart-loading")} [data-leaving]`);
+  const gone = () => document.querySelector(slot("chart-loading"));
+  const finish = (el: Element | null) => {
+    for (const animation of el?.getAnimations() ?? []) animation.finish();
+  };
+
+  test("when loading ends the placeholder fades out over the marks, then goes", async () => {
+    const screen = await render(<Sales data={[]} loading />);
+    await settle({ ignore: ["ow-chart-pulse"] });
+    await screen.rerender(<Sales />);
+    // Still there as it was, over marks that are drawn already.
+    expect(leaving()?.getAnimations()).toHaveLength(1);
+    expect(all(".ow-chart__ghost-grid")).toHaveLength(1);
+    expect(document.querySelector(slot("chart-area"))).not.toBeNull();
+    expect(q(slot("chart-legend-item")).textContent).toBe("This week");
+    expect(getComputedStyle(q(`${slot("chart-grid")} line`)).animationName).toBe("ow-chart-fade");
+    expect(getComputedStyle(q(`${slot("chart-y-axis")} text`)).animationName).toBe("ow-chart-fade");
+    finish(leaving());
+    await expect.poll(gone).toBeNull();
+    await settle();
+    expect(await measureIdle(600)).toEqual({ rafCalls: 0, runningAnimations: [] });
+  });
+
+  test("loading again during the fade shows the placeholder again", async () => {
+    const screen = await render(<Sales loading />);
+    await screen.rerender(<Sales />);
+    const first = gone();
+    expect(leaving()).not.toBeNull();
+    await screen.rerender(<Sales loading />);
+    expect(leaving()).toBeNull();
+    await settle({ ignore: ["ow-chart-pulse"] });
+    expect(gone()).toBe(first);
+    expect(getComputedStyle(q(".ow-chart__ghost")).opacity).toBe("1");
+  });
+
+  test("data that waited dimmed eases back", async () => {
+    const screen = await render(<Sales />);
+    await drawn();
+    await screen.rerender(<Sales loading />);
+    const layer = () => q(slot("chart-area")).parentElement as Element;
+    await expect.poll(() => getComputedStyle(layer()).opacity).toBe("0.4");
+    await screen.rerender(<Sales />);
+    expect(getComputedStyle(layer()).transitionDuration).toBe("0.2s");
+    expect(layer().getAnimations()).toHaveLength(1);
+    finish(layer());
+    expect(getComputedStyle(layer()).opacity).toBe("1");
+  });
+
+  test("with less motion, or no animation, the placeholder goes at once", async () => {
+    onTestFinished(() => commands.setReducedMotion("no-preference"));
+    await commands.setReducedMotion("reduce");
+    const screen = await render(<Sales loading />);
+    await screen.rerender(<Sales />);
+    expect(gone()).toBeNull();
+    await commands.setReducedMotion("no-preference");
+    const style = document.head.appendChild(document.createElement("style"));
+    style.textContent = ".ow-chart__ghost { animation: none !important; }";
+    onTestFinished(() => style.remove());
+    await screen.rerender(<Sales loading />);
+    await screen.rerender(<Sales />);
+    expect(gone()).toBeNull();
   });
 
   test("with no data it says so, and is not a stop for Tab", async () => {

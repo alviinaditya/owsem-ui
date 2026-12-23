@@ -46,7 +46,7 @@
     block-size: 100%;
     overflow: visible;
     pointer-events: none;
-    transition: opacity 180ms var(--ow-ease-out);
+    transition: opacity 200ms var(--ow-ease-out);
   }
 
   .ow-chart__grid-line {
@@ -281,6 +281,19 @@
     opacity: 0.4;
   }
 
+  /* When loading ends the shape leaves over the marks, so no frame is empty. */
+  .ow-chart__ghost[data-leaving] {
+    animation: ow-chart-leave 200ms var(--ow-ease-out) forwards;
+  }
+
+  /* What comes with the data fades in meanwhile. */
+  .ow-chart__axis text,
+  .ow-chart__grid-line,
+  .ow-chart__baseline,
+  .ow-chart__legend-item {
+    animation: ow-chart-fade 200ms var(--ow-ease-out) backwards;
+  }
+
   .ow-chart__ghost-grid,
   .ow-chart__ghost-line {
     fill: none;
@@ -293,7 +306,8 @@
     stroke-width: 2px;
   }
 
-  .ow-chart__ghost-area {
+  .ow-chart__ghost-area,
+  .ow-chart__ghost-column {
     fill: color-mix(in oklab, var(--ow-fg) 6%, transparent);
   }
 
@@ -315,7 +329,8 @@
 
   /* A mark arrives: a line draws from the start, an area rises, bars grow from zero. */
   .ow-chart__layer--line {
-    animation: ow-chart-draw 700ms var(--ow-ease-in-out) backwards;
+    /* Out at once: it takes over from the placeholder, so no frame is without a shape. */
+    animation: ow-chart-draw 700ms var(--ow-ease-out) backwards;
   }
 
   .ow-chart[data-rtl] .ow-chart__layer--line {
@@ -364,6 +379,12 @@
 
   @keyframes ow-chart-fade {
     from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ow-chart-leave {
+    to {
       opacity: 0;
     }
   }
@@ -430,6 +451,10 @@
       stroke: Canvas;
     }
 
+    .ow-chart__ghost-column {
+      stroke: CanvasText;
+    }
+
     .ow-chart__stop-from {
       stop-opacity: 0;
     }
@@ -452,7 +477,8 @@
       transition: none;
     }
 
-    .ow-chart__loading {
+    .ow-chart__loading,
+    .ow-chart__ghost[data-leaving] {
       animation: none;
     }
   }

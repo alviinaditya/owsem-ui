@@ -434,7 +434,7 @@ describe("Pie Chart loading and empty", () => {
     expect(tooltip()).toBeNull();
     await screen.rerender(<Sales />);
     expect(chart.hasAttribute("aria-busy")).toBe(false);
-    expect(document.querySelector(slot("pie-chart-loading"))).toBeNull();
+    await expect.poll(() => document.querySelector(slot("pie-chart-loading"))).toBeNull();
   });
 
   test("loading with no data yet shows only the placeholder, then sweeps the slices in", async () => {
@@ -444,6 +444,60 @@ describe("Pie Chart loading and empty", () => {
     expect(document.querySelector("table")).toBeNull();
     await screen.rerender(<Sales />);
     await drawn();
+  });
+
+  const leaving = () => document.querySelector(`${slot("pie-chart-loading")} [data-leaving]`);
+  const gone = () => document.querySelector(slot("pie-chart-loading"));
+  const finish = (el: Element | null) => {
+    for (const animation of el?.getAnimations() ?? []) animation.finish();
+  };
+
+  test("when loading ends the placeholder fades out over the slices, then goes", async () => {
+    const screen = await render(<Sales data={[]} loading />);
+    await screen.rerender(<Sales />);
+    expect(leaving()?.getAnimations()).toHaveLength(1);
+    await expect.poll(() => slices().length).toBe(3);
+    expect(getComputedStyle(q(slot("pie-chart-legend-item"))).animationName).toBe(
+      "ow-pie-chart-fade",
+    );
+    finish(leaving());
+    await expect.poll(gone).toBeNull();
+    await settle();
+    expect(await measureIdle(600)).toEqual({ rafCalls: 0, runningAnimations: [] });
+  });
+
+  test("loading again during the fade shows the placeholder again", async () => {
+    const screen = await render(<Sales loading />);
+    await screen.rerender(<Sales />);
+    const first = gone();
+    expect(leaving()).not.toBeNull();
+    await screen.rerender(<Sales loading />);
+    expect(leaving()).toBeNull();
+    await settle({ ignore: ["ow-pie-chart-pulse"] });
+    expect(gone()).toBe(first);
+    expect(getComputedStyle(q(`${slot("pie-chart-loading")} circle`)).opacity).toBe("1");
+  });
+
+  test("data that waited dimmed eases back", async () => {
+    const screen = await render(<Sales />);
+    await drawn();
+    await screen.rerender(<Sales loading />);
+    const layer = () => q("svg.ow-pie-chart__layer");
+    await expect.poll(() => getComputedStyle(layer()).opacity).toBe("0.4");
+    await screen.rerender(<Sales />);
+    expect(layer().getAnimations()).toHaveLength(1);
+    finish(layer());
+    expect(getComputedStyle(layer()).opacity).toBe("1");
+  });
+
+  test("with less motion the placeholder goes at once", async () => {
+    onTestFinished(() => commands.setReducedMotion("no-preference"));
+    await commands.setReducedMotion("reduce");
+    const screen = await render(<Sales data={[]} loading />);
+    await screen.rerender(<Sales />);
+    expect(gone()).toBeNull();
+    await expect.poll(() => slices().length).toBe(3);
+    expect(getComputedStyle(slices()[0] as Element).animationName).toBe("ow-pie-chart-fade");
   });
 
   test("with no value above zero it says so, and is not a stop for Tab", async () => {
@@ -496,7 +550,7 @@ describe("Pie Chart sizing and motion", () => {
     await commands.setReducedMotion("reduce");
     const screen = await render(<Sales />);
     await expect.poll(() => slices().length).toBe(3);
-    expect(getComputedStyle(q(slot("pie-chart-pie"))).animationName).toBe("ow-pie-chart-fade");
+    expect(getComputedStyle(slices()[0] as Element).animationName).toBe("ow-pie-chart-fade");
     await settle();
     const { seen } = await outlines(async () => {
       await screen.rerender(<Sales data={[{ method: "cash", total: 100 }, ...data.slice(1)]} />);

@@ -73,6 +73,7 @@ describe("src/tailwind (generated)", () => {
       "lib/shake.ts",
       "lib/style-vars.ts",
       "lib/use-before-paint.ts",
+      "lib/use-exit.ts",
       "lib/use-locked.ts",
       "lib/use-ripple.ts",
       "lib/x-glyph.tsx",

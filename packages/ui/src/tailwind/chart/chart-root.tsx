@@ -266,7 +266,8 @@ export function ChartRoot({
       {children}
       <ChartOverlay
         loading={loading}
-        empty={data.length === 0}
+        bare={data.length === 0}
+        kinds={new Set([...marks.values()].flatMap((m) => (hidden.has(m.series) ? [] : m.kind)))}
         emptyLabel={emptyLabel}
         plot={
           box.width && box.height

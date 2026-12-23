@@ -20,7 +20,7 @@ const surface = [
 // What is there already waits, dimmed, under the placeholder.
 const layer = [
   "absolute [grid-area:1/1/2/2] inset-0 size-full overflow-visible pointer-events-none",
-  "transition-opacity duration-[180ms] ease-(--ow-ease-out)",
+  "transition-opacity duration-200 ease-(--ow-ease-out)",
   "group-data-loading/ow-pie-chart:opacity-40",
 ];
 
@@ -33,6 +33,7 @@ const slice = [
   "data-dimmed:opacity-50",
   "motion-reduce:[transition:opacity_150ms_var(--ow-ease-out)]",
   "motion-reduce:data-active:[transform:none]",
+  "motion-reduce:animate-[ow-pie-chart-fade_200ms_var(--ow-ease-out)_backwards]",
   "contrast-more:[stroke:var(--ow-fg)] contrast-more:stroke-1",
   "forced-colors:[stroke:CanvasText] forced-colors:stroke-1",
 ];
@@ -49,6 +50,13 @@ const tooltip = [
   "motion-reduce:[transition:none] contrast-more:outline-(color:--ow-edge)",
 ];
 
+// What comes with the data fades in as the placeholder leaves.
+const arrive = "animate-[ow-pie-chart-fade_200ms_var(--ow-ease-out)_backwards]";
+
+// When loading ends it leaves as the slices sweep in; with less motion it goes at once.
+const leave =
+  "motion-safe:data-leaving:animate-[ow-pie-chart-leave_200ms_var(--ow-ease-out)_forwards]";
+
 // Hidden: the name is muted and struck, and the swatch is faint.
 const legendItem = [
   "group/ow-pie-chart-legend inline-flex items-center gap-[8px] box-border min-h-[28px] m-0",
@@ -58,6 +66,7 @@ const legendItem = [
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2",
   "focus-visible:outline-(color:--ow-focus) hover:bg-(--ow-hover)",
   "aria-[pressed=false]:text-(color:--ow-muted) aria-[pressed=false]:line-through",
+  arrive,
 ];
 
 const swatch = [
@@ -97,10 +106,13 @@ export const pieChartSlots: Record<
   root: root.join(" "),
   surface: surface.join(" "),
   layer: layer.join(" "),
-  // With less motion the slices only fade in.
-  pie: "motion-reduce:animate-[ow-pie-chart-fade_200ms_var(--ow-ease-out)_backwards]",
+  // A hook for a user's own rules: the group has no look of its own.
+  pie: "",
   slice: slice.join(" "),
-  center: "[grid-area:1/1/2/2] place-self-center text-center wrap-anywhere pointer-events-none",
+  center: [
+    "[grid-area:1/1/2/2] place-self-center text-center wrap-anywhere pointer-events-none",
+    arrive,
+  ].join(" "),
   float: "absolute [grid-area:1/1/2/2] inset-0 z-[2] [container-type:size] pointer-events-none",
   tooltip: tooltip.join(" "),
   tooltipLabel: "flex gap-[8px] items-center text-(color:--ow-muted)",
@@ -123,10 +135,12 @@ export const pieChartSlots: Record<
   ghostRing: [
     "fill-none [stroke:color-mix(in_oklab,var(--ow-fg)_8%,transparent)]",
     "forced-colors:[stroke:GrayText] forced-colors:opacity-40",
+    leave,
   ].join(" "),
   ghostDisc: [
     "fill-[color-mix(in_oklab,var(--ow-fg)_8%,transparent)]",
     "forced-colors:fill-none forced-colors:[stroke:CanvasText]",
+    leave,
   ].join(" "),
   empty: "[grid-area:1/1/2/2] place-self-center text-(color:--ow-muted)",
   hidden: "absolute overflow-hidden [clip-path:inset(50%)] size-px -m-px whitespace-nowrap",

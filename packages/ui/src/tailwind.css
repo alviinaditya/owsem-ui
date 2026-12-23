@@ -623,6 +623,12 @@
 }
 
 /* Pie Chart: the card, the legend, and less motion's slices fade; the placeholder pulses. */
+@keyframes ow-pie-chart-sweep {
+  from {
+    stroke-dashoffset: var(--_length);
+  }
+}
+
 @keyframes ow-pie-chart-fade {
   from {
     opacity: 0;

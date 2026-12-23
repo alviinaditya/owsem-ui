@@ -31,7 +31,7 @@ export default [
   // Scales, stacks, two axes, paths, seven parts, and a placeholder for each kind, with no chart library behind it.
   entry("chart", "dist/components/chart/index.js", "7.9 kB"),
   // Arc paths, four parts, and the keys, with no chart library behind it.
-  entry("pie-chart", "dist/components/pie-chart/index.js", "4.8 kB"),
+  entry("pie-chart", "dist/components/pie-chart/index.js", "5 kB"),
   entry("avatar", "dist/components/avatar/index.js", "3 kB"),
   entry("button", "dist/components/button/index.js", "3 kB"),
   // Calendar is its own date math, grid, and keys; the pickers add Popover and the field on it.

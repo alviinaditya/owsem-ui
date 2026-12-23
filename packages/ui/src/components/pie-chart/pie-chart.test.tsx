@@ -545,12 +545,46 @@ describe("Pie Chart sizing and motion", () => {
     expect(slices()[0]).toBe(slice);
   });
 
+  const sweeps = () => document.querySelector(".ow-pie-chart__sweep")?.getAnimations() ?? [];
+
+  test("slices are final from the first frame, and CSS uncovers them", async () => {
+    const paths = new Set<string | null>();
+    const observer = new MutationObserver(() => {
+      for (const slice of slices()) paths.add(slice.getAttribute("d"));
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+    onTestFinished(() => observer.disconnect());
+    await render(<Sales />);
+    await expect.poll(() => slices().length).toBe(3);
+    const [sweep] = sweeps() as CSSAnimation[];
+    expect(sweep?.animationName).toBe("ow-pie-chart-sweep");
+    for (const animation of document.getAnimations()) animation.finish();
+    await settle();
+    expect(paths.size).toBe(3);
+    expect(sweeps()).toHaveLength(0);
+    expect(await measureIdle(600)).toEqual({ rafCalls: 0, runningAnimations: [] });
+  });
+
+  test("right to left the mask is mirrored with the slices, so it sweeps the other way", async () => {
+    await render(
+      <div dir="rtl">
+        <Sales />
+      </div>,
+    );
+    await expect.poll(() => q(slot("pie-chart")).hasAttribute("data-rtl")).toBe(true);
+    const pie = q(slot("pie-chart-pie"));
+    expect(pie.getAttribute("transform")).toBe("scale(-1 1)");
+    expect(pie.querySelector(".ow-pie-chart__sweep")).not.toBeNull();
+    expect(pie.querySelector("g[mask]")?.children).toHaveLength(3);
+  });
+
   test("with less motion, slices take new angles at once and only fade in", async () => {
     onTestFinished(() => commands.setReducedMotion("no-preference"));
     await commands.setReducedMotion("reduce");
     const screen = await render(<Sales />);
     await expect.poll(() => slices().length).toBe(3);
     expect(getComputedStyle(slices()[0] as Element).animationName).toBe("ow-pie-chart-fade");
+    expect(sweeps()).toHaveLength(0);
     await settle();
     const { seen } = await outlines(async () => {
       await screen.rerender(<Sales data={[{ method: "cash", total: 100 }, ...data.slice(1)]} />);

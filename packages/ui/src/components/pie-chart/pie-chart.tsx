@@ -2,9 +2,8 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { type CSSProperties, type ReactElement, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactElement, type ReactNode, useId } from "react";
 import { cn } from "../../core/cn";
-import { useBeforePaint } from "../../core/use-before-paint";
 import { pieSlice } from "./pie-chart-arc";
 import {
   type PieChartEntry,
@@ -36,43 +35,78 @@ function paint(slice: { color: number; own: string | undefined }) {
   };
 }
 
-/** The slices, sweeping in when they appear and turning to new angles when the data changes. */
+/**
+ * A mask that uncovers the slices clockwise from 12 o'clock as they appear: a stroke as wide as the
+ * circle, drawn by CSS. The slices are where they belong from the first frame.
+ */
+function Sweep({ id, radius }: { id: string; radius: number }): ReactElement {
+  // Out to a lifted slice and its edge.
+  const reach = radius + LIFT + 2;
+  const length = Math.ceil(Math.PI * reach) + 1;
+  return (
+    <mask
+      id={id}
+      maskUnits="userSpaceOnUse"
+      x={-reach}
+      y={-reach}
+      width={reach * 2}
+      height={reach * 2}
+      // By its alpha, so the stroke's color does not matter.
+      style={{ maskType: "alpha" }}
+    >
+      <circle
+        className={pieChartSlots.sweep}
+        r={reach / 2}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={reach}
+        strokeDasharray={length}
+        transform="rotate(-90)"
+        style={{ "--_length": `${length}px` } as CSSProperties}
+      />
+    </mask>
+  );
+}
+
+/** The slices, swept in when they appear and turning to new angles when the data changes. */
 function Slices({ chart }: { chart: PieChartState }): ReactElement {
   const { slices, active, radius, hole } = chart;
-  const [swept, setSwept] = useState(false);
-  useBeforePaint(() => setSwept(true), []);
-  const [sweep = 0, ...shares] = useTween([swept ? 1 : 0, ...slices.map((slice) => slice.share)]);
+  const shares = useTween(slices.map((slice) => slice.share));
+  const mask = `pie-sweep-${useId().replace(/[^\w-]/g, "")}`;
   let turn = 0;
   return (
     <>
-      {slices.map((slice, i) => {
-        const from = turn;
-        turn += shares[i] ?? 0;
-        const to = Math.min(turn, 1) * sweep;
-        if (to - from * sweep < 0.0005) return null;
-        const own = paint(slice);
-        // A lone slice has nowhere to move to.
-        const lift = slice.share > 0.999 ? 0 : LIFT;
-        const angle = middle(slices, i);
-        return (
-          <path
-            key={slice.key}
-            data-slot="pie-chart-slice"
-            data-name={slice.name}
-            data-active={active === i ? "" : undefined}
-            data-dimmed={active !== undefined && active !== i ? "" : undefined}
-            className={cn(own.className, pieChartSlots.slice)}
-            style={
-              {
-                ...own.style,
-                "--_dx": `${Math.sin(angle) * lift}px`,
-                "--_dy": `${-Math.cos(angle) * lift}px`,
-              } as CSSProperties
-            }
-            d={pieSlice({ from: from * sweep, to, radius, hole, gap: GAP, corner: CORNER })}
-          />
-        );
-      })}
+      <Sweep id={mask} radius={radius} />
+      <g mask={`url(#${mask})`}>
+        {slices.map((slice, i) => {
+          const from = turn;
+          turn += shares[i] ?? 0;
+          const to = Math.min(turn, 1);
+          if (to - from < 0.0005) return null;
+          const own = paint(slice);
+          // A lone slice has nowhere to move to.
+          const lift = slice.share > 0.999 ? 0 : LIFT;
+          const angle = middle(slices, i);
+          return (
+            <path
+              key={slice.key}
+              data-slot="pie-chart-slice"
+              data-name={slice.name}
+              data-active={active === i ? "" : undefined}
+              data-dimmed={active !== undefined && active !== i ? "" : undefined}
+              className={cn(own.className, pieChartSlots.slice)}
+              style={
+                {
+                  ...own.style,
+                  "--_dx": `${Math.sin(angle) * lift}px`,
+                  "--_dy": `${-Math.cos(angle) * lift}px`,
+                } as CSSProperties
+              }
+              d={pieSlice({ from, to, radius, hole, gap: GAP, corner: CORNER })}
+            />
+          );
+        })}
+      </g>
     </>
   );
 }

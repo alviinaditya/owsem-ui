@@ -7,6 +7,7 @@ export const pieChartSlots = {
   layer: "ow-pie-chart__layer",
   pie: "ow-pie-chart__pie",
   slice: "ow-pie-chart__slice",
+  sweep: "ow-pie-chart__sweep",
   center: "ow-pie-chart__center",
   float: "ow-pie-chart__float",
   tooltip: "ow-pie-chart__tooltip",

@@ -86,6 +86,7 @@ export const pieChartSlots: Record<
   | "layer"
   | "pie"
   | "slice"
+  | "sweep"
   | "center"
   | "float"
   | "tooltip"
@@ -110,6 +111,8 @@ export const pieChartSlots: Record<
   // A hook for a user's own rules: the group has no look of its own.
   pie: "",
   slice: slice.join(" "),
+  // The mask's stroke, which uncovers the slices; with less motion they only fade.
+  sweep: "motion-safe:animate-[ow-pie-chart-sweep_420ms_var(--ow-ease-out)_backwards]",
   center: [
     "[grid-area:1/1/2/2] place-self-center text-center wrap-anywhere pointer-events-none",
     arrive,

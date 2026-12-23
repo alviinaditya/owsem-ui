@@ -52,6 +52,11 @@
     transition: opacity 200ms var(--ow-ease-out);
   }
 
+  /* The mask's stroke draws once, uncovering the slices from 12 o'clock. */
+  .ow-pie-chart__sweep {
+    animation: ow-pie-chart-sweep 420ms var(--ow-ease-out) backwards;
+  }
+
   /* A color of the slice's own, from the config, wins. */
   .ow-pie-chart__series--first {
     --_color: var(--_own, var(--ow-accent));
@@ -278,6 +283,12 @@
     white-space: nowrap;
   }
 
+  @keyframes ow-pie-chart-sweep {
+    from {
+      stroke-dashoffset: var(--_length);
+    }
+  }
+
   @keyframes ow-pie-chart-fade {
     from {
       opacity: 0;
@@ -367,6 +378,10 @@
 
     .ow-pie-chart__tooltip {
       transition: none;
+    }
+
+    .ow-pie-chart__sweep {
+      animation: none;
     }
 
     .ow-pie-chart__loading > [data-leaving] {

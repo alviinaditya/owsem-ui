@@ -22,7 +22,11 @@ test("the arrow keys read the slices, and the tooltip writes full Rupiah", async
 
 test("the Indonesian page formats in id-ID", async ({ page }) => {
   await visit(page, "/id/pie-chart");
-  await pick(page, "Donat");
+  // `pick` looks for the English picker's name.
+  await page
+    .locator('[data-example="donut"]')
+    .first()
+    .evaluate((el: HTMLElement) => el.click());
   await expect(demo(page).locator(".ow-pie-chart__center")).toContainText("jt");
 });
 

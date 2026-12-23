@@ -691,9 +691,10 @@ function measure(env: Env): Measured | null {
 
   // Gaps: the space between the specimen's own children, tinted, with the distance.
   let gap: number | null = null;
+  // An SVG child takes room too: a chart's surface.
   const children = [...root.children]
-    .filter((c): c is HTMLElement => {
-      if (!(c instanceof HTMLElement)) return false;
+    .filter((c): c is HTMLElement | SVGElement => {
+      if (!(c instanceof HTMLElement || c instanceof SVGElement)) return false;
       const cs = getComputedStyle(c);
       if (cs.display === "none" || cs.position === "absolute" || cs.position === "fixed") {
         return false;

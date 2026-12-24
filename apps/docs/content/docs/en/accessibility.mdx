@@ -134,6 +134,7 @@ translate the rest of the page.
 | Password Input | `Show password` (the toggle), `Password strength`, `Very weak`, `Weak`, `Fair`, `Good`, `Strong` (PasswordStrength), `Password requirements`, `met`, `not met` (PasswordRequirements) | `labels={{ show }}`, and `labels` on PasswordStrength (`name`, `veryWeak`, `weak`, `fair`, `good`, `strong`) and PasswordRequirements (`name`, `met`, `unmet`) |
 | Pie Chart | `Slices` (the legend's group), `Category`, `Value`, `Share` (the hidden table's headings), `No data yet`, `Loading chart` | `aria-label` on the Legend, and `nameLabel`, `valueLabel`, `shareLabel`, `emptyLabel`, `loadingLabel` on the Root |
 | Progress Steps | `Pending`, `In progress`, `Done`, `Failed`, `Skipped` (read after each step's label, and shown by Status) | `statusLabels` on the Root, an object with any of those keys |
+| Event Calendar | `Calendar`, `Today`, `Previous month`, `Next month`, `Previous week`, `Next week`, `Month`, `Week`, `View`, `+<n> more`, `<n> more on <date>`, `<date>, <n> events`, `Close`, `movable event`, the keyboard instructions, and what is announced | `labels={{ today, previousMonth, nextMonth, month, week, more, moreLabel, dayLabel, instructions, picked, dropped, cancelled }}` and the rest on the Root |
 | Search Input | `Clear search` (the clear button) | `labels={{ clear }}` |
 | Sidebar | `Sidebar` (Root's `nav`), `Toggle sidebar` (Trigger with no children) | `aria-label` on the Root or the Trigger |
 | Spinner | `Loading` (a visually hidden status text) | `label` on `Spinner` |

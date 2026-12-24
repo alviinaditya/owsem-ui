@@ -175,7 +175,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Calendar**, **Card**, **Chart**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Date Picker**, **Date Range Picker**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Pie Chart**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
-and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
+and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Event Calendar**, **Icon Morph**,
 **Kanban**, **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
 **Sidebar**, **Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**,
 and **Tree Rail Nav** (Owsem, from
@@ -2700,6 +2700,29 @@ const rules = passwordRules({ minLength: 8, labels: { minLength: (n) => `Minimal
   "use client", so `meetsPasswordRules(value, rules)` works in a Field's `validate` and on the server.
 - Reads Input's and Button's tokens, plus `--ow-critical`, `--ow-warning`, and `--ow-good` (met rule
   icon; its text is 70% `--ow-good` mixed with `--ow-fg`) and `--ow-motion-scale`.
+
+### Event Calendar
+
+A planner of a month or a week. Events sit in their days as chips and move to another day by drag or
+keyboard, with a liquid motion. Registry item: `event-calendar`.
+
+```tsx
+import { EventCalendar } from "owsem-ui/owsem"; // or "@/components/owsem/event-calendar"
+
+<EventCalendar.Root
+  events={events} // { id, date, allDay?, ...yours }
+  getLabel={(event) => event.title} // the event's name
+  getTone={(event) => event.color} // optional, any CSS color
+  onEventMove={({ id, to }) => move(id, to)} // without it nothing moves
+  aria-label="Schedule"
+/>;
+```
+
+Without children it draws `Header` (with `Today`, `Previous`, `Next`, `Title`, `Views`) and `Grid`;
+write them out to add your own controls. `renderEvent` draws a chip's content (no controls inside:
+the chip is the button). `date`, `view` (`"month" | "week"`), `weekStartsOn`, `maxPerDay` (3),
+`locale`, and `labels` are on the Root. It has no hours and no multi-day events; to pick a date use
+Calendar.
 
 ### Search Input
 

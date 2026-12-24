@@ -1,0 +1,184 @@
+---
+title: Event Calendar
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`: Event Calendar is an Owsem component, so it has its own entry. In the
+registry it is the `event-calendar` item.
+
+## Usage [#usage]
+
+```tsx
+import { EventCalendar, type EventCalendarEvent } from "owsem-ui/owsem";
+import { useState } from "react";
+
+interface Task extends EventCalendarEvent {
+  title: string;
+}
+
+export function Schedule({ tasks }: { tasks: Task[] }) {
+  const [events, setEvents] = useState(tasks);
+  return (
+    <EventCalendar.Root
+      events={events}
+      getLabel={(task) => task.title}
+      onEventMove={({ id, to }) =>
+        setEvents((now) => now.map((task) => (task.id === id ? { ...task, date: to } : task)))
+      }
+      aria-label="Schedule"
+    />
+  );
+}
+```
+
+Event Calendar is a planner of a month or a week: each event sits in its day as a chip tinted with its
+color, and moves to another day by dragging or with the keyboard. A dragged event is liquid: it
+pulls out of its place like taffy, tears off, trails drops as it flies, and pours into the day under
+it. With no children the Root draws the header and the grid. To add your own controls, write the
+parts yourself.
+
+Use it to plan by day: due dates, releases, shifts, bookings. It does not draw hours or events that
+span days. To pick a date, see [Calendar](calendar).
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-event-calendar` | A named region; holds the parts, the goo while something is carried, and the announcements |
+| <Part name="Header" /> | `div.ow-event-calendar__header` | The row of controls; with no children it draws the five below |
+| Today, Previous, Next | `button` | Our Button and Icon Button |
+| <Part name="Title" /> | `h2.ow-event-calendar__title` | The month, or the week’s days; announced when it changes |
+| <Part name="Views" /> | `div.ow-event-calendar__views` | Month and Week, in a Base UI Toggle Group |
+| <Part name="Grid" /> | `div.ow-event-calendar__grid` | An ARIA grid: the weekdays, then a row for each week of the month |
+| <Part name="Event" /> | `div.ow-event-calendar__event` | A chip; a button when it can move |
+| <Part name="More" /> | `button.ow-event-calendar__more` | The rest of a full day, in a Base UI Popover |
+
+## API reference [#api]
+
+### Root
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `events` | `readonly T[]` |  | Each has an `id`, a `date`, and `allDay` when it has no time. `T extends EventCalendarEvent` |
+| `getLabel` | `(event: T) => string` |  | The event’s name: read aloud, and shown without `renderEvent` |
+| `renderEvent` | `(event: T) => ReactNode` | the label | A chip’s content. Keep it free of controls: the chip is the button |
+| `getTone` | `(event: T) => string \| undefined` | `--ow-muted` | The event’s color, any CSS color: its chip is tinted with it |
+| `onEventMove` | `(move: EventCalendarMove) => void` |  | An event was dropped on another day. `move` is `{ id, from, to }`, and `to` keeps the time of day. Update `events`; without this prop nothing moves |
+| `date`, `defaultDate`, `onDateChange` | `Date` | today | Any day of the month or week in view |
+| `view`, `defaultView`, `onViewChange` | `"month" \| "week"` | `"month"` |  |
+| `today` | `Date` | the current day | The day marked as today, and where Today goes |
+| `weekStartsOn` | `0 … 6` | the locale’s | The first day of the week, 0 for Sunday |
+| `maxPerDay` | `number` | `3` | Chips a day shows in the month view before "+N more"; it also sets the rows’ height |
+| `locale` | `string` | `"en-US"` | Names, dates, digits, and the first day of the week |
+| `labels` | `EventCalendarLabels` | English | See [Labels and translation](#labels-and-translation) |
+
+Root also takes `className`, `render`, `ref`, `children`, and the props of a `div`.
+
+### The other parts
+
+Header, Title, and Grid take `className`, `render`, `ref`, and the props of their element. Today takes
+[Button](button)’s props, and Previous and Next take [Icon Button](button)’s, with `icon` and
+`aria-label` optional. Views takes Base UI’s
+[Toggle Group](https://base-ui.com/react/components/toggle-group#api-reference) props but `value`,
+`onValueChange`, and `children`: control the view on the Root.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-view` | On the Root: `month` or `week` |
+| `data-carrying`, `data-readonly` | On the Root: an event is carried; nothing can move |
+| `data-today`, `data-outside`, `data-over` | On a day: today; of the month before or after; under the carried event |
+| `data-hidden` | On a week the week view has folded away |
+| `data-lifted`, `data-gone`, `data-landing` | On a chip: picked up; torn off, its place closing; about to land |
+| `data-leaving` | On a chip removed from `events`, while it drips away |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-event-calendar` | Root |
+| `ow-event-calendar__header`, `__today`, `__previous`, `__next`, `__title` | Header, Today, Previous, Next, Title |
+| `__views`, `__view`, `__marker` | Views, its two buttons, the marker |
+| `__grid`, `__weekdays`, `__weekday`, `__week` | Grid and its rows |
+| `__day`, `__date`, `__number`, `__list` | A day, its number line, and its events |
+| `__event`, `__label`, `__more` | A chip, its label, "+N more" |
+| `__positioner`, `__popover`, `__popover-header`, `__popover-weekday`, `__popover-day`, `__popover-close`, `__popover-list` | The day’s list |
+| `__goo`, `__blob`, `__drag` | The liquid under a carried event, and its face |
+| `__hidden` | The instructions, announcements, and day names for screen readers |
+
+## Accessibility [#accessibility]
+
+The grid is an ARIA grid named by the title, and each day says its full date and how many events it
+holds. A movable event is a button described by the instructions; picking up, each new day, and the
+drop are announced. Color is not the only key: put what a tone stands for in `getLabel` too. Without
+`onEventMove` events are not tab stops.
+
+| Keys | Action |
+| --- | --- |
+| Tab | Moves through the controls, then the events and “+N more” in order |
+| Space, Enter | On an event, picks it up; again, puts it down |
+| Arrows | Move the carried event a day or a week (Right and Left mirror right to left) |
+| Escape | Puts it back, also while dragging with a pointer; closes the day’s list |
+
+With a pointer, drag with a mouse or pen; on a touch screen, press and hold first, so a swipe still
+scrolls. A carried event stays within the days in view.
+
+### Labels and translation
+
+| Text | Default | Key of `labels` |
+| --- | --- | --- |
+| Header | "Today", "Previous month", "Previous week", "Next month", "Next week", "Month", "Week", "View" | `today`, `previousMonth`, `previousWeek`, `nextMonth`, `nextWeek`, `month`, `week`, `views` |
+| A day | "+2 more", "2 more on …", "…, 3 events", "Close" | `more`, `moreLabel`, `dayLabel`, `close` |
+| Moving | The instructions, "movable event", "… picked up.", "… moved to ….", "… put back." | `instructions`, `eventRole`, `picked`, `over`, `dropped`, `cancelled` |
+| The region’s name | "Calendar" | `calendar`, or `aria-label` on the Root |
+
+Dates, times, and digits are written by `Intl` for `locale`.
+
+## Theming [#theming]
+
+Event Calendar reads these theme tokens. Set one on the calendar, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-panel` | The days, and what tints are mixed over |
+| `--ow-raised-bg`, `--ow-popup-shadow` | The day’s list, the Views marker, and the lifted event’s shadow |
+| `--ow-fg`, `--ow-muted` | Text; an event without a tone |
+| `--ow-line`, `--ow-edge` | The lines between days; edges with more contrast asked for |
+| `--ow-accent`, `--ow-on-accent` | Today, and the chosen view |
+| `--ow-hover`, `--ow-focus`, `--ow-radius` | Hover, the focus ring, corners |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each calendar’s root, so set yours on the calendar itself.
+
+</ForMode>
+
+Event colors are yours, through `getTone`; the chip mixes a little of the color into the surface, so
+text stays readable. A day is as tall as `maxPerDay` chips; a chip is 24px, so keep `renderEvent` to
+one line. The week view is 440px tall.
+
+## Motion [#motion]
+
+A carried event moves on springs: it stretches from its place until it tears, leans into its flight
+with a tail of drops, and a pool forms in the day it is over, where it pours in. New events fall in
+as drops, removed ones drip away, and the rest glide to their places. The week view opens its week up,
+and the day’s list pours out of its button. Nothing runs at rest, and nothing animates when the
+calendar first appears. The liquid is an SVG filter drawn only while an event is carried.
+
+With `prefers-reduced-motion`, there is no liquid and no flight: the event follows the pointer, a
+ring marks the day under it, events fade, and rows switch at once.

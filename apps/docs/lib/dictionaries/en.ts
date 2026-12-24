@@ -258,5 +258,7 @@ export const en = {
       "A board of columns whose cards pull off like taffy and land with a plop, by pointer, touch, or keyboard.",
     "search-input":
       "A search field with a search icon, a clear button, Escape to clear, and a shortcut hint.",
+    "event-calendar":
+      "A month and week planner whose events tear off and pour into another day. For picking a date, see Calendar.",
   },
 } satisfies Dictionary;

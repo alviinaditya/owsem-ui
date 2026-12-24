@@ -39,6 +39,10 @@
     margin-inline-start: -8px;
   }
 
+  .ow-event-calendar :is(.ow-event-calendar__previous, .ow-event-calendar__next) svg:dir(rtl) {
+    scale: -1 1;
+  }
+
   /* It takes the free room, so what follows it sits at the end. */
   .ow-event-calendar__title {
     margin: 0;
@@ -51,8 +55,10 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Wrapped onto a line of its own, it stays at the end. */
   .ow-event-calendar__views {
     position: relative;
+    margin-inline-start: auto;
     isolation: isolate;
     display: flex;
     padding: 3px;
@@ -119,6 +125,11 @@
 
   .ow-event-calendar__views[data-marked] .ow-event-calendar__marker {
     visibility: visible;
+  }
+
+  /* The server does not know today, and so which month: it keeps the room, unseen. */
+  .ow-event-calendar[data-pending] :is(.ow-event-calendar__title, .ow-event-calendar__grid) {
+    visibility: hidden;
   }
 
   /* Hairlines between the days: the line color shows through 1px gaps. */
@@ -284,8 +295,10 @@
     -webkit-touch-callout: none;
   }
 
-  .ow-event-calendar__event[role="button"]:hover {
-    background-color: var(--_tint-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .ow-event-calendar__event[role="button"]:hover {
+      background-color: var(--_tint-hover);
+    }
   }
 
   .ow-event-calendar[data-carrying] .ow-event-calendar__event {
@@ -361,9 +374,11 @@
     }
   }
 
-  .ow-event-calendar__more:hover {
-    background-color: var(--ow-hover);
-    color: var(--_fg);
+  @media (hover: hover) and (pointer: fine) {
+    .ow-event-calendar__more:hover {
+      background-color: var(--ow-hover);
+      color: var(--_fg);
+    }
   }
 
   .ow-event-calendar__more:focus-visible {

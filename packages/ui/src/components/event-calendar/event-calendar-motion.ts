@@ -16,9 +16,13 @@ export const motionScale = (el: Element): number => {
 export const reduced = (el: Element): boolean => prefersReducedMotion() || motionScale(el) === 0;
 
 /** The flash of the tone on a drop: it is on the ::after, so the drop does not show its text. */
-function cover(el: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions): void {
-  if (!("pseudoElement" in KeyframeEffect.prototype)) return;
-  el.animate(frames, { ...options, pseudoElement: "::after" });
+function cover(
+  el: HTMLElement,
+  frames: Keyframe[],
+  options: KeyframeAnimationOptions,
+): Animation[] {
+  if (!("pseudoElement" in KeyframeEffect.prototype)) return [];
+  return [el.animate(frames, { ...options, pseudoElement: "::after" })];
 }
 
 interface Clips {
@@ -88,18 +92,22 @@ export function enter(el: HTMLElement, delay = 0): void {
 }
 
 /** It shrinks back into a drop and drips away; the day closes up under it (CSS). */
-export function leave(el: HTMLElement, done: () => void): void {
+export function leave(el: HTMLElement, done: () => void): Animation[] {
   if (reduced(el)) {
-    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).onfinish =
-      done;
-    return;
+    const fade = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+    fade.onfinish = done;
+    return [fade];
   }
   const { full, drop, speck } = clips(el);
-  cover(el, [{ opacity: 0, easing: "ease-in" }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], {
-    duration: 560,
-    fill: "forwards",
-  });
-  el.animate(
+  const flash = cover(
+    el,
+    [{ opacity: 0, easing: "ease-in" }, { opacity: 1, offset: 0.3 }, { opacity: 1 }],
+    {
+      duration: 560,
+      fill: "forwards",
+    },
+  );
+  const drip = el.animate(
     [
       { clipPath: full, transform: "none", opacity: 1, easing: "cubic-bezier(.6,0,.8,.4)" },
       {
@@ -116,7 +124,9 @@ export function leave(el: HTMLElement, done: () => void): void {
       },
     ],
     { duration: 560, fill: "forwards" },
-  ).onfinish = done;
+  );
+  drip.onfinish = done;
+  return [...flash, drip];
 }
 
 /** Slides an event from where it was (FLIP). */

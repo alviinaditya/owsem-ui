@@ -162,10 +162,18 @@ function DayPanel({
           ref={keep}
         >
           <div data-slot="event-calendar-popover-header" className={slots.popoverHeader}>
-            <span aria-hidden="true" className={slots.popoverWeekday}>
+            <span
+              data-slot="event-calendar-popover-weekday"
+              aria-hidden="true"
+              className={slots.popoverWeekday}
+            >
               {formats.weekday.format(date)}
             </span>
-            <span aria-hidden="true" className={slots.popoverDay}>
+            <span
+              data-slot="event-calendar-popover-day"
+              aria-hidden="true"
+              className={slots.popoverDay}
+            >
               {formats.number.format(date.getDate())}
             </span>
             <PopoverClose
@@ -207,9 +215,9 @@ function More({
   return (
     <PopoverRoot
       open={open}
-      onOpenChange={(next) => {
-        // Pressed again while it pours back, it pours out again.
-        if (next || pop?.closing) openDay(day);
+      onOpenChange={(next, details) => {
+        // Pressed again while it pours back, it pours out again; Escape again only closes.
+        if (next || (pop?.closing && details.reason === "trigger-press")) openDay(day);
         else closeDay();
       }}
     >
@@ -256,7 +264,9 @@ function Day({ date, index, inert }: { date: Date; index: number; inert: boolean
           className={slots.number}
           aria-current={key === today ? "date" : undefined}
         >
-          <span aria-hidden="true">{formats.number.format(date.getDate())}</span>
+          <span data-slot="event-calendar-digit" aria-hidden="true" className={slots.digit}>
+            {formats.number.format(date.getDate())}
+          </span>
           {/* The day's name: its full date and how much is on it. */}
           <span data-slot="event-calendar-day-name" className={slots.hidden}>
             {labels.dayLabel(formats.long.format(date), here.length)}

@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { cn } from "../../core/cn";
 import { GooFilter } from "../../core/goo";
@@ -107,6 +108,66 @@ function useControlled<T>(
   return [controlled ?? own, set];
 }
 
+const never = () => () => {};
+const readToday = () => toISODate(new Date());
+/** The month behind an unseen calendar, until the browser says what day it is. */
+const UNKNOWN = new Date(2000, 0, 1);
+
+/** Today is the browser's: `null` while the server renders and React hydrates its markup, so a
+ * page built or served on another day never disagrees with it. */
+function useToday(): Date | null {
+  const key = useSyncExternalStore(never, readToday, () => "");
+  return key ? startOfDay(new Date()) : null;
+}
+
+/** The day marked as today, and the day in view: undefined until something says which. */
+function useCursor(
+  todayProp: Date | undefined,
+  date: Date | undefined,
+  defaultDate: Date | undefined,
+  onDateChange: ((date: Date) => void) | undefined,
+) {
+  const current = useToday();
+  const today = todayProp ? startOfDay(todayProp) : current;
+  // Undefined follows today until the user, or the app, moves.
+  const [chosen, setCursor] = useControlled<Date | undefined>(
+    date,
+    () => defaultDate,
+    onDateChange as ((date: Date | undefined) => void) | undefined,
+  );
+  return { today, cursor: chosen ?? today, setCursor };
+}
+
+/** What the live region says of a drag. */
+function sentence(
+  labels: Labels,
+  what: "picked" | "over" | "dropped" | "cancelled",
+  name: string,
+  day: string,
+): string {
+  if (what === "over") return labels.over(day);
+  return what === "cancelled" ? labels.cancelled(name) : labels[what](name, day);
+}
+
+/** The weeks of the month in view, which of them is the week, and what the title says. */
+function span(at: Date, view: EventCalendarView, firstDay: Weekday, formats: Formats) {
+  const weeks = weeksOf(at, firstDay);
+  const weekStart = toISODate(startOfWeek(at, firstDay));
+  const week = Math.max(
+    0,
+    weeks.findIndex((days) => toISODate(days[0] as Date) === weekStart),
+  );
+  const grid = `${at.getFullYear()}-${at.getMonth()}`;
+  const inView = new Set(
+    (view === "week" ? weekOf(fromKey(weekStart)) : weeks.flat()).map(toISODate),
+  );
+  const title =
+    view === "month"
+      ? formats.month.format(at)
+      : formats.week.formatRange(fromKey(weekStart), addDays(fromKey(weekStart), 6));
+  return { weeks, week, weekStart, grid, inView, title };
+}
+
 /** The "+N more" list, which closes with the month or view it was opened in. */
 function useDayList(at: string) {
   const [opened, setOpened] = useState<(Pop & { at: string }) | null>(null);
@@ -154,7 +215,7 @@ function Carried({
         aria-hidden="true"
         inert
       >
-        <div className={slots.event} style={tone}>
+        <div data-slot="event-calendar-event" className={slots.event} style={tone}>
           <EventContent event={event} />
         </div>
       </div>
@@ -195,6 +256,7 @@ function useDragger(
   root: { current: HTMLElement | null },
   host: {
     max: number;
+    shown: string;
     inView: ReadonlySet<string>;
     announce: (what: "picked" | "over" | "dropped" | "cancelled", id: string, day: string) => void;
     pick: (id: string, fromList: boolean) => void;
@@ -216,6 +278,7 @@ function useDragger(
       layer: () => layer.current,
       blob: slots.blob,
       max: () => latest.current.max,
+      shown: () => latest.current.shown,
       inView: (day) => latest.current.inView.has(day),
       announce: (what, id, day) => latest.current.announce(what, id, day),
       pick: (id, fromList) => latest.current.pick(id, fromList),
@@ -263,40 +326,28 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
 }: EventCalendarRootProps<T>): ReactElement {
   const labels = { ...LABELS, ...labelsProp } as Labels;
   const formats = useFormats(locale);
-  const now = startOfDay(todayProp ?? new Date());
-  const [cursor, setCursor] = useControlled(date, () => defaultDate ?? now, onDateChange);
+  const { today, cursor, setCursor } = useCursor(todayProp, date, defaultDate, onDateChange);
   const [view, setView] = useControlled<EventCalendarView>(
     viewProp,
     () => defaultView,
     onViewChange,
   );
 
+  const shownDate = cursor ?? UNKNOWN;
   const firstDay = weekStartsOn ?? weekStartOf(locale);
-  const weeks = weeksOf(cursor, firstDay);
-  const weekStart = toISODate(startOfWeek(cursor, firstDay));
-  const week = Math.max(
-    0,
-    weeks.findIndex((days) => toISODate(days[0] as Date) === weekStart),
-  );
-  const grid = `${cursor.getFullYear()}-${cursor.getMonth()}`;
-  const inView = new Set(
-    (view === "week" ? weekOf(fromKey(weekStart)) : weeks.flat()).map(toISODate),
-  );
-  const title =
-    view === "month"
-      ? formats.month.format(cursor)
-      : formats.week.formatRange(fromKey(weekStart), addDays(fromKey(weekStart), 6));
+  const { weeks, week, weekStart, grid, inView, title } = span(shownDate, view, firstDay, formats);
   const max = view === "month" ? maxPerDay : Number.POSITIVE_INFINITY;
   const { byDay, forget } = useDays({ events, grid, inView, max });
 
   const { pop, openDay, closeDay, setOpened } = useDayList(`${view}:${grid}`);
   const [carry, setCarry] = useState<Carry | null>(null);
-  const [said, setSaid] = useState("");
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const merged = useMergedRefs<HTMLDivElement>(rootRef, ref);
   const face = useRef<HTMLDivElement | null>(null);
   const layer = useRef<HTMLDivElement | null>(null);
+  // Written to, not rendered: an announcement does not draw the calendar again.
+  const status = useRef<HTMLSpanElement | null>(null);
   const find = (id: string) => events.find((event) => event.id === id);
 
   // The list stays while an event picked from it is carried: it is where the event is from.
@@ -308,18 +359,13 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
     rootRef,
     {
       max,
+      shown: view === "week" ? `week ${weekStart}` : `month ${grid}`,
       inView,
       announce: (what, id, day) => {
         const event = find(id) ?? carry?.event;
         const name = event ? getLabel(event as T) : "";
         const full = formats.long.format(fromKey(day));
-        setSaid(
-          what === "over"
-            ? labels.over(full)
-            : what === "cancelled"
-              ? labels.cancelled(name)
-              : labels[what](name, full),
-        );
+        if (status.current) status.current.textContent = sentence(labels, what, name, full);
       },
       pick: (id, fromList) => {
         const event = find(id);
@@ -358,17 +404,19 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
       setOpened(null);
       setView(next);
     },
-    goToday: () => go(now),
+    goToday: () => go(today ?? startOfDay(new Date())),
     shift: (by) =>
       go(
-        view === "week" ? addDays(fromKey(weekStart), by * 7) : startOfMonth(addMonths(cursor, by)),
+        view === "week"
+          ? addDays(fromKey(weekStart), by * 7)
+          : startOfMonth(addMonths(shownDate, by)),
       ),
     title,
     grid,
     weeks,
     week,
-    month: cursor.getMonth(),
-    today: toISODate(now),
+    month: shownDate.getMonth(),
+    today: today ? toISODate(today) : "",
     maxPerDay,
     byDay,
     movable: !!onEventMove,
@@ -395,6 +443,7 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
         role: "region",
         "aria-label": props["aria-labelledby"] ? undefined : labels.calendar,
         "data-view": view,
+        "data-pending": cursor ? undefined : "",
         "data-carrying": carry ? "" : undefined,
         "data-readonly": onEventMove ? undefined : "",
         className: cn(slots.root, className),
@@ -419,9 +468,12 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
             <span data-slot="event-calendar-instructions" id={helpId} className={slots.hidden}>
               {labels.instructions}
             </span>
-            <span data-slot="event-calendar-status" aria-live="assertive" className={slots.hidden}>
-              {said}
-            </span>
+            <span
+              ref={status}
+              data-slot="event-calendar-status"
+              aria-live="assertive"
+              className={slots.hidden}
+            />
           </>
         ),
       } as useRender.ElementProps<"div">,

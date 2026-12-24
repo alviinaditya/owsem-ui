@@ -94,6 +94,18 @@ interface Drag {
   } | null;
   days: Map<string, Box>;
   timer: number;
+  /** Takes this press's pointer listeners off. */
+  detach: () => void;
+  /** What was in view, and how wide, when its days were measured. */
+  shown: string;
+  width: number;
+  /** The calendar moved on under it. */
+  stranded: boolean;
+  /** Read once at the lift, so that a frame reads no styles. */
+  rtl: boolean;
+  calm: boolean;
+  lean: number;
+  radius: number;
 }
 
 interface Shape {
@@ -116,6 +128,8 @@ export interface DragHost {
   blob: string;
   /** Events a day lists before "+N more"; Infinity when it lists all. */
   max: () => number;
+  /** Changes when other days come into view. */
+  shown: () => string;
   /** Whether a day is one of those in view. */
   inView: (day: string) => boolean;
   announce: (what: "picked" | "over" | "dropped" | "cancelled", id: string, day: string) => void;
@@ -147,7 +161,7 @@ export function createDrag(host: DragHost): Dragger {
   let drag: Drag | null = null;
   let raf = 0;
   let last = 0;
-  let detach = () => {};
+  let sizes: ResizeObserver | null = null;
   const blobs = new Map<string, HTMLElement>();
 
   /** How much a scaled ancestor draws the calendar: screen px for each of its own. */
@@ -174,13 +188,17 @@ export function createDrag(host: DragHost): Dragger {
   const chipEl = (id: string) =>
     find(`${DAY} [data-event-id="${CSS.escape(id)}"]:not([data-leaving])`);
   const moreEl = (day: string) => find(`${dayEl(day)} ${MORE}`);
-  const rtl = () => {
-    const root = host.root();
-    return !!root && getComputedStyle(root).direction === "rtl";
-  };
-  const still = () => {
-    const root = host.root();
-    return !root || reduced(root);
+  /** An element the user can see and reach: not gone, not in a closed week. */
+  const present = (el: HTMLElement | null | undefined) =>
+    el?.isConnected && !el.closest("[inert]") ? el : null;
+  const measure = (d: Drag) => {
+    d.width = host.root()?.offsetWidth ?? 0;
+    d.days.clear();
+    for (const el of host.root()?.querySelectorAll<HTMLElement>(DAY) ?? []) {
+      if (!el.closest("[inert]") && el.dataset.date) {
+        d.days.set(el.dataset.date, rel(el.getBoundingClientRect()));
+      }
+    }
   };
 
   const go = () => {
@@ -223,7 +241,8 @@ export function createDrag(host: DragHost): Dragger {
         else d.pools.push({ ...at, h: spring(), on: true });
       }
       flag(find(dayEl(day)), "data-over", true);
-      if (!quiet) host.announce("over", d.id, day);
+      // The pointer shows where it is; only keys need telling.
+      if (!quiet && d.keyboard) host.announce("over", d.id, day);
     }
   };
 
@@ -253,7 +272,7 @@ export function createDrag(host: DragHost): Dragger {
       return;
     }
     if (!d.keyboard) return;
-    const side = rtl() ? -1 : 1;
+    const side = d.rtl ? -1 : 1;
     const moves: Record<string, number> = {
       ArrowLeft: -side,
       ArrowRight: side,
@@ -279,11 +298,19 @@ export function createDrag(host: DragHost): Dragger {
 
   const lift = (d: Drag) => {
     d.phase = "carry";
-    for (const el of host.root()?.querySelectorAll<HTMLElement>(DAY) ?? []) {
-      if (!el.closest("[inert]") && el.dataset.date) {
-        d.days.set(el.dataset.date, rel(el.getBoundingClientRect()));
-      }
+    const root = host.root();
+    if (root) {
+      const style = getComputedStyle(root);
+      d.rtl = style.direction === "rtl";
+      d.calm = reduced(root);
+      d.lean = 6 * motionScale(root);
+      // A new width moves the days under it.
+      sizes = new ResizeObserver(() => refit(d));
+      sizes.observe(root);
     }
+    d.radius = Number.parseFloat(getComputedStyle(d.el).borderTopLeftRadius) || 0;
+    d.shown = host.shown();
+    measure(d);
     // Picked up with a key it keeps the focus, so it is not hidden: it closes up instead.
     if (!d.keyboard) flag(d.el, "data-lifted", true);
     else window.getSelection()?.removeAllRanges();
@@ -292,8 +319,10 @@ export function createDrag(host: DragHost): Dragger {
     window.addEventListener("scroll", onScroll, true);
     host.pick(d.id, !host.root()?.contains(d.el));
     setOver(d, d.from, true);
-    if (d.keyboard) tear(d);
-    host.announce("picked", d.id, d.from);
+    if (d.keyboard) {
+      tear(d);
+      host.announce("picked", d.id, d.from);
+    }
     go();
   };
 
@@ -337,6 +366,14 @@ export function createDrag(host: DragHost): Dragger {
       fly: null,
       days: new Map(),
       timer: 0,
+      detach: () => {},
+      shown: "",
+      width: 0,
+      stranded: false,
+      rtl: false,
+      calm: false,
+      lean: 0,
+      radius: 0,
     };
   };
 
@@ -402,7 +439,7 @@ export function createDrag(host: DragHost): Dragger {
     d.phase = "home";
     for (const pool of d.pools) pool.on = false;
     if (d.over) flag(find(dayEl(d.over)), "data-over", false);
-    const chip = chipEl(d.id);
+    const chip = present(chipEl(d.id));
     if (chip && chip !== d.el) {
       // It was picked from the "+N more" list.
       flag(d.el, "data-lifted", false);
@@ -412,14 +449,35 @@ export function createDrag(host: DragHost): Dragger {
     flag(d.el, "data-lifted", true);
     if (!chip) {
       // Hidden behind "+N more": into that.
-      const more = moreEl(d.from);
+      const more = present(moreEl(d.from));
       if (more) flyTo(d, more, "more");
     }
     host.announce("cancelled", d.id, d.from);
     go();
   };
 
+  /** Sends it home when other days are in view, and measures again when only the width changed. */
+  const refit = (d: Drag) => {
+    if (drag !== d || d.phase !== "carry") return;
+    if (host.shown() !== d.shown) {
+      d.stranded = true;
+      home(d);
+      return;
+    }
+    if (host.root()?.offsetWidth === d.width) return;
+    measure(d);
+    if (present(d.el)) {
+      const box = rel(d.el.getBoundingClientRect());
+      d.slot = { ...d.slot, x: box.x, y: box.y, w: box.w };
+      d.w = box.w;
+    }
+    for (const pool of d.pools) Object.assign(pool, poolAt(d, pool.day));
+    go();
+  };
+
   const release = () => {
+    sizes?.disconnect();
+    sizes = null;
     window.removeEventListener("keydown", onKey, true);
     window.removeEventListener("scroll", onScroll, true);
     document.documentElement.style.cursor = "";
@@ -446,7 +504,10 @@ export function createDrag(host: DragHost): Dragger {
     if (d.keyboard) {
       // After the render that took the face away.
       requestAnimationFrame(() => {
-        const to = chipEl(d.id) ?? moreEl(d.to ?? d.from) ?? d.el;
+        // Sent home by a press elsewhere, say on Next: the focus stays there.
+        if (d.stranded && document.activeElement !== document.body) return;
+        const into = d.fly?.into === "more" && d.fly.el.isConnected ? d.fly.el : null;
+        const to = chipEl(d.id) ?? into ?? moreEl(d.to ?? d.from) ?? d.el;
         to.focus({ preventScroll: true });
       });
     }
@@ -459,7 +520,7 @@ export function createDrag(host: DragHost): Dragger {
     if (!d || !root) return true;
     const origin = root.getBoundingClientRect();
     const k = zoom();
-    const calm = still();
+    const { calm } = d;
     let tx = d.x.p;
     let ty = d.y.p;
     if (d.phase === "carry") {
@@ -482,8 +543,9 @@ export function createDrag(host: DragHost): Dragger {
         if (!d.torn) {
           const dx = tx - d.slot.x;
           const dy = ty - d.slot.y;
-          if (Math.hypot(dx, dy) * RESIST > TEAR) tear(d);
-          else {
+          // With less motion there is no taffy: it follows the pointer, and tears sooner.
+          if (Math.hypot(dx, dy) * (calm ? 1 : RESIST) > TEAR) tear(d);
+          else if (!calm) {
             tx = d.slot.x + dx * RESIST;
             ty = d.slot.y + dy * RESIST;
           }
@@ -497,13 +559,13 @@ export function createDrag(host: DragHost): Dragger {
           ty = lerp(ty, pool.y, pull);
         }
       }
-    } else if (d.phase === "home") {
+    } else if (d.phase === "home" && present(d.el)) {
       const box = rel(d.el.getBoundingClientRect());
       tx = box.x;
       ty = box.y;
     }
     let done = false;
-    const lean = 6 * motionScale(root);
+    const { lean } = d;
     substeps(dt, (h) => {
       if (d.phase === "fly" && d.fly) {
         // In without braking.
@@ -541,7 +603,8 @@ export function createDrag(host: DragHost): Dragger {
     d.pools = d.pools.filter((p) => p.on || p.h.p > 0.3 || Math.abs(p.h.v) > 2);
     if (
       d.phase === "home" &&
-      (calm || (springAtRest(d.x, tx, 0.4) && springAtRest(d.y, ty, 0.4)))
+      // Nowhere to fly to: it is over at once.
+      (calm || !present(d.el) || (springAtRest(d.x, tx, 0.4) && springAtRest(d.y, ty, 0.4)))
     ) {
       done = true;
     }
@@ -580,7 +643,7 @@ export function createDrag(host: DragHost): Dragger {
     const rot = d.rot.p;
     const x = d.x.p + (toMore ? (d.w - w) / 2 : 0);
     const y = d.y.p + (d.h - h) / 2 - lift * 2;
-    const calm = still();
+    const { calm, radius, rtl: start } = d;
     face.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${calm ? 0 : rot.toFixed(2)}deg)`;
     face.style.width = `${w.toFixed(2)}px`;
     face.style.height = `${h.toFixed(2)}px`;
@@ -588,8 +651,6 @@ export function createDrag(host: DragHost): Dragger {
     face.style.setProperty("--_lift", clamp01(lift).toFixed(3));
     const layer = host.layer();
     if (!layer || calm) return;
-    const radius = Number.parseFloat(getComputedStyle(d.el).borderTopLeftRadius) || 0;
-    const start = rtl();
     const shapes: Shape[] = [{ key: "carry", x, y, w, h, r: Math.min(radius, h / 2), rot }];
     const sk = d.slotK.p;
     if (sk > 0.02) {
@@ -702,6 +763,7 @@ export function createDrag(host: DragHost): Dragger {
       let blob = blobs.get(s.key);
       if (!blob || blob.parentElement !== layer) {
         blob = document.createElement("div");
+        blob.dataset.slot = "event-calendar-blob";
         blob.className = host.blob;
         layer.appendChild(blob);
         blobs.set(s.key, blob);
@@ -735,32 +797,32 @@ export function createDrag(host: DragHost): Dragger {
     };
     const up = (e: PointerEvent) => {
       if (e.pointerId !== event.pointerId) return;
-      if (drag !== d) {
-        detach();
+      d.detach();
+      // Never lifted: a click, or a scroll.
+      if (d.phase === "press") {
+        abandon();
         return;
       }
-      if (d.phase === "press") abandon();
-      else if (d.phase === "carry") {
-        detach();
-        swallowClick();
-        // One last frame: a quick drag may end before the loop has seen where it went.
-        d.px = e.clientX;
-        d.py = e.clientY;
-        frame(1 / 60);
-        if (e.type === "pointercancel") home(d);
-        else drop(d);
-      }
+      swallowClick();
+      // Escape, or the calendar moving on, has sent it home already.
+      if (drag !== d || d.phase !== "carry") return;
+      // One last frame: a quick drag may end before the loop has seen where it went.
+      d.px = e.clientX;
+      d.py = e.clientY;
+      frame(1 / 60);
+      if (e.type === "pointercancel") home(d);
+      else drop(d);
     };
     const abandon = () => {
       window.clearTimeout(d.timer);
       drag = null;
-      detach();
+      d.detach();
     };
-    detach = () => {
+    // The listeners are this press's own: a later press never takes them off.
+    d.detach = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
-      detach = () => {};
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -794,6 +856,7 @@ export function createDrag(host: DragHost): Dragger {
       const d = drag;
       if (!d || d.phase === "press") return;
       if (d.phase === "wait" && changed) land(d);
+      else refit(d);
       draw(d);
     },
     block(el) {
@@ -807,8 +870,8 @@ export function createDrag(host: DragHost): Dragger {
       cancelAnimationFrame(raf);
       raf = 0;
       if (drag) window.clearTimeout(drag.timer);
+      drag?.detach();
       drag = null;
-      detach();
       release();
     },
   };

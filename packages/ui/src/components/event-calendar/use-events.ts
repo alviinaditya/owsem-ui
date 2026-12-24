@@ -111,14 +111,15 @@ export function useChoreography(
   const book = useRef({
     boxes: new Map<string, Box>(),
     shown: new Set<string>(),
-    going: new WeakSet<Element>(),
+    going: new WeakMap<Element, Animation[]>(),
     grid: "",
     width: 0,
     events: null as readonly EventCalendarEvent[] | null,
   });
   useBeforePaint(() => {
     const host = root.current;
-    if (!host) return;
+    // An unseen calendar, waiting for today, has nothing to animate from.
+    if (!host || host.dataset.pending !== undefined) return;
     const last = book.current;
     // Nothing animates in as the calendar appears.
     const first = last.events === null;
@@ -133,12 +134,16 @@ export function useChoreography(
     )) {
       const id = el.dataset.eventId as string;
       if (el.dataset.leaving !== undefined) {
-        if (!last.going.has(el)) {
-          last.going.add(el);
-          leave(el, () => forget(id));
-        }
+        if (!last.going.has(el))
+          last.going.set(
+            el,
+            leave(el, () => forget(id)),
+          );
         continue;
       }
+      // Back before it was gone: the leaving, which holds it out of sight, is undone.
+      for (const animation of last.going.get(el) ?? []) animation.cancel();
+      last.going.delete(el);
       if (el.closest("[inert]")) continue;
       const box = laid(el, host);
       boxes.set(id, box);

@@ -18,6 +18,7 @@ export const eventCalendarSlots = {
   day: "ow-event-calendar__day",
   date: "ow-event-calendar__date",
   number: "ow-event-calendar__number",
+  digit: "ow-event-calendar__digit",
   list: "ow-event-calendar__list",
   event: "ow-event-calendar__event",
   label: "ow-event-calendar__label",

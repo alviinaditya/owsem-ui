@@ -1,4 +1,5 @@
 import { createRef, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
@@ -417,5 +418,119 @@ describe("Event Calendar", () => {
   test("has no axe violations read only, in the week view", async () => {
     await render(<Demo view="week" date={d(9)} onEventMove={undefined} />);
     expect((await axeReport(document.body)).violations).toEqual([]);
+  });
+
+  test("an event back before it has dripped away shows again, and can leave again", async () => {
+    const screen = await render(<Demo />);
+    const without = EVENTS.filter((event) => event.id !== "g");
+    const finish = () => {
+      for (const animation of document.getAnimations()) animation.finish();
+    };
+    await screen.rerender(<Demo events={without} />);
+    await screen.rerender(<Demo />);
+    finish();
+    await expect.poll(() => getComputedStyle(chip("g")).opacity).toBe("1");
+    expect(getComputedStyle(chip("g")).clipPath).toBe("none");
+    await screen.rerender(<Demo events={without} />);
+    finish();
+    await expect.poll(() => document.querySelector('[data-event-id="g"]')).toBeNull();
+  });
+
+  test("Escape twice closes the list", async () => {
+    await render(<Demo maxPerDay={1} />);
+    const panel = () => document.querySelector(slot("event-calendar-popover"));
+    await userEvent.click(q(slot("event-calendar-more")));
+    await expect.poll(panel).not.toBeNull();
+    await expect.poll(() => panel()?.contains(document.activeElement)).toBe(true);
+    for (const animation of document.getAnimations()) animation.finish();
+    await userEvent.keyboard("{Escape}");
+    // Held mid-pour, so the second press finds it closing.
+    await expect.poll(() => panel()?.getAnimations().length).toBeGreaterThan(0);
+    for (const animation of document.getAnimations()) animation.pause();
+    await userEvent.keyboard("{Escape}");
+    for (const animation of document.getAnimations()) animation.finish();
+    await expect.poll(panel).toBeNull();
+  });
+
+  test("after a refused move, a hidden event's +N takes the focus", async () => {
+    const events = [...EVENTS, { id: "h", date: d(16, 17), title: "Hand-off" }];
+    await render(<Demo events={events} maxPerDay={1} />);
+    await userEvent.click(button("4 more on Wednesday, December 9, 2026"));
+    const panel = () => document.querySelector(slot("event-calendar-popover"));
+    await expect.poll(panel).not.toBeNull();
+    const hidden = q(`${slot("event-calendar-popover")} [data-event-id="f"]`);
+    hidden.focus();
+    await userEvent.keyboard(" ");
+    // A week down, onto a day with a "+N more" of its own.
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => document.querySelector(slot("event-calendar-drag"))).toBeNull();
+    const more = day("2026-12-09").querySelector(slot("event-calendar-more"));
+    await expect.poll(() => document.activeElement).toBe(more);
+  });
+
+  test("the server does not guess today, so another day hydrates cleanly", async () => {
+    const calendar = <EventCalendar.Root events={EVENTS} getLabel={(e) => e.title} />;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.setSystemTime(new Date(2026, 9, 5));
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = renderToString(calendar);
+    expect(host.querySelector("[data-today], [aria-current]")).toBeNull();
+    expect(getComputedStyle(host.querySelector('[role="grid"]') as Element).visibility).toBe(
+      "hidden",
+    );
+    vi.setSystemTime(d(16));
+    const errors: unknown[] = [];
+    const root = hydrateRoot(host, calendar, { onRecoverableError: (e) => errors.push(e) });
+    onTestFinished(() => {
+      root.unmount();
+      host.remove();
+    });
+    await expect.poll(title).toBe("December 2026");
+    expect(errors).toEqual([]);
+    expect(day("2026-12-16").hasAttribute("data-today")).toBe(true);
+    expect(getComputedStyle(q('[role="grid"]')).visibility).toBe("visible");
+  });
+
+  test("every element the calendar draws has a slot", async () => {
+    await render(<Demo maxPerDay={1} />);
+    await userEvent.click(q(slot("event-calendar-more")));
+    await expect.poll(() => document.querySelector(slot("event-calendar-popover"))).not.toBeNull();
+    for (const name of ["popover-weekday", "popover-day", "digit"]) {
+      expect(q(slot(`event-calendar-${name}`)).className).toContain(`ow-event-calendar__${name}`);
+    }
+    await userEvent.keyboard("{Escape}");
+    chip("g").focus();
+    await userEvent.keyboard(" ");
+    await expect.poll(() => document.querySelector(".ow-event-calendar__blob")).not.toBeNull();
+    for (const blob of all(".ow-event-calendar__blob")) {
+      expect(blob.dataset.slot).toBe("event-calendar-blob");
+    }
+    const copy = q(slot("event-calendar-drag")).firstElementChild as HTMLElement;
+    expect(copy.dataset.slot).toBe("event-calendar-event");
+    await userEvent.keyboard("{Escape}");
+  });
+
+  test("hover styles need a fine pointer that can hover", async () => {
+    await render(<Demo />);
+    const loose: string[] = [];
+    let hovers = 0;
+    const walk = (rules: CSSRuleList, guarded: boolean) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule && /ow-event-calendar.*:hover/.test(rule.selectorText)) {
+          hovers += 1;
+          if (!guarded) loose.push(rule.selectorText);
+        }
+        const fine = rule instanceof CSSMediaRule && rule.conditionText.includes("pointer: fine");
+        if (rule instanceof CSSImportRule) continue;
+        if ("cssRules" in rule) walk(rule.cssRules as CSSRuleList, guarded || fine);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules, false);
+    expect(hovers).toBeGreaterThan(0);
+    expect(loose).toEqual([]);
   });
 });

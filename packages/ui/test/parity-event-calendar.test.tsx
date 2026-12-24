@@ -49,6 +49,12 @@ const tw = tailwindParity(
   [
     BUTTON_RIPPLE,
     {
+      what: /^right$/,
+      part: /event-calendar-marker/,
+      within: 0.01,
+      reason: "The marker's edges are measured boxes: Firefox rounds each side's on its own.",
+    },
+    {
       what: /^box x$/,
       part: /popover/,
       within: 1,
@@ -56,13 +62,13 @@ const tw = tailwindParity(
     },
     {
       what: /Radius$|^(width|height|top|bottom|left|right)$|^box /,
-      part: /^\d+ div( event-calendar-goo)?$/,
+      part: /^\d+ div event-calendar-(goo|blob)$/,
       within: 0.3,
       reason: "Each side's goo springs stop on their own, a fraction of a pixel apart.",
     },
     {
       what: /^transform$/,
-      part: /^\d+ div$/,
+      part: /^\d+ div event-calendar-blob$/,
       reason: "The same springs place each goo shape; the script writes it, not a style of a side.",
     },
   ],

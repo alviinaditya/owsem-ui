@@ -16,16 +16,21 @@ const root = [
 const header = "flex flex-wrap items-center gap-[10px] pb-[14px]";
 
 // The two chevrons sit together.
-const next = "[[data-slot=event-calendar-previous]+&]:ms-[-8px]";
+// Their chevrons mirror right to left.
+const chevron = "[&_svg:dir(rtl)]:[scale:-1_1]";
+const next = `${chevron} [[data-slot=event-calendar-previous]+&]:ms-[-8px]`;
 
 // It takes the free room, so what follows it sits at the end.
 const title = [
   "m-0 ms-[2px] me-auto pe-[8px] text-[1.1875rem] leading-[1.4] font-semibold",
   "tracking-[-0.02em] whitespace-nowrap tabular-nums",
+  // The server does not know today, and so which month: it keeps the room, unseen.
+  "group-data-pending/ow-event-calendar:invisible",
 ];
 
+// Wrapped onto a line of its own, it stays at the end.
 const views = [
-  "group/ow-event-calendar-views relative isolate flex p-[3px]",
+  "group/ow-event-calendar-views relative isolate flex ms-auto p-[3px]",
   "rounded-[max(0px,var(--ow-radius)_-_6px)]",
   "bg-[color-mix(in_oklab,var(--ow-fg)_6%,transparent)]",
 ];
@@ -63,6 +68,7 @@ const marker = [
 const grid = [
   "flex flex-col overflow-hidden border border-solid border-(color:--_line)",
   "rounded-[max(0px,var(--ow-radius)_-_2px)] bg-(--_line)",
+  "group-data-pending/ow-event-calendar:invisible",
 ];
 
 const columns = "grid grid-cols-[repeat(7,minmax(0,1fr))] gap-[1px]";
@@ -130,7 +136,7 @@ const event = [
   "after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] after:opacity-0",
   "after:bg-[color-mix(in_oklab,var(--_tone)_42%,var(--_under))] after:pointer-events-none",
   "[&[role=button]]:cursor-grab [&[role=button]]:touch-manipulation",
-  "[&[role=button]]:[-webkit-touch-callout:none] [&[role=button]]:hover:bg-(--_tint-hover)",
+  "[&[role=button]]:[-webkit-touch-callout:none] [&[role=button]]:pointer-fine:hover:bg-(--_tint-hover)",
   "group-data-carrying/ow-event-calendar:cursor-grabbing",
   "group-data-carrying/ow-event-calendar:[&[role=button]]:cursor-grabbing",
   "focus-visible:outline-2 focus-visible:-outline-offset-2",
@@ -156,7 +162,7 @@ const more = [
   "@max-[68px]/ow-event-calendar-day:text-[0px]",
   "@max-[68px]/ow-event-calendar-day:after:content-[attr(data-short)]",
   "@max-[68px]/ow-event-calendar-day:after:text-[0.75rem]",
-  "hover:bg-(--ow-hover) hover:text-(color:--ow-fg)",
+  "pointer-fine:hover:bg-(--ow-hover) pointer-fine:hover:text-(color:--ow-fg)",
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(color:--ow-focus)",
 ];
 
@@ -205,6 +211,7 @@ export const eventCalendarSlots: Record<
   | "day"
   | "date"
   | "number"
+  | "digit"
   | "list"
   | "event"
   | "label"
@@ -226,7 +233,7 @@ export const eventCalendarSlots: Record<
   header,
   // A hook for a user's own rules: Button draws them.
   today: "",
-  previous: "",
+  previous: chevron,
   next,
   title: title.join(" "),
   views: views.join(" "),
@@ -239,6 +246,7 @@ export const eventCalendarSlots: Record<
   day: day.join(" "),
   date: "flex flex-none items-center h-[30px] py-0 px-[8px]",
   number: number.join(" "),
+  digit: "",
   list: list.join(" "),
   event: event.join(" "),
   label: "min-w-0 overflow-hidden text-ellipsis",

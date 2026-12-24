@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -308,6 +308,8 @@ describe("Event Calendar geometry", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await run(1000);
     pointer("pointerup", window, to);
+    // The release's click is swallowed until the next task.
+    await run(16);
     expect(face()).toBeNull();
     expect(log).not.toHaveBeenCalled();
     expect(dayOf("g")).toBe("2026-12-16");
@@ -376,5 +378,148 @@ describe("Event Calendar geometry", () => {
     expect(log).toHaveBeenCalledWith({ id: "a", from: d(9), to: d(24) });
     expect(dayOf("a")).toBe("2026-12-24");
     expect(document.querySelector(slot("event-calendar-popover"))).toBeNull();
+  });
+
+  test("let go while it springs back after Escape, the next drag still works", async () => {
+    await render(<Demo />);
+    useClock();
+    const from = middle(chip("g"));
+    const to = middle(day("2026-12-24"));
+    pointer("pointerdown", chip("g"), from);
+    pointer("pointermove", window, to);
+    await run(100);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await run(32);
+    pointer("pointerup", window, to);
+    // The release of a drag is not a click, wherever the event has got to.
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    window.dispatchEvent(click);
+    await run(1500);
+    expect(face()).toBeNull();
+    pointer("pointerdown", chip("g"), from);
+    pointer("pointermove", window, to);
+    await run(200);
+    pointer("pointerup", window, to);
+    await run(1500);
+    expect(face()).toBeNull();
+    expect(dayOf("g")).toBe("2026-12-24");
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  test("the month moving on under a carried event sends it home", async () => {
+    await render(<Demo />);
+    useClock();
+    chip("g").focus();
+    const key = (name: string) =>
+      (document.activeElement as Element).dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }),
+      );
+    key(" ");
+    await run(100);
+    key("ArrowRight");
+    await run(100);
+    const next = q<HTMLButtonElement>(slot("event-calendar-next"));
+    next.focus();
+    next.click();
+    await run(1500);
+    expect(face()).toBeNull();
+    expect(q(slot("event-calendar-title")).textContent).toBe("January 2027");
+    // Where the user went, not back to an event that is not there.
+    expect(document.activeElement).toBe(next);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await run(500);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  test("a new width under a carried event moves the days it can drop on", async () => {
+    await render(<Demo />);
+    useClock();
+    const from = middle(chip("g"));
+    pointer("pointerdown", chip("g"), from);
+    pointer("pointermove", window, { x: from.x + 10, y: from.y });
+    await run(100);
+    const root = q(slot("event-calendar"));
+    (root.parentElement as HTMLElement).style.inlineSize = "600px";
+    // Observers hear of a size in the order they began to watch: the drag's is the older.
+    await new Promise<void>((resolve) => {
+      const sizes = new ResizeObserver(() => {
+        sizes.disconnect();
+        resolve();
+      });
+      sizes.observe(root);
+    });
+    const to = middle(day("2026-12-24"));
+    pointer("pointermove", window, to);
+    await run(200);
+    pointer("pointerup", window, to);
+    await run(1500);
+    expect(log).toHaveBeenCalledWith({ id: "g", from: d(16, 11, 15), to: d(24, 11, 15) });
+  });
+
+  test("a pointer drag passing over days draws nothing again, and says nothing", async () => {
+    const drawn = vi.fn((event: Item) => event.title);
+    await render(<Demo renderEvent={drawn} />);
+    useClock();
+    const from = middle(chip("g"));
+    pointer("pointerdown", chip("g"), from);
+    pointer("pointermove", window, middle(day("2026-12-22")));
+    await run(200);
+    drawn.mockClear();
+    for (const date of ["2026-12-23", "2026-12-24", "2026-12-25"]) {
+      pointer("pointermove", window, middle(day(date)));
+      await run(100);
+    }
+    expect(drawn).not.toHaveBeenCalled();
+    expect(q(slot("event-calendar-status")).textContent).toBe("");
+    pointer("pointercancel", window, from);
+    await run(1000);
+  });
+
+  test("with less motion there is no taffy: it follows, and tears past 44px", async () => {
+    await render(<Demo style={{ "--ow-motion-scale": 0 } as CSSProperties} />);
+    useClock();
+    const from = middle(chip("g"));
+    const start = rect(chip("g"));
+    pointer("pointerdown", chip("g"), from);
+    pointer("pointermove", window, { x: from.x + 30, y: from.y });
+    await run(100);
+    expect(rect(face() as Element).left - start.left).toBeCloseTo(30, 0);
+    expect(chip("g").hasAttribute("data-gone")).toBe(false);
+    pointer("pointermove", window, { x: from.x + 60, y: from.y });
+    await run(100);
+    expect(chip("g").hasAttribute("data-gone")).toBe(true);
+    pointer("pointercancel", window, from);
+    await run(1000);
+  });
+
+  test("a frame of a drag reads no styles", async () => {
+    await render(<Demo />);
+    useClock();
+    const from = middle(chip("g"));
+    const to = middle(day("2026-12-24"));
+    pointer("pointerdown", chip("g"), from);
+    pointer("pointermove", window, to);
+    await run(2000);
+    const read = vi.spyOn(window, "getComputedStyle");
+    onTestFinished(() => read.mockRestore());
+    pointer("pointermove", window, { x: to.x + 5, y: to.y });
+    await run(200);
+    expect(read).not.toHaveBeenCalled();
+    pointer("pointercancel", window, to);
+    await run(1000);
+  });
+
+  test("right to left, the chevrons mirror", async () => {
+    await render(<Demo dir="rtl" />);
+    for (const name of ["event-calendar-previous", "event-calendar-next"]) {
+      expect(getComputedStyle(q(`${slot(name)} svg`)).scale).toBe("-1 1");
+    }
+  });
+
+  test("a view switch that wraps stays at the end of its line", async () => {
+    await render(<Demo width={340} />);
+    const views = rect(q(slot("event-calendar-views")));
+    expect(views.top).toBeGreaterThanOrEqual(rect(q(slot("event-calendar-title"))).bottom);
+    expect(views.right).toBeCloseTo(rect(q(slot("event-calendar-header"))).right, 0);
   });
 });

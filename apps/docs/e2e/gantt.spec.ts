@@ -56,3 +56,23 @@ test("the Indonesian page formats in id-ID", async ({ page }) => {
   await expect(demo(page).getByRole("button", { name: "Hari ini" })).toBeVisible();
   await expect(demo(page).locator(".ow-gantt__month-label").first()).toContainText("2027");
 });
+
+test("every row of the default example shows, without scrolling inside", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "a phone's stage is shorter than the rows");
+  await visit(page, "/en/gantt");
+  const hidden = () =>
+    demo(page)
+      .locator('[data-slot="gantt-chart"]')
+      .evaluate((el) => el.scrollHeight - el.clientHeight);
+  await expect.poll(hidden).toBeLessThanOrEqual(0);
+});
+
+test("each bar of the custom row shows who has it", async ({ page }) => {
+  await visit(page, "/en/gantt");
+  await pick(page, "Custom row");
+  const initials = demo(page).locator(".demo-gantt-avatar");
+  await expect(initials.first()).toBeVisible();
+  expect(new Set(await initials.allTextContents()).size).toBeGreaterThan(1);
+});

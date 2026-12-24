@@ -35,12 +35,12 @@ export function Roadmap() {
 
 Gantt is a timeline of work: a column of rows that stays at the start, and the days that scroll
 beside it, with a bar for each item from `start` to `end` (whole days, both counted). With no
-children it draws its Toolbar, with Weeks, Months, and Today, and its Chart. Give it a height, such
-as `style={{ blockSize: 480 }}`, and the rows scroll under the header.
+children it draws its Toolbar, with Weeks, Months, and Today, and its Chart. It is as tall as its
+rows; give it a height, such as `style={{ blockSize: 480 }}`, and they scroll under the header.
 
 Items go in groups with `group` and the Root's `groups`; a group row folds. `dependsOn` draws a
 connector from the end of each predecessor to the start of the item. `progress` (0 to 1) fills part
-of a bar, and `milestone: true` makes a diamond on `start`.
+of a bar, and `milestone: true` makes a diamond on `start`. An item without `end` is one day.
 
 It is read only until you give `onItemChange`; then bars move and resize. The dates are yours: put
 the change in `items`, or the bar springs back.
@@ -85,7 +85,7 @@ without groups), and a hidden table.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | `readonly GanttItem[]` | | `{ id, start, end, title?, group?, progress?, dependsOn?, milestone? }` |
+| `items` | `readonly GanttItem[]` | | `{ id, start, end?, title?, group?, progress?, dependsOn?, milestone? }` |
 | `groups` | `readonly { id, title }[]` | `[]` | In order. Items without one, or with an unknown one, come first |
 | `getLabel` | `(item) => string` | `title` | An item's name, in its row, its bar, and to screen readers |
 | `renderRow` | `(item) => ReactNode` | the label | The content of a row's first cell |
@@ -105,7 +105,8 @@ without groups), and a hidden table.
 | `defaultCollapsedGroups` | `readonly string[]` | `[]` | |
 | `onCollapsedGroupsChange` | `(ids: string[]) => void` | | |
 | `rowHeight` | `number` | 2.5rem | In px |
-| `columnWidth` | `number` | 2rem, 3.5rem | In px: a day, or a week in the month scale |
+| `columnWidth` | `number \| { week?, month? }` | 2rem, 3.5rem | In px: a day, or a week in the month scale. One number is used in both |
+| `rowHeaderWidth` | `number` | 15rem | The rows' column in px; a narrow chart has 8.5rem by default |
 | `labels` | `Partial<GanttLabels>` | English | Every text the chart writes |
 | `table` | `boolean` | `true` | The visually hidden table |
 | `aria-label`, `aria-labelledby` | `string` | | The chart's name; give one |
@@ -119,7 +120,7 @@ ScaleToggle takes a [Toggle Group](toggle-group)'s, and TodayButton a [Button](b
 | Data attribute | Present when |
 | --- | --- |
 | `data-scale` | On the Root: `week` or `month` |
-| `data-dragging` | On the Chart and the carried bar |
+| `data-dragging` | On the Chart, and on the carried bar as `move`, `start`, or `end` |
 | `data-editable` | On a bar that can be moved |
 | `data-linked` | On the hovered or focused bar and those joined to it |
 | `data-active` | On a connector of that bar |
@@ -136,9 +137,9 @@ ScaleToggle takes a [Toggle Group](toggle-group)'s, and TodayButton a [Button](b
 | `ow-gantt__chart`, `ow-gantt__content`, `ow-gantt__grid` | The scroller, its content, the treegrid |
 | `ow-gantt__head`, `ow-gantt__corner`, `ow-gantt__axis`, `ow-gantt__month`, `ow-gantt__month-label`, `ow-gantt__tick` | The header |
 | `ow-gantt__backdrop`, `ow-gantt__weekend`, `ow-gantt__rule`, `ow-gantt__now` | The grid behind: weekends, month lines, today |
-| `ow-gantt__links`, `ow-gantt__link` | Connectors |
-| `ow-gantt__group`, `ow-gantt__group-row`, `ow-gantt__group-toggle`, `ow-gantt__chevron`, `ow-gantt__group-count`, `ow-gantt__rows` | Groups |
-| `ow-gantt__row`, `ow-gantt__row-header`, `ow-gantt__cell` | A row, its first cell, its time cell |
+| `ow-gantt__links`, `ow-gantt__link`, `ow-gantt__link-line`, `ow-gantt__link-arrow` | Connectors |
+| `ow-gantt__group`, `ow-gantt__group-row`, `ow-gantt__group-toggle`, `ow-gantt__chevron`, `ow-gantt__group-title`, `ow-gantt__group-count`, `ow-gantt__rows` | Groups |
+| `ow-gantt__row`, `ow-gantt__row-header`, `ow-gantt__row-label`, `ow-gantt__cell` | A row, its first cell, its time cell |
 | `ow-gantt__bar`, `ow-gantt__progress`, `ow-gantt__bar-content`, `ow-gantt__handle` | A bar, its progress, content, and edges |
 | `ow-gantt__milestone`, `ow-gantt__diamond` | A milestone |
 | `ow-gantt__ghost`, `ow-gantt__tip` | While dragging: where the bar was, and its dates |

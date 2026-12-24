@@ -18,11 +18,9 @@ const TEXT = {
       research: "Wawancara pembeli",
       checkout: "Desain ulang checkout",
       payments: "Sambungkan pembayaran",
-      beta: "Beta tertutup",
       launch: "Toko diluncurkan",
       map: "Peta rute kurir",
       offline: "Mode luring",
-      pilot: "Uji lapangan",
       stock: "Sinkron stok",
       reports: "Laporan harian",
       handover: "Serah terima gudang",
@@ -53,6 +51,7 @@ const TEXT = {
     todo: "Belum mulai",
     nothing: "Belum ada tugas terjadwal",
     list: "Tanggal tugas",
+    scale: "Skala waktu",
   },
   en: {
     locale: "en-US",
@@ -63,11 +62,9 @@ const TEXT = {
       research: "Shopper interviews",
       checkout: "Checkout redesign",
       payments: "Connect payments",
-      beta: "Closed beta",
       launch: "Shop goes live",
       map: "Courier route map",
       offline: "Offline mode",
-      pilot: "Field pilot",
       stock: "Stock sync",
       reports: "Daily reports",
       handover: "Warehouse handover",
@@ -80,6 +77,7 @@ const TEXT = {
     todo: "Not started",
     nothing: "Nothing is scheduled yet",
     list: "Task dates",
+    scale: "Time scale",
   },
 } satisfies Record<Lang, unknown>;
 
@@ -100,15 +98,13 @@ const PLAN: [Key, Project, number, number, number | undefined, Key[]][] = [
   ["research", "shop", 4, 8, 1, []],
   ["checkout", "shop", 11, 19, 0.4, ["research"]],
   ["payments", "shop", 18, 27, 0, ["checkout"]],
-  ["beta", "shop", 28, 34, undefined, ["payments"]],
   ["map", "courier", 6, 14, 0.7, []],
   ["offline", "courier", 15, 22, 0.1, ["map"]],
-  ["pilot", "courier", 25, 36, undefined, ["offline"]],
   ["stock", "office", 11, 15, 0.6, []],
   ["reports", "office", 20, 26, 0, ["stock"]],
 ];
 const MILESTONES: [Key, Project, number, Key[]][] = [
-  ["launch", "shop", 36, ["beta"]],
+  ["launch", "shop", 31, ["payments"]],
   ["handover", "office", 29, ["reports"]],
 ];
 
@@ -229,8 +225,19 @@ function Grouped({ lang }: { lang: Lang }) {
   );
 }
 
-const PEOPLE = ["Rani", "Bagas", "Dewi", "Yoga"];
-const owner = (task: Task) => PEOPLE[task.id.length % PEOPLE.length] as string;
+// Who has each task.
+const OWNERS: Partial<Record<Key, string>> = {
+  research: "Rani",
+  checkout: "Bagas",
+  payments: "Dewi",
+  launch: "Rani",
+  map: "Yoga",
+  offline: "Bagas",
+  stock: "Dewi",
+  reports: "Yoga",
+  handover: "Rani",
+};
+const owner = (task: Task) => OWNERS[task.id] ?? "";
 
 /** A dot that says how far a task is: empty, half, or full. */
 function Status({ task, lang }: { task: Task; lang: Lang }) {
@@ -295,17 +302,15 @@ function Controlled({ lang }: { lang: Lang }) {
   const [scale, setScale] = useState<"week" | "month">("week");
   const shown = items.filter((task) => task.group === "shop" && !task.milestone);
   const date = new Intl.DateTimeFormat(t.locale, { month: "short", day: "numeric" });
+  const next = (day: Date) => new Date(2027, day.getMonth(), day.getDate() + 1);
   const later = (task: Task) =>
-    change({
-      id: task.id,
-      start: new Date(2027, task.start.getMonth(), task.start.getDate() + 1),
-      end: new Date(2027, task.end.getMonth(), task.end.getDate() + 1),
-    });
+    change({ id: task.id, start: next(task.start), end: next(task.end ?? task.start) });
   return (
     <Frame>
       <ToggleGroup.Root
+        className="demo-gantt-scale"
         size="sm"
-        aria-label={t.list}
+        aria-label={t.scale}
         value={[scale]}
         onValueChange={([next]) => next && setScale(next as "week" | "month")}
       >
@@ -330,7 +335,10 @@ function Controlled({ lang }: { lang: Lang }) {
           <li key={task.id}>
             <button type="button" onClick={() => later(task)}>
               <span>{task.title}</span>
-              <span>{date.formatRange(task.start, task.end)} +1</span>
+              {/* Plain spaces: a server's Intl and a browser's write different thin ones. */}
+              <span>
+                {date.formatRange(task.start, task.end ?? task.start).replace(/\s/g, " ")} +1
+              </span>
             </button>
           </li>
         ))}
@@ -373,7 +381,7 @@ const dataCode = (lang: Lang, grouped = true) => [
       `group: "${task.group}"`,
       `title: ${JSON.stringify(task.title)}`,
       `start: ${at(task.start)}`,
-      `end: ${at(task.end)}`,
+      `end: ${at(task.end ?? task.start)}`,
       ...(task.progress === undefined ? [] : [`progress: ${task.progress}`]),
       ...(task.dependsOn?.length ? [`dependsOn: ${literal(task.dependsOn)}`] : []),
       ...(task.milestone ? ["milestone: true"] : []),
@@ -510,13 +518,20 @@ export const ganttDefinition = defineComponent({
             `renderBar={(item) => (`,
             "  <>",
             `    <Avatar.Root size="sm">`,
-            "      <Avatar.Fallback>R</Avatar.Fallback>",
+            "      <Avatar.Fallback>{owners[item.id]?.slice(0, 1)}</Avatar.Fallback>",
             "    </Avatar.Root>",
             "    {item.title}",
             "  </>",
             ")}",
           ],
-          { avatar: true },
+          {
+            avatar: true,
+            outside: [
+              "",
+              "// Who has each task.",
+              `const owners: Record<string, string> = ${literal(OWNERS)};`,
+            ],
+          },
         ),
       ],
     },

@@ -35,12 +35,12 @@ export function Roadmap() {
 
 Gantt adalah linimasa pekerjaan: kolom baris yang diam di awal, dan hari-hari yang bergeser di
 sampingnya, dengan satu batang per item dari `start` sampai `end` (hari utuh, keduanya dihitung).
-Tanpa children ia menggambar Toolbar (Minggu, Bulan, Hari ini) dan Chart-nya. Beri tinggi, misalnya
-`style={{ blockSize: 480 }}`, maka baris bergulir di bawah header.
+Tanpa children ia menggambar Toolbar (Minggu, Bulan, Hari ini) dan Chart-nya. Tingginya mengikuti
+jumlah barisnya; beri tinggi, misalnya `style={{ blockSize: 480 }}`, maka baris bergulir di bawah header.
 
 Item dikelompokkan lewat `group` dan `groups` di Root; baris grup bisa dilipat. `dependsOn`
 menggambar garis penghubung dari akhir tiap pendahulu ke awal item. `progress` (0 sampai 1) mengisi
-sebagian batang, dan `milestone: true` membuat belah ketupat pada `start`.
+sebagian batang, dan `milestone: true` membuat belah ketupat pada `start`. Item tanpa `end` berlangsung satu hari.
 
 Ia hanya bisa dibaca sampai Anda memberi `onItemChange`; setelah itu batang bisa digeser dan diubah
 panjangnya. Tanggalnya milik Anda: masukkan perubahannya ke `items`, atau batang kembali ke tempat
@@ -86,7 +86,7 @@ biasa tanpa grup), dan tabel tersembunyi.
 
 | Prop | Tipe | Bawaan | Keterangan |
 | --- | --- | --- | --- |
-| `items` | `readonly GanttItem[]` | | `{ id, start, end, title?, group?, progress?, dependsOn?, milestone? }` |
+| `items` | `readonly GanttItem[]` | | `{ id, start, end?, title?, group?, progress?, dependsOn?, milestone? }` |
 | `groups` | `readonly { id, title }[]` | `[]` | Berurutan. Item tanpa grup, atau dengan grup tak dikenal, tampil lebih dulu |
 | `getLabel` | `(item) => string` | `title` | Nama item, di baris, batang, dan untuk pembaca layar |
 | `renderRow` | `(item) => ReactNode` | label | Isi sel pertama sebuah baris |
@@ -106,7 +106,8 @@ biasa tanpa grup), dan tabel tersembunyi.
 | `defaultCollapsedGroups` | `readonly string[]` | `[]` | |
 | `onCollapsedGroupsChange` | `(ids: string[]) => void` | | |
 | `rowHeight` | `number` | 2.5rem | Dalam px |
-| `columnWidth` | `number` | 2rem, 3.5rem | Dalam px: satu hari, atau satu minggu pada skala bulan |
+| `columnWidth` | `number \| { week?, month? }` | 2rem, 3.5rem | Dalam px: satu hari, atau satu minggu pada skala bulan. Satu angka dipakai di keduanya |
+| `rowHeaderWidth` | `number` | 15rem | Kolom baris dalam px; chart yang sempit memakai 8.5rem secara bawaan |
 | `labels` | `Partial<GanttLabels>` | Inggris | Semua teks yang ditulis chart |
 | `table` | `boolean` | `true` | Tabel yang tersembunyi secara visual |
 | `aria-label`, `aria-labelledby` | `string` | | Nama chart; berikan satu |
@@ -120,7 +121,7 @@ ScaleToggle menerima prop [Toggle Group](toggle-group), dan TodayButton prop [Bu
 | Atribut data | Ada saat |
 | --- | --- |
 | `data-scale` | Di Root: `week` atau `month` |
-| `data-dragging` | Di Chart dan batang yang dibawa |
+| `data-dragging` | Di Chart, dan di batang yang dibawa sebagai `move`, `start`, atau `end` |
 | `data-editable` | Di batang yang bisa digeser |
 | `data-linked` | Di batang yang di-hover atau difokus dan yang tersambung dengannya |
 | `data-active` | Di garis penghubung batang itu |
@@ -137,9 +138,9 @@ ScaleToggle menerima prop [Toggle Group](toggle-group), dan TodayButton prop [Bu
 | `ow-gantt__chart`, `ow-gantt__content`, `ow-gantt__grid` | Wadah gulir, isinya, treegrid |
 | `ow-gantt__head`, `ow-gantt__corner`, `ow-gantt__axis`, `ow-gantt__month`, `ow-gantt__month-label`, `ow-gantt__tick` | Header |
 | `ow-gantt__backdrop`, `ow-gantt__weekend`, `ow-gantt__rule`, `ow-gantt__now` | Grid di belakang: akhir pekan, garis bulan, hari ini |
-| `ow-gantt__links`, `ow-gantt__link` | Garis penghubung |
-| `ow-gantt__group`, `ow-gantt__group-row`, `ow-gantt__group-toggle`, `ow-gantt__chevron`, `ow-gantt__group-count`, `ow-gantt__rows` | Grup |
-| `ow-gantt__row`, `ow-gantt__row-header`, `ow-gantt__cell` | Baris, sel pertamanya, sel waktunya |
+| `ow-gantt__links`, `ow-gantt__link`, `ow-gantt__link-line`, `ow-gantt__link-arrow` | Garis penghubung |
+| `ow-gantt__group`, `ow-gantt__group-row`, `ow-gantt__group-toggle`, `ow-gantt__chevron`, `ow-gantt__group-title`, `ow-gantt__group-count`, `ow-gantt__rows` | Grup |
+| `ow-gantt__row`, `ow-gantt__row-header`, `ow-gantt__row-label`, `ow-gantt__cell` | Baris, sel pertamanya, sel waktunya |
 | `ow-gantt__bar`, `ow-gantt__progress`, `ow-gantt__bar-content`, `ow-gantt__handle` | Batang, progres, isi, dan tepinya |
 | `ow-gantt__milestone`, `ow-gantt__diamond` | Milestone |
 | `ow-gantt__ghost`, `ow-gantt__tip` | Selagi digeser: tempat asal batang, dan tanggalnya |

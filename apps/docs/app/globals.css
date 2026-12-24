@@ -5552,16 +5552,21 @@ body {
 }
 
 /* Gantt's demos: as wide as the stage allows, and short enough to leave the rest in view. */
+/* As tall as its rows; the chart scrolls only where the stage itself is shorter. */
 .demo-gantt {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
-  justify-items: start;
   inline-size: min(880px, calc(100cqw - 32px));
+  max-block-size: calc(100cqh - 128px);
 }
 
 .demo-gantt > .ow-gantt {
-  justify-self: stretch;
-  max-block-size: min(480px, 70cqh);
+  min-block-size: 0;
+}
+
+.demo-gantt-scale {
+  align-self: flex-start;
 }
 
 .demo-gantt-note {
@@ -5614,7 +5619,6 @@ body {
 
 .demo-gantt-list {
   display: grid;
-  justify-self: stretch;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -5637,9 +5641,4 @@ body {
 
 .demo-gantt-list button:hover {
   background: var(--ow-hover);
-}
-
-/* The index preview: the grid alone, its rows' column narrow. */
-.demo-gantt-preview .ow-gantt__chart {
-  --_side: 3rem;
 }

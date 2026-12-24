@@ -139,6 +139,7 @@ const TEXT = {
     upload: "Mengunggah",
     storage: "Penyimpanan",
     sales: "Penjualan",
+    roadmap: "Peta jalan",
     note: "Catatan",
     password: "Kata sandi",
     showPassword: "Tampilkan kata sandi",
@@ -239,6 +240,7 @@ const TEXT = {
     upload: "Uploading",
     storage: "Storage",
     sales: "Sales",
+    roadmap: "Roadmap",
     note: "Note",
     password: "Password",
     showPassword: "Show password",
@@ -1267,8 +1269,8 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         columnWidth={14}
         rowHeight={32}
         table={false}
-        aria-label={t.sales}
-        className="demo-gantt-preview"
+        aria-label={t.roadmap}
+        rowHeaderWidth={48}
       >
         <Gantt.Chart />
       </Gantt.Root>

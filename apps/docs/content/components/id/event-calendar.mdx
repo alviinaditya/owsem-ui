@@ -1,0 +1,187 @@
+---
+title: Event Calendar
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`: Event Calendar adalah komponen Owsem, jadi punya entry sendiri. Di
+registry, itemnya `event-calendar`.
+
+## Penggunaan [#usage]
+
+```tsx
+import { EventCalendar, type EventCalendarEvent } from "owsem-ui/owsem";
+import { useState } from "react";
+
+interface Task extends EventCalendarEvent {
+  title: string;
+}
+
+export function Schedule({ tasks }: { tasks: Task[] }) {
+  const [events, setEvents] = useState(tasks);
+  return (
+    <EventCalendar.Root
+      events={events}
+      getLabel={(task) => task.title}
+      onEventMove={({ id, to }) =>
+        setEvents((now) => now.map((task) => (task.id === id ? { ...task, date: to } : task)))
+      }
+      locale="id-ID"
+      aria-label="Jadwal"
+    />
+  );
+}
+```
+
+Event Calendar adalah perencana sebulan atau seminggu: tiap acara duduk di harinya sebagai chip
+dengan rona warnanya, dan dipindah ke hari lain dengan diseret atau lewat keyboard. Acara yang
+diseret menjadi cair: tertarik dari tempatnya seperti karamel, putus, meninggalkan tetesan saat
+melayang, lalu tertuang ke hari di bawahnya. Tanpa children, Root menggambar header dan grid. Untuk
+menambah kontrol sendiri, tulis bagian-bagiannya.
+
+Pakai untuk merencanakan per hari: tenggat, rilis, sif, pesanan tempat. Komponen ini tidak menggambar
+jam atau acara yang berlangsung beberapa hari. Untuk memilih tanggal, lihat [Calendar](calendar).
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-event-calendar` | Region bernama; memuat bagian-bagiannya, goo saat ada yang dibawa, dan pengumuman |
+| <Part name="Header" /> | `div.ow-event-calendar__header` | Baris kontrol; tanpa children ia menggambar lima bagian di bawah |
+| Today, Previous, Next | `button` | Button dan Icon Button kita |
+| <Part name="Title" /> | `h2.ow-event-calendar__title` | Bulan, atau hari-hari minggu itu; diumumkan saat berubah |
+| <Part name="Views" /> | `div.ow-event-calendar__views` | Bulan dan Minggu, dalam Toggle Group Base UI |
+| <Part name="Grid" /> | `div.ow-event-calendar__grid` | Grid ARIA: nama hari, lalu satu baris per minggu dalam bulan |
+| Event | `div.ow-event-calendar__event` | Sebuah chip; button bila bisa dipindah |
+| <Part name="More" /> | `button.ow-event-calendar__more` | Sisa hari yang penuh, dalam Popover Base UI |
+
+## Referensi API [#api]
+
+### Root
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `events` | `readonly T[]` |  | Masing-masing punya `id`, `date`, dan `allDay` bila tanpa jam. `T extends EventCalendarEvent` |
+| `getLabel` | `(event: T) => string` |  | Nama acara: dibacakan, dan ditampilkan bila tanpa `renderEvent` |
+| `renderEvent` | `(event: T) => ReactNode` | labelnya | Isi chip. Jangan taruh kontrol di dalamnya: chip-nya yang menjadi tombol |
+| `getTone` | `(event: T) => string \| undefined` | `--ow-muted` | Warna acara, warna CSS apa pun: chip-nya diberi rona itu |
+| `onEventMove` | `(move: EventCalendarMove) => void` |  | Acara dijatuhkan di hari lain. `move` adalah `{ id, from, to }`, dan `to` mempertahankan jamnya. Perbarui `events`; tanpa prop ini tidak ada yang bisa dipindah |
+| `date`, `defaultDate`, `onDateChange` | `Date` | hari ini | Hari mana pun dari bulan atau minggu yang tampil |
+| `view`, `defaultView`, `onViewChange` | `"month" \| "week"` | `"month"` |  |
+| `today` | `Date` | hari ini | Hari yang ditandai sebagai hari ini, tujuan tombol Today |
+| `weekStartsOn` | `0 … 6` | ikut locale | Hari pertama minggu, 0 untuk Minggu |
+| `maxPerDay` | `number` | `3` | Jumlah chip per hari pada tampilan bulan sebelum "+N lagi"; juga menentukan tinggi baris |
+| `locale` | `string` | `"en-US"` | Nama, tanggal, angka, dan hari pertama minggu |
+| `labels` | `EventCalendarLabels` | Inggris | Lihat [Label dan terjemahan](#labels-and-translation) |
+
+Root juga menerima `className`, `render`, `ref`, `children`, dan props `div`.
+
+### Bagian lain
+
+Header, Title, dan Grid menerima `className`, `render`, `ref`, dan props elemennya. Today menerima
+props [Button](button), sedangkan Previous dan Next menerima props [Icon Button](button), dengan
+`icon` dan `aria-label` opsional. Views menerima props
+[Toggle Group](https://base-ui.com/react/components/toggle-group#api-reference) Base UI kecuali
+`value`, `onValueChange`, dan `children`: kendalikan tampilan dari Root.
+
+### Atribut data
+
+| Atribut data | Ada bila |
+| --- | --- |
+| `data-view` | Pada Root: `month` atau `week` |
+| `data-carrying`, `data-readonly` | Pada Root: sebuah acara sedang dibawa; tidak ada yang bisa dipindah |
+| `data-today`, `data-outside`, `data-over` | Pada hari: hari ini; milik bulan sebelum atau sesudah; di bawah acara yang dibawa |
+| `data-pending` | Pada Root selagi hari ini belum diketahui, di server dan saat hydrate: ruang bulannya tetap ada tanpa terlihat. Beri `today` atau `date` agar langsung digambar |
+| `data-hidden` | Pada minggu yang dilipat oleh tampilan minggu |
+| `data-lifted`, `data-gone`, `data-landing` | Pada chip: diangkat; sudah lepas, tempatnya menutup; akan mendarat |
+| `data-leaving` | Pada chip yang dihapus dari `events`, selagi menetes hilang |
+
+### Class CSS
+
+| Class CSS | Bagian |
+| --- | --- |
+| `ow-event-calendar` | Root |
+| `ow-event-calendar__header`, `__today`, `__previous`, `__next`, `__title` | Header, Today, Previous, Next, Title |
+| `__views`, `__view`, `__marker` | Views, dua tombolnya, penandanya |
+| `__grid`, `__weekdays`, `__weekday`, `__week` | Grid dan barisnya |
+| `__day`, `__date`, `__number`, `__digit`, `__list` | Satu hari, baris angkanya, angkanya, dan acaranya |
+| `__event`, `__label`, `__more` | Chip, labelnya, "+N lagi" |
+| `__positioner`, `__popover`, `__popover-header`, `__popover-weekday`, `__popover-day`, `__popover-close`, `__popover-list` | Daftar satu hari |
+| `__goo`, `__blob`, `__drag` | Cairan di bawah acara yang dibawa, dan wajahnya |
+| `__hidden` | Petunjuk, pengumuman, dan nama hari untuk pembaca layar |
+
+## Aksesibilitas [#accessibility]
+
+Grid-nya adalah grid ARIA yang dinamai oleh judul, dan tiap hari menyebut tanggal lengkap serta jumlah
+acaranya. Acara yang bisa dipindah adalah tombol yang dijelaskan oleh petunjuk; pengangkatan, tiap
+hari baru, dan peletakan diumumkan. Warna bukan satu-satunya penanda: sebutkan juga arti sebuah tone
+di `getLabel`. Tanpa `onEventMove`, acara bukan perhentian Tab.
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab | Melewati kontrol, lalu acara dan “+N lagi” secara berurutan |
+| Space, Enter | Pada acara, mengangkatnya; sekali lagi, meletakkannya |
+| Panah | Memindahkan acara yang dibawa sehari atau seminggu (Kanan dan Kiri dicerminkan pada kanan-ke-kiri) |
+| Escape | Mengembalikannya, juga saat diseret dengan pointer; menutup daftar hari |
+
+Dengan pointer, seret memakai mouse atau pena; di layar sentuh, tekan dan tahan dulu, sehingga
+geseran tetap menggulir halaman. Acara yang dibawa tetap di dalam hari yang tampil.
+
+### Label dan terjemahan
+
+| Teks | Bawaan | Key `labels` |
+| --- | --- | --- |
+| Header | "Today", "Previous month", "Previous week", "Next month", "Next week", "Month", "Week", "View" | `today`, `previousMonth`, `previousWeek`, `nextMonth`, `nextWeek`, `month`, `week`, `views` |
+| Satu hari | "+2 more", "2 more on …", "…, 3 events", "Close" | `more`, `moreLabel`, `dayLabel`, `close` |
+| Memindahkan | Petunjuknya, "movable event", "… picked up.", "… moved to ….", "… put back." | `instructions`, `eventRole`, `picked`, `over`, `dropped`, `cancelled` |
+| Nama region | "Calendar" | `calendar`, atau `aria-label` pada Root |
+
+Tanggal, jam, dan angka ditulis oleh `Intl` sesuai `locale`.
+
+## Tema [#theming]
+
+Event Calendar membaca theme token berikut. Pasang di kalender, atau di elemen di sekitarnya.
+
+<Tokens />
+
+| Theme token | Kegunaan |
+| --- | --- |
+| `--ow-panel` | Hari, dan dasar campuran rona |
+| `--ow-raised-bg`, `--ow-popup-shadow` | Daftar hari, penanda Views, dan bayangan acara yang diangkat |
+| `--ow-fg`, `--ow-muted` | Teks; acara tanpa tone |
+| `--ow-line`, `--ow-edge` | Garis antarhari; tepi saat kontras lebih diminta |
+| `--ow-accent`, `--ow-on-accent` | Hari ini, dan tampilan terpilih |
+| `--ow-hover`, `--ow-focus`, `--ow-radius` | Hover, cincin fokus, sudut |
+
+<ForMode mode="isolated">
+
+Pada mode isolated nilainya ada di root tiap kalender, jadi pasang milik Anda di kalender itu.
+
+</ForMode>
+
+Warna acara milik Anda, lewat `getTone`; chip mencampur sedikit warna itu ke permukaannya, sehingga
+teks tetap terbaca. Tinggi satu hari mengikuti `maxPerDay` chip; sebuah chip 24px, jadi buat
+`renderEvent` satu baris saja. Hari yang lebih sempit dari 68px, seperti di ponsel, menulis "+2" alih-alih "+2 lagi". Tampilan minggu setinggi 440px.
+
+## Gerak [#motion]
+
+Acara yang dibawa bergerak dengan pegas: meregang dari tempatnya sampai putus, condong ke arah
+terbangnya dengan ekor tetesan, dan genangan terbentuk di hari yang dilewatinya, tempat ia tertuang.
+Acara baru jatuh sebagai tetesan, yang dihapus menetes hilang, dan sisanya meluncur ke tempatnya.
+Tampilan minggu membuka minggunya, dan daftar hari tertuang dari tombolnya. Tidak ada yang berjalan
+saat diam, dan tidak ada animasi saat kalender pertama kali muncul. Cairannya adalah filter SVG yang
+hanya digambar selagi sebuah acara dibawa.
+
+Dengan `prefers-reduced-motion`, tidak ada cairan dan tidak ada terbang: acara mengikuti pointer,
+sebuah cincin menandai hari di bawahnya, acara hanya memudar, dan baris berganti seketika.

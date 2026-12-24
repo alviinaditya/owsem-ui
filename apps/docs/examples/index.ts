@@ -26,6 +26,7 @@ import DateRangePickerPage from "./date-range-picker";
 import DialogPage from "./dialog";
 import DrawerPage from "./drawer";
 import EmptyStatePage from "./empty-state";
+import EventCalendarPage from "./event-calendar";
 import FieldPage from "./field";
 import FieldsetPage from "./fieldset";
 import FileUploadPage from "./file-upload";
@@ -110,6 +111,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "table-of-contents": TableOfContentsPage,
   sidebar: SidebarPage,
   "tree-rail-nav": TreeRailNavPage,
+  "event-calendar": EventCalendarPage,
   "lumen-rail-nav": LumenRailNavPage,
   tooltip: TooltipPage,
   tabs: TabsPage,

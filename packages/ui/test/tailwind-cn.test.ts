@@ -50,6 +50,7 @@ import {
   emptyStateSlots,
   emptyStateVariants,
 } from "../src/tailwind/empty-state/empty-state-variants";
+import { eventCalendarSlots } from "../src/tailwind/event-calendar/event-calendar-variants";
 import { fieldSlots } from "../src/tailwind/field/field-variants";
 import { fieldsetSlots } from "../src/tailwind/fieldset/fieldset-variants";
 import {
@@ -209,6 +210,7 @@ const all = classNames(
     emptyStateSlots,
     paginationSlots,
     calendarSlots,
+    eventCalendarSlots,
     datePickerSlots,
     dateRangePickerSlots,
     passwordInputSlots,
@@ -327,6 +329,9 @@ const BUILT_IN: Record<string, string> = {
   fill: "fill-red-500",
   grow: "grow-0",
   h: "h-4",
+  left: "left-1",
+  right: "right-1",
+  opacity: "opacity-50",
   me: "me-1",
   "max-w": "max-w-4",
   mb: "mb-1",

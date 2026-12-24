@@ -267,6 +267,8 @@ export const id = {
       "Papan berkolom yang kartunya ditarik seperti taffy lalu mendarat dengan pluk, lewat pointer, sentuhan, atau keyboard.",
     "search-input":
       "Kolom pencarian dengan ikon cari, tombol hapus, Escape untuk mengosongkan, dan petunjuk pintasan.",
+    "event-calendar":
+      "Perencana bulan dan minggu yang acaranya bisa ditarik lepas dan dituang ke hari lain. Untuk memilih tanggal, lihat Calendar.",
   } satisfies Record<ComponentName, string>,
 };
 

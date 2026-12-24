@@ -60,6 +60,7 @@ import {
   ColorPicker,
   CommandMenu,
   CopyButton,
+  EventCalendar,
   Kanban,
   LumenRailNav,
   NumberTicker,
@@ -80,6 +81,25 @@ import { FrozenMorph } from "./frozen-morph";
 import { Icon } from "./icons/icon";
 
 const PREVIEW_DATE = new Date(2026, 11, 9);
+const PREVIEW_EVENTS = [
+  [1, 255],
+  [3, 75],
+  [4, 160],
+  [9, 340],
+  [11, 255],
+  [15, 160],
+  [17, 255],
+  [18, 75],
+  [22, 75],
+  [24, 340],
+  [29, 340],
+  [31, 160],
+].map(([on = 1, hue]) => ({
+  id: String(on),
+  date: new Date(2026, 11, on),
+  allDay: true,
+  tone: `oklch(0.65 0.16 ${hue})`,
+}));
 
 const TEXT = {
   id: {
@@ -1361,6 +1381,23 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       </FileUpload.Dropzone>
       <FileUpload.List />
     </FileUpload.Root>
+  ),
+  // The grid alone, drawn small, with a few chips at rest.
+  "event-calendar": () => (
+    <EventCalendar.Root
+      events={PREVIEW_EVENTS}
+      getLabel={() => ""}
+      getTone={(event) => event.tone}
+      renderEvent={(event) => (
+        <span className="component-preview-planner-bar" style={{ background: event.tone }} />
+      )}
+      today={PREVIEW_DATE}
+      maxPerDay={1}
+      aria-label="Event calendar"
+      className="component-preview-planner"
+    >
+      <EventCalendar.Grid />
+    </EventCalendar.Root>
   ),
   calendar: () => (
     // A month is taller than the card, so it is drawn small.

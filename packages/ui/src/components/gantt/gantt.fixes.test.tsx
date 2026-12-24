@@ -254,15 +254,34 @@ describe("Gantt dragging", () => {
       <Roadmap width={600} style={{ blockSize: 200 }} range={{ start: d(0, 1), end: d(2, 31) }} />,
     );
     await drawn();
-    chart().scrollLeft = 0;
+    // The bar well inside the days, so the edge is somewhere to carry it to.
+    chart().scrollLeft = 100;
     chart().scrollTop = 0;
     const from = middle(bar("loose"));
     pointer("pointerdown", bar("loose"), from);
     const box = rect(chart());
     const to = { x: box.right - 5, y: box.bottom - 5 };
     pointer("pointermove", window, to);
-    await expect.poll(() => chart().scrollLeft).toBeGreaterThan(100);
+    await expect.poll(() => chart().scrollLeft).toBeGreaterThan(200);
     expect(chart().scrollTop).toBe(0);
+    pointer("pointercancel", window, to);
+  });
+
+  test("does not scroll away from a bar picked up beside an edge", async () => {
+    await render(<Roadmap width={600} range={{ start: d(0, 1), end: d(2, 31) }} />);
+    await drawn();
+    // The bar's middle just past the rows' column.
+    const column = rect(q(slot("gantt-corner"))).right;
+    chart().scrollLeft += middle(bar("design")).x - column - 12;
+    await frames();
+    const before = chart().scrollLeft;
+    // A nudge away from that edge.
+    const to = carry(bar("design"), 6);
+    await frames(8);
+    expect(chart().scrollLeft).toBe(before);
+    // Carried on towards it, the days scroll.
+    pointer("pointermove", window, { x: column + 4, y: to.y });
+    await expect.poll(() => chart().scrollLeft).toBeLessThan(before);
     pointer("pointercancel", window, to);
   });
 

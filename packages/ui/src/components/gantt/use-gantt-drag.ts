@@ -145,7 +145,13 @@ export function useGanttDrag(host: DragHost): {
       const side = latest.current.sidePx * k;
       const left = box.left + (rtl ? 0 : side);
       const right = box.right - (rtl ? side : 0);
-      const push = at.x < left + EDGE * k ? -1 : at.x > right - EDGE * k ? 1 : 0;
+      // Only towards an edge: a bar picked up beside one does not run away.
+      const push =
+        at.x < Math.min(from.x, left + EDGE * k)
+          ? -1
+          : at.x > Math.max(from.x, right - EDGE * k)
+            ? 1
+            : 0;
       if (push) {
         const x = chart.scrollLeft;
         chart.scrollLeft += push * SPEED;

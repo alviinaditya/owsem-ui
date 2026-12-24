@@ -22,7 +22,6 @@ const TEXT = {
       map: "Peta rute kurir",
       offline: "Mode luring",
       stock: "Sinkron stok",
-      reports: "Laporan harian",
       handover: "Serah terima gudang",
     },
     labels: {
@@ -66,7 +65,6 @@ const TEXT = {
       map: "Courier route map",
       offline: "Offline mode",
       stock: "Stock sync",
-      reports: "Daily reports",
       handover: "Warehouse handover",
     },
     labels: {},
@@ -101,11 +99,10 @@ const PLAN: [Key, Project, number, number, number | undefined, Key[]][] = [
   ["map", "courier", 6, 14, 0.7, []],
   ["offline", "courier", 15, 22, 0.1, ["map"]],
   ["stock", "office", 11, 15, 0.6, []],
-  ["reports", "office", 20, 26, 0, ["stock"]],
 ];
 const MILESTONES: [Key, Project, number, Key[]][] = [
   ["launch", "shop", 31, ["payments"]],
-  ["handover", "office", 29, ["reports"]],
+  ["handover", "office", 22, ["stock"]],
 ];
 
 function tasks(lang: Lang): Task[] {
@@ -234,7 +231,6 @@ const OWNERS: Partial<Record<Key, string>> = {
   map: "Yoga",
   offline: "Bagas",
   stock: "Dewi",
-  reports: "Yoga",
   handover: "Rani",
 };
 const owner = (task: Task) => OWNERS[task.id] ?? "";
@@ -517,7 +513,7 @@ export const ganttDefinition = defineComponent({
             "renderRow={(item) => <span>{item.title} · {Math.round((item.progress ?? 0) * 5)}/5</span>}",
             `renderBar={(item) => (`,
             "  <>",
-            `    <Avatar.Root size="sm">`,
+            `    <Avatar.Root size="sm" style={{ width: 20, height: 20, fontSize: 10 }}>`,
             "      <Avatar.Fallback>{owners[item.id]?.slice(0, 1)}</Avatar.Fallback>",
             "    </Avatar.Root>",
             "    {item.title}",

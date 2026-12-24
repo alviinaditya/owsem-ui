@@ -5613,7 +5613,11 @@ body {
   background: var(--ow-good);
 }
 
+/* Inside the bar, and opaque, so the progress fill does not show through it. */
 .demo-gantt-avatar {
+  inline-size: 20px;
+  block-size: 20px;
+  background-color: color-mix(in oklab, var(--ow-fg) 10%, var(--ow-panel));
   font-size: 10px;
 }
 

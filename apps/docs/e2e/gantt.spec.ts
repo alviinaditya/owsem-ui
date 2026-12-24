@@ -54,7 +54,9 @@ test("a group folds, and Months draws a column a week", async ({ page }) => {
 test("the Indonesian page formats in id-ID", async ({ page }) => {
   await visit(page, "/id/gantt");
   await expect(demo(page).getByRole("button", { name: "Hari ini" })).toBeVisible();
-  await expect(demo(page).locator(".ow-gantt__month-label").first()).toContainText("2027");
+  // The first month shown is December: the range starts a week before the first task.
+  const january = demo(page).locator(".ow-gantt__month-label", { hasText: "Januari 2027" });
+  await expect(january).toHaveCount(1);
 });
 
 test("every row of the default example shows, without scrolling inside", async ({
@@ -75,4 +77,11 @@ test("each bar of the custom row shows who has it", async ({ page }) => {
   const initials = demo(page).locator(".demo-gantt-avatar");
   await expect(initials.first()).toBeVisible();
   expect(new Set(await initials.allTextContents()).size).toBeGreaterThan(1);
+  // And it sits inside the bar, not over its edge.
+  const checkout = bar(page, "Checkout redesign");
+  const outer = await checkout.boundingBox();
+  const inner = await checkout.locator(".demo-gantt-avatar").boundingBox();
+  if (!outer || !inner) throw new Error("no bar");
+  expect(inner.height).toBeLessThan(outer.height);
+  expect(inner.y).toBeGreaterThan(outer.y);
 });

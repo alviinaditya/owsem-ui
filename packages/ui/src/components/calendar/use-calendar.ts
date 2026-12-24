@@ -1,7 +1,8 @@
 // Calendar.Root's state: the value, the month shown, the focused day, and what each day is.
 
-import { type RefObject, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type RefObject, useId, useMemo, useRef, useState } from "react";
 import { useBeforePaint } from "../../core/use-before-paint";
+import { useToday } from "../../core/use-today";
 import type {
   CalendarChangeEventDetails,
   CalendarDayState,
@@ -22,7 +23,6 @@ import {
   orderRange,
   sameDay,
   sameMonth,
-  startOfDay,
   startOfMonth,
   type Weekday,
   weekStartOf,
@@ -71,16 +71,6 @@ type Value = Date | DateRange | null;
 const EMPTY: DateRange = { start: null, end: null };
 const EPOCH = day(2000, 0, 1);
 const NO_LABELS: CalendarLabels = {};
-
-const never = () => () => {};
-const readToday = () => dayKey(new Date());
-
-/** Today is the browser's: `null` while the server renders and React hydrates its markup, so a
- * page built or served on another day never disagrees with it. */
-function useToday(): Date | null {
-  const key = useSyncExternalStore(never, readToday, () => 0);
-  return key ? startOfDay(new Date()) : null;
-}
 
 function useFormats(locale: string): Formats {
   return useMemo(() => {

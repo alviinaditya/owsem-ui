@@ -77,6 +77,7 @@ describe("src/tailwind (generated)", () => {
       "lib/use-exit.ts",
       "lib/use-locked.ts",
       "lib/use-ripple.ts",
+      "lib/use-today.ts",
       "lib/x-glyph.tsx",
     ]);
     expect(actual["lib/shake.ts"]).toContain('from "./merge-refs"');

@@ -180,6 +180,45 @@ describe("Event Calendar geometry", () => {
     await expect.poll(off).toBeLessThanOrEqual(0.5);
   });
 
+  /** How far the marker is from the chosen view, once it has got there. */
+  const markerOff = () => {
+    const marker = q(slot("event-calendar-marker"));
+    for (const animation of marker.getAnimations()) animation.finish();
+    const at = rect(marker);
+    const item = rect(q(`${slot("event-calendar-view")}[data-pressed]`));
+    return Math.max(Math.abs(at.left - item.left), Math.abs(at.width - item.width));
+  };
+  /** Gives the switch a width between pixels, and waits until it has been measured. */
+  async function fractionalViews() {
+    const views = q(slot("event-calendar-views"));
+    views.style.inlineSize = "180.4px";
+    // Observers hear of a size in the order they began to watch: the marker's is the older.
+    await new Promise<void>((resolve) => {
+      const sizes = new ResizeObserver(() => {
+        sizes.disconnect();
+        resolve();
+      });
+      sizes.observe(views);
+    });
+  }
+
+  test("a switch between pixels keeps the marker exactly on its view", async () => {
+    // The week is the far one, where a wrong scale shows most.
+    await render(<Demo width={801.4} defaultView="week" />);
+    await fractionalViews();
+    expect(markerOff()).toBeLessThan(0.05);
+  });
+
+  test("inside a scaled ancestor the marker is still on its view", async () => {
+    await render(
+      <div style={{ scale: "1.5", transformOrigin: "0 0" }}>
+        <Demo width={500} defaultView="week" />
+      </div>,
+    );
+    await fractionalViews();
+    expect(markerOff()).toBeLessThanOrEqual(0.5);
+  });
+
   test("the list opens over its day, at least 236px wide", async () => {
     await render(<Demo maxPerDay={1} />);
     await userEvent.click(q(slot("event-calendar-more")));

@@ -180,7 +180,9 @@ function useMarker(view: string) {
       // Sub-pixel boxes, with an ancestor's scale divided out.
       const outer = box.getBoundingClientRect();
       const inner = item.getBoundingClientRect();
-      const scale = outer.width / box.offsetWidth || 1;
+      // offsetWidth is rounded to whole px, so less than 1px apart is not a scale.
+      const scale =
+        Math.abs(outer.width - box.offsetWidth) < 1 ? 1 : outer.width / box.offsetWidth || 1;
       const left = (inner.left - outer.left) / scale;
       const moved = placed.current === null ? 0 : Math.sign(left - placed.current);
       if (moved) mark.dataset.direction = moved > 0 ? "right" : "left";

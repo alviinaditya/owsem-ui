@@ -107,4 +107,6 @@ export default [
   // Two pointer drags with their physics (taffy, goo body, plop), the column menu's pour, FLIP
   // and morph, and keyboard moves, with no drag or motion library behind it.
   entry("kanban", "dist/components/kanban/index.js", "17.4 kB"),
+  // The drag and its goo, five kinds of motion, seven parts, a popover, and Button, which counts here.
+  entry("event-calendar", "dist/components/event-calendar/index.js", "13.5 kB"),
 ];

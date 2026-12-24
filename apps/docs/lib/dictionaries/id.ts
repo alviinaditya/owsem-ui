@@ -269,6 +269,8 @@ export const id = {
       "Kotak komentar: @ membuka daftar di posisi kursor, dan setiap pilihan menjadi sebutan berbentuk chip.",
     "relative-time":
       'Waktu yang terbaca "2 jam yang lalu" atau "dalam 3 hari" dan memperbarui dirinya.',
+    "activity-feed":
+      "Daftar kejadian per hari, untuk halaman aktivitas, notifikasi, dan kotak masuk.",
   } satisfies Record<ComponentName, string>,
 };
 

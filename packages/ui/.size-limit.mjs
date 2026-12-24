@@ -105,6 +105,8 @@ export default [
   entry("mention-input", "dist/components/mention-input/index.js", "8.5 kB"),
   // Intl formats and one <time>.
   entry("relative-time", "dist/components/relative-time/index.js", "3 kB"),
+  // Grouping by day, the arriving and leaving items, ten parts, and the Avatar and Relative Time in them.
+  entry("activity-feed", "dist/components/activity-feed/index.js", "8 kB"),
   entry("password-input", "dist/components/password-input/index.js", "8 kB"),
   entry("search-input", "dist/components/search-input/index.js", "8 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.

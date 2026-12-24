@@ -56,6 +56,7 @@ import {
   Tooltip,
 } from "owsem-ui/base";
 import {
+  ActivityFeed,
   CodeBlock,
   ColorPicker,
   CommandMenu,
@@ -1410,6 +1411,27 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
   ),
   "relative-time": () => (
     <RelativeTime date="2026-12-25T10:00:00Z" now="2026-12-25T12:00:00Z" timeZone="UTC" />
+  ),
+  // On fixed dates, grouped by day: the server renders its day label and times.
+  "activity-feed": (t) => (
+    <ActivityFeed.Root
+      className="component-preview-feed"
+      aria-label={t.note}
+      density="compact"
+      now="2026-12-25T12:00:00Z"
+      timeZone="UTC"
+      items={[
+        { id: "Nadia", at: "2026-12-25T11:00:00Z" },
+        { id: "Bima", at: "2026-12-25T10:00:00Z" },
+      ]}
+      renderItem={(one) => (
+        <ActivityFeed.Item unread={one.id === "Nadia"}>
+          <ActivityFeed.Avatar name={one.id} />
+          <ActivityFeed.Content>{one.id}</ActivityFeed.Content>
+          <ActivityFeed.Time date={one.at} />
+        </ActivityFeed.Item>
+      )}
+    />
   ),
   "password-input": (t) => (
     <PasswordInput

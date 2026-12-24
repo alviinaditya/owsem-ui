@@ -1,0 +1,304 @@
+@import "../avatar/avatar.css";
+@import "../relative-time/relative-time.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Things that happened, by day. Each item is one row: the actor, the sentence with its excerpt,
+ * and the time over the item's actions. Items are told apart by space, and one under the pointer
+ * or selected takes a tint. One that arrives opens its row and slides down into it; one that
+ * leaves closes its row. Nothing moves on first mount.
+ */
+@layer owsem.components {
+  .ow-activity-feed {
+    --_pad: 12px;
+    --_gap: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    color: var(--ow-fg);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .ow-activity-feed:where([data-density="compact"]) {
+    --_pad: 8px;
+    --_gap: 8px;
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .ow-activity-feed__group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+  }
+
+  .ow-activity-feed__group-label {
+    --_muted: var(--ow-muted);
+    margin: 0;
+    padding-inline: var(--_pad);
+    color: var(--_muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .ow-activity-feed__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* One grid row, so it can close to nothing. */
+  .ow-activity-feed__item {
+    display: grid;
+    grid-template-rows: 1fr;
+    min-inline-size: 0;
+    border-radius: var(--ow-radius);
+  }
+
+  /* What closes with the track: no padding of its own. */
+  .ow-activity-feed__clip {
+    min-block-size: 0;
+  }
+
+  .ow-activity-feed__row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--_gap);
+    padding: var(--_pad);
+    border-radius: var(--ow-radius);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-activity-feed__row:where(:hover) {
+      background-color: var(--ow-hover);
+    }
+  }
+
+  .ow-activity-feed__item:where([data-selected]) > * > .ow-activity-feed__row {
+    /* Invisible until forced colors draw it as the edge. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: color-mix(in oklab, var(--ow-accent) 12%, transparent);
+  }
+
+  /* In the padding before the avatar. */
+  .ow-activity-feed__dot {
+    position: absolute;
+    inset-inline-start: calc((var(--_pad) - 6px) / 2);
+    inset-block-start: calc(var(--_pad) + 13px);
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background-color: var(--ow-accent);
+  }
+
+  .ow-activity-feed__item:where([data-unread]) .ow-activity-feed__content {
+    font-weight: 500;
+  }
+
+  /* Read, not seen. */
+  .ow-activity-feed__unread {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ow-activity-feed__avatar {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  :where(.ow-activity-feed[data-density="compact"]) .ow-activity-feed__avatar {
+    --_size: 24px;
+    font-size: 0.6875rem;
+  }
+
+  .ow-activity-feed__content {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-inline-size: 0;
+    /* The sentence sits level with the avatar's middle. */
+    padding-block-start: 5px;
+    overflow-wrap: break-word;
+  }
+
+  :where(.ow-activity-feed[data-density="compact"]) .ow-activity-feed__content {
+    padding-block-start: 2px;
+  }
+
+  .ow-activity-feed__excerpt {
+    --_muted: var(--ow-muted);
+    margin-block-start: 4px;
+    padding: 6px 10px;
+    border-radius: max(0px, var(--ow-radius) - 8px);
+    background-color: color-mix(in oklab, var(--ow-fg) 5%, transparent);
+    color: var(--ow-fg);
+    font-weight: 400;
+  }
+
+  /* Its box is stretched over the row, which is the positioned one. */
+  .ow-activity-feed__link {
+    --_focus: var(--ow-focus);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .ow-activity-feed__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--ow-radius);
+  }
+
+  .ow-activity-feed__link:where(:focus-visible)::after {
+    outline: 2px solid var(--_focus);
+    outline-offset: -2px;
+  }
+
+  .ow-activity-feed__time {
+    --_muted: var(--ow-muted);
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    padding-block-start: 5px;
+    color: var(--_muted);
+    font-size: 0.75rem;
+    line-height: 1.75;
+  }
+
+  :where(.ow-activity-feed[data-density="compact"]) .ow-activity-feed__time {
+    padding-block-start: 2px;
+  }
+
+  /* What can be pressed or hovered in the item is above the Link's stretched box too. */
+  .ow-activity-feed__content
+  :where(a[href], button, input, select, textarea, summary, label, time, [title], [tabindex]):where(
+    :not(.ow-activity-feed__link)
+  ),
+  .ow-activity-feed__time {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Above the link's stretched box. */
+  .ow-activity-feed__actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    grid-column: 3;
+    grid-row: 2;
+    gap: 4px;
+    align-self: flex-start;
+    justify-self: end;
+  }
+
+  /* Out of sight until the item is pointed at or has focus; still in the Tab order. */
+  @media (hover: hover) and (pointer: fine) {
+    .ow-activity-feed__actions {
+      opacity: 0;
+      transition: opacity 120ms var(--ow-ease-out);
+    }
+
+    .ow-activity-feed__row:where(:hover, :focus-within) > .ow-activity-feed__actions {
+      opacity: 1;
+    }
+  }
+
+  .ow-activity-feed__item:where([data-entering]) {
+    will-change: transform;
+    animation: ow-activity-feed-enter 320ms var(--ow-ease-out) both;
+  }
+
+  .ow-activity-feed__item:where([data-leaving]) {
+    animation: ow-activity-feed-leave 220ms var(--ow-ease-out) both;
+  }
+
+  /* Clipped only while the row is shorter than its content, so rings are whole at rest. */
+  .ow-activity-feed__item:where([data-entering], [data-leaving]) > .ow-activity-feed__clip {
+    overflow: hidden;
+  }
+
+  @keyframes ow-activity-feed-enter {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(calc(-12px * var(--ow-motion-scale)));
+    }
+  }
+
+  @keyframes ow-activity-feed-leave {
+    to {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+
+  @keyframes ow-activity-feed-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ow-activity-feed-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ow-activity-feed__item:where([data-entering]) {
+      animation: ow-activity-feed-fade-in 160ms var(--ow-ease-out) both;
+    }
+
+    .ow-activity-feed__item:where([data-leaving]) {
+      animation: ow-activity-feed-fade-out 160ms var(--ow-ease-out) both;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .ow-activity-feed__excerpt,
+    .ow-activity-feed__item:where([data-selected]) > * > .ow-activity-feed__row {
+      box-shadow: inset 0 0 0 1px var(--ow-edge);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ow-activity-feed__item:where([data-selected]) > * > .ow-activity-feed__row {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .ow-activity-feed__dot {
+      background-color: CanvasText;
+    }
+
+    .ow-activity-feed__excerpt {
+      outline: 1px solid CanvasText;
+    }
+
+    .ow-activity-feed__link:where(:focus-visible)::after {
+      outline-color: Highlight;
+    }
+  }
+}

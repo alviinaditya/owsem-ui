@@ -76,4 +76,5 @@
 @import "./components/search-input/search-input.css";
 @import "./components/mention-input/mention-input.css";
 @import "./components/relative-time/relative-time.css";
+@import "./components/activity-feed/activity-feed.css";
 @import "./components/lumen-rail-nav/lumen-rail-nav.css";

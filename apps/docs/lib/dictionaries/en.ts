@@ -259,5 +259,7 @@ export const en = {
     "mention-input":
       "A comment box where @ opens a list at the caret, and each pick is a mention that reads as a chip.",
     "relative-time": 'A time that reads "2 hours ago" or "in 3 days" and keeps itself up to date.',
+    "activity-feed":
+      "A list of what happened, grouped by day, for activity pages, notifications, and inboxes.",
   },
 } satisfies Dictionary;

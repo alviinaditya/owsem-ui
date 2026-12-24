@@ -178,7 +178,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
 **Sidebar**, **Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**, **Mention Input**,
-**Relative Time**,
+**Relative Time**, **Activity Feed**,
 and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
@@ -2681,6 +2681,34 @@ import { RelativeTime } from "owsem-ui/owsem"; // or "@/components/owsem/relativ
 - Props: `date`, `now` (holds still), `locale` ("en-US"), `timeZone`, `formatStyle` ("long"; `style`
   is the CSS one), `absoluteAfter` (ms, a week), `format`, `render`.
 - The server writes the date; the relative text takes its place after hydration.
+
+### Activity Feed
+
+Things that happened, grouped by day: an activity page, notifications, or an inbox. Registry item:
+`activity-feed`.
+
+```tsx
+import { ActivityFeed } from "owsem-ui/owsem"; // or "@/components/owsem/activity-feed"
+<ActivityFeed.Root items={events} renderItem={(event) => (
+  <ActivityFeed.Item unread={!event.read}>
+    <ActivityFeed.Avatar name={event.who} />
+    <ActivityFeed.Content>
+      <ActivityFeed.Link href={event.href}>{event.who} {event.what}</ActivityFeed.Link>
+      <ActivityFeed.Excerpt>{event.note}</ActivityFeed.Excerpt>
+    </ActivityFeed.Content>
+    <ActivityFeed.Time date={event.at} />
+    <ActivityFeed.ItemActions><button type="button">Mark as read</button></ActivityFeed.ItemActions>
+  </ActivityFeed.Item>
+)} />
+```
+
+- Root props: `items`, `renderItem`, `getDate` (`at` or `date`), `getKey` (`id`), `groupBy`
+  ("day" or `false`), `formatDay`, `renderDay`, `empty`, `now`, `locale`, `timeZone`, `density`
+  ("compact" for side panels), `labels` (`unread`).
+- Parts: Root, Group, GroupLabel, List, Item (`unread`, `selected`), Avatar, Content, Excerpt, Link,
+  Time, ItemActions.
+- Links and buttons in Content stay pressable above `ActivityFeed.Link`; a named Root is a region.
+- A plain list under headings, not `role="feed"`. Write each sentence with the actor's name.
 
 ### Password Input
 

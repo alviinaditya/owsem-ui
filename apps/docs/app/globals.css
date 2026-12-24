@@ -5376,6 +5376,41 @@ body {
   color: var(--ow-muted);
 }
 
+/* Activity Feed's demos. */
+.demo-activity {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  inline-size: min(520px, calc(100cqw - 48px));
+}
+
+.demo-activity > .ow-activity-feed {
+  justify-self: stretch;
+}
+
+.demo-activity-all {
+  justify-self: end;
+}
+
+.demo-activity-side {
+  inline-size: min(300px, calc(100cqw - 48px));
+}
+
+.demo-activity-inbox {
+  inline-size: min(720px, calc(100cqw - 48px));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  align-items: start;
+  justify-items: stretch;
+}
+
+.demo-activity-detail {
+  font-size: 0.875rem;
+}
+
+.component-preview-feed {
+  inline-size: 220px;
+}
+
 /* Tag Input's demos. */
 .demo-tag-input {
   inline-size: min(360px, calc(100cqw - 64px));

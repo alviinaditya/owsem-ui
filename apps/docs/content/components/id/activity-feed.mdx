@@ -1,0 +1,205 @@
+---
+title: Activity Feed
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin kodenya ke proyek Anda, pakai item `activity-feed` di
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { ActivityFeed } from "owsem-ui/owsem";
+
+interface Activity {
+  id: string;
+  who: string;
+  what: string;
+  note?: string;
+  at: string;
+  read?: boolean;
+}
+
+export function ActivityList({ events }: { events: Activity[] }) {
+  return (
+    <ActivityFeed.Root
+      items={events}
+      locale="id-ID"
+      labels={{ unread: "Belum dibaca" }}
+      renderItem={(event) => (
+        <ActivityFeed.Item unread={!event.read}>
+          <ActivityFeed.Avatar name={event.who} />
+          <ActivityFeed.Content>
+            {event.who} {event.what}
+            <ActivityFeed.Excerpt>{event.note}</ActivityFeed.Excerpt>
+          </ActivityFeed.Content>
+          <ActivityFeed.Time date={event.at} />
+        </ActivityFeed.Item>
+      )}
+    />
+  );
+}
+```
+
+Activity Feed mendaftar hal yang terjadi, dikelompokkan per hari, untuk halaman aktivitas,
+notifikasi, atau kotak masuk. Berikan `items`, terbaru dulu, dan gambar tiap item dengan
+`renderItem`. Hari dibaca dari `at` atau `date` item, dan item dibedakan dengan `id`; `getDate` dan
+`getKey` membaca bentuk lain.
+
+Hari dihitung menurut kalender: "Hari ini", "Kemarin", nama hari dalam seminggu, lalu tanggal.
+Semuanya berganti tengah malam. `groupBy={false}` menggambar satu daftar.
+
+Item yang muncul setelah gambar pertama membuka barisnya dan meluncur masuk; yang hilang menutup
+barisnya. Tidak ada yang bergerak pada gambar pertama.
+
+Seperti Relative Time, server tidak tahu jam dan zona pembaca: ia menulis tanggal, dan "Hari ini"
+menggantikannya setelah halaman terhidrasi. Berikan `now` dan `timeZone` untuk menahannya.
+
+Tanpa `items`, pasang sendiri grup, daftar, dan itemnya.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+```tsx
+<ActivityFeed.Root>
+  <ActivityFeed.Group>
+    <ActivityFeed.GroupLabel />
+    <ActivityFeed.List>
+      <ActivityFeed.Item>
+        <ActivityFeed.Avatar />
+        <ActivityFeed.Content>
+          <ActivityFeed.Link />
+          <ActivityFeed.Excerpt />
+        </ActivityFeed.Content>
+        <ActivityFeed.Time />
+        <ActivityFeed.ItemActions />
+      </ActivityFeed.Item>
+    </ActivityFeed.List>
+  </ActivityFeed.Group>
+</ActivityFeed.Root>
+```
+
+Dengan `items`, Root menggambar Group, GroupLabel, dan List untuk tiap hari.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-activity-feed` | Mengelompokkan item; `data-density` |
+| Group | `section.ow-activity-feed__group` | Satu hari |
+| <Part name="GroupLabel" /> | `h3.ow-activity-feed__group-label` | Nama harinya |
+| List | `ul.ow-activity-feed__list` | Item hari itu |
+| <Part name="Item" /> | `li.ow-activity-feed__item` | Satu kejadian |
+| <Part name="Avatar" /> | `span.ow-avatar.ow-activity-feed__avatar` | Avatar dari `name` dan `src`; children menggantikan isinya |
+| <Part name="Content" /> | `div.ow-activity-feed__content` | Kalimatnya |
+| <Part name="Excerpt" /> | `div.ow-activity-feed__excerpt` | Komentar atau perubahan, di bawah kalimat |
+| Link | `a.ow-activity-feed__link` | Membuat seluruh item bisa ditekan |
+| <Part name="Time" /> | `time.ow-relative-time.ow-activity-feed__time` | Sebuah Relative Time |
+| ItemActions | `div.ow-activity-feed__actions` | Tombol, di bawah waktu |
+
+## Referensi API [#api]
+
+### Props Root
+
+| Prop | Tipe | Default | Keterangan |
+| --- | --- | --- | --- |
+| `items` | `Item[]` | | Terbaru dulu; digambar sesuai urutan |
+| `renderItem` | `(item) => ReactNode` | | Sebuah `ActivityFeed.Item` |
+| `getDate` | `(item) => Date \| number \| string` | `item.at ?? item.date` | Kapan terjadinya |
+| `getKey` | `(item) => string \| number` | `item.id` | Pembeda item |
+| `groupBy` | `"day" \| false` | `"day"` | Judul per hari, atau satu daftar |
+| `formatDay` | `(date: Date, now: Date \| null) => string` | | Menulis judul hari |
+| `renderDay` | `({ label, date, children }) => ReactNode` | Group, GroupLabel, List | Menggambar satu hari |
+| `empty` | `ReactNode` | | Pengganti daftar saat tidak ada item |
+| `now` | `Date \| number \| string` | jam saat ini | Acuan hari dan waktu |
+| `locale` | `string` | `"en-US"` | Hari dan waktu |
+| `timeZone` | `string` | milik browser | Zona penghitungan hari |
+| `density` | `"comfortable" \| "compact"` | `"comfortable"` | `compact` untuk panel samping |
+| `labels` | `{ unread?: string }` | `"Unread"` | Dibaca sebelum item yang belum dibaca |
+
+### Props bagian
+
+| Prop | Tipe | Keterangan |
+| --- | --- | --- |
+| `Item` `unread` | `boolean` | Titik, kalimat lebih tebal, dan `labels.unread` untuk pembaca layar |
+| `Item` `selected` | `boolean` | Tint; Link-nya mendapat `aria-current` |
+| `Avatar` `name`, `src`, `size` | | Inisial, gambar, dan ukuran Avatar |
+| `Time` | | Props Relative Time; `formatStyle` `short`, `narrow` saat compact |
+
+Setiap bagian menerima `className`, `style`, `ref`, dan `render`.
+
+### Atribut data
+
+| Atribut data | Ada ketika |
+| --- | --- |
+| `data-density` | Selalu, di root |
+| `data-unread`, `data-selected` | Di item, dengan `unread` atau `selected` |
+| `data-entering`, `data-leaving` | Di item selagi datang atau pergi |
+| `data-slot` | Selalu: `activity-feed`, dan `activity-feed-` dengan `group`, `group-label`, `list`, `item`, `clip`, `row`, `dot`, `unread`, `avatar`, `content`, `excerpt`, `link`, `time`, atau `actions` |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-activity-feed` | Root |
+| `ow-activity-feed__group`, `ow-activity-feed__group-label`, `ow-activity-feed__list` | Group, GroupLabel, dan List |
+| `ow-activity-feed__item`, `ow-activity-feed__clip`, `ow-activity-feed__row` | Item, yang menutup saat ia pergi, dan baris yang memuat bagiannya |
+| `ow-activity-feed__dot`, `ow-activity-feed__unread` | Titik belum dibaca, dan kata tersembunyinya |
+| `ow-activity-feed__avatar`, `ow-activity-feed__content`, `ow-activity-feed__excerpt` | Avatar, Content, dan Excerpt |
+| `ow-activity-feed__link`, `ow-activity-feed__time`, `ow-activity-feed__actions` | Link, Time, dan ItemActions |
+
+## Aksesibilitas [#accessibility]
+
+- Isinya daftar biasa di bawah judul, bukan `role="feed"`: tombol daftar dan judul pada pembaca
+  layar bisa menjelajahinya.
+- Tulis Content tiap item sebagai kalimat yang menyebut pelakunya; Avatar disembunyikan dari pembaca
+  layar. Item yang belum dibaca diawali `labels.unread`.
+- `ActivityFeed.Link` mengambil namanya dari teks di dalamnya dan menutupi item. Tombol di
+  ItemActions tetap di atasnya dan ada di urutan Tab; penunjuk halus melihatnya saat hover dan
+  fokus, layar sentuh selalu.
+- Tautan, tombol, isian, dan teks `time` atau `title` di dalam Content ada di atas Link, jadi
+  menerima tekanannya sendiri; tekanan di bagian lain item milik Link.
+- Saat item yang memegang fokus pergi, fokus pindah ke item berikutnya, kalau tidak ada ke
+  sebelumnya, lalu ke feed. Bila tombol Anda sendiri hilang, pindahkan dulu fokus ke Link item itu.
+- Beri Root `aria-label` atau `aria-labelledby` dan ia menjadi `region` bernama itu.
+- Item yang datang tidak diumumkan. Sampaikan yang penting lewat live region Anda sendiri.
+- Dengan `prefers-reduced-motion` item hanya memudar.
+
+## Tema [#theming]
+
+Activity Feed membaca token tema berikut, serta milik Avatar dan Relative Time.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Teks dan tint kutipan |
+| `--ow-muted` | Judul hari dan waktu |
+| `--ow-accent` | Titik belum dibaca dan tint terpilih |
+| `--ow-hover` | Item di bawah penunjuk |
+| `--ow-focus` | Cincin Link |
+| `--ow-radius` | Sudut item; sudut kutipan, dikurangi 8px |
+| `--ow-edge` | Tepi pada `prefers-contrast: more` |
+| `--ow-ease-out`, `--ow-motion-scale` | Datang dan pergi |
+
+<ForMode mode="isolated">
+
+Dalam mode terisolasi nilainya ada di root tiap komponen, jadi pasang milik Anda di root itu.
+
+</ForMode>
+
+## Gerak [#motion]
+
+Item baru membuka barisnya dan meluncur turun ke sana selama 320ms; yang dihapus menutup barisnya
+dalam 220ms, inert selagi pergi. Tidak ada yang bergerak pada gambar pertama, dan tidak ada yang
+berjalan saat diam selain satu timer Relative Time. Dengan `prefers-reduced-motion` keduanya hanya
+memudar singkat.

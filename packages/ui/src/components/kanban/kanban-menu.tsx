@@ -93,11 +93,13 @@ function Pour({
     const button = trigger.current;
     if (!el || !panel || !positioner || !button) return;
     if (prefersReducedMotion() || window.matchMedia("(forced-colors: active)").matches) return;
-    const layer = el.querySelector<HTMLElement>("[data-goo]") as HTMLElement;
+    const part = <E extends Element>(name: string) =>
+      el.querySelector(`[data-slot="kanban-pour-${name}"]`) as E;
+    const layer = part<HTMLElement>("goo");
     const [circle, sheet] = layer.children as unknown as [HTMLElement, HTMLElement];
-    const bud = el.querySelector("svg[data-bud]") as SVGSVGElement;
+    const bud = part<SVGSVGElement>("bud");
     const [disc, joint] = bud.children as unknown as [SVGCircleElement, SVGPathElement];
-    const dots = el.querySelector<HTMLElement>("[data-dots]") as HTMLElement;
+    const dots = part<HTMLElement>("dots");
     const s = state.current;
     let clock = 0;
     let last = 0;
@@ -116,9 +118,11 @@ function Pour({
     const draw = () => {
       const P = positioner.getBoundingClientRect();
       const T = button.getBoundingClientRect();
-      const d = Math.max(T.width, T.height);
-      const cl = T.left + T.width / 2 - d / 2 - P.left;
-      const ct = T.top + T.height / 2 - d / 2 - P.top;
+      // Screen px to the menu's own, in case a scaled box holds it.
+      const k = P.width / positioner.offsetWidth || 1;
+      const d = Math.max(T.width, T.height) / k;
+      const cl = (T.left + T.width / 2 - P.left) / k - d / 2;
+      const ct = (T.top + T.height / 2 - P.top) / k - d / 2;
       const W = panel.offsetWidth;
       const H = panel.offsetHeight;
       const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -195,7 +199,18 @@ function Pour({
     set("moving");
     draw();
     raf = requestAnimationFrame(tick);
+    // At rest, redraw the joint when the menu is flipped, shifted, or resized; observers cost
+    // nothing while nothing changes.
+    const redraw = () => {
+      if (positioner.dataset.pour === "rest") draw();
+    };
+    const moves = new MutationObserver(redraw);
+    moves.observe(positioner, { attributeFilter: ["style", "data-side", "data-align"] });
+    const sizes = new ResizeObserver(redraw);
+    sizes.observe(panel);
     return () => {
+      moves.disconnect();
+      sizes.disconnect();
       cancelAnimationFrame(raf);
       hold?.cancel();
     };
@@ -204,15 +219,19 @@ function Pour({
   return (
     <span ref={root} data-slot="kanban-pour" className={kanbanSlots.pour} aria-hidden="true">
       <GooFilter id={id} />
-      <span data-goo="" className={kanbanSlots.pourGoo} style={{ filter: `url(#${id})` }}>
-        <span className={kanbanSlots.pourDrop} />
-        <span className={kanbanSlots.pourDrop} />
+      <span
+        data-slot="kanban-pour-goo"
+        className={kanbanSlots.pourGoo}
+        style={{ filter: `url(#${id})` }}
+      >
+        <span data-slot="kanban-pour-drop" className={kanbanSlots.pourDrop} />
+        <span data-slot="kanban-pour-drop" className={kanbanSlots.pourDrop} />
       </span>
-      <svg data-bud="" className={kanbanSlots.bud} aria-hidden="true">
+      <svg data-slot="kanban-pour-bud" className={kanbanSlots.bud} aria-hidden="true">
         <circle />
         <path />
       </svg>
-      <span data-dots="" className={kanbanSlots.dots}>
+      <span data-slot="kanban-pour-dots" className={kanbanSlots.dots}>
         <More />
       </span>
     </span>
@@ -334,7 +353,12 @@ export function KanbanColumnMenu({
               const section = run[0]?.section;
               const body = <Run items={run} />;
               return (
-                <div key={run[0]?.id} role="presentation">
+                <div
+                  key={run[0]?.id}
+                  data-slot="kanban-menu-run"
+                  className={kanbanSlots.menuRun}
+                  role="presentation"
+                >
                   {i > 0 ? <MenuSeparator /> : null}
                   {section === undefined ? (
                     body

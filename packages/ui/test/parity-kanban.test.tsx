@@ -40,7 +40,7 @@ const tw = tailwindParity(
     },
     {
       what: /^transform$/,
-      part: /\d+ span$/,
+      part: /span kanban-blob$/,
       reason:
         "A goo shape placed by the loop, rounded to a hundredth of a px from each side's place.",
     },

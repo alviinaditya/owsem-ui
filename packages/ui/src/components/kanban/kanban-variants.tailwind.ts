@@ -14,7 +14,8 @@ const root = [
 ];
 
 // Where fixed boxes start.
-const anchor = ["fixed top-0 left-0"];
+// A ruler for where a transformed ancestor puts fixed boxes, and at what scale.
+const anchor = ["pointer-events-none invisible fixed top-0 left-0 h-[100px] w-[100px]"];
 
 const hidden = ["absolute w-px h-px m-0 overflow-hidden [clip-path:inset(50%)] whitespace-nowrap"];
 
@@ -140,7 +141,7 @@ const empty = [
 const goo = [
   "fixed top-0 left-0 z-2 pointer-events-none [filter:var(--_goo)] will-change-transform",
   "data-shadow:[--_lift:0]",
-  "data-shadow:[filter:var(--_goo)_drop-shadow(0_calc(2px_+_12px_*_var(--_lift))_calc(6px_+_16px_*_var(--_lift))_rgb(0_0_0_/_calc(0.08_+_0.13_*_var(--_lift))))]",
+  "data-shadow:[filter:var(--_goo)_drop-shadow(0_calc(2px_+_12px_*_var(--_lift))_calc(6px_+_16px_*_var(--_lift))_rgb(0_0_0_/_calc(0.06_+_0.13_*_var(--_lift))))]",
 ];
 
 const blob = ["absolute top-0 left-0 bg-(color:--_fill)"];
@@ -148,8 +149,8 @@ const blob = ["absolute top-0 left-0 bg-(color:--_fill)"];
 // At rest, one neutral shadow around the panel and its joint; while it pours, under the liquid.
 const menuPositioner = [
   "group/ow-kanban-menu",
-  "data-[pour=rest]:[filter:drop-shadow(0_8px_14px_rgb(0_0_0_/_0.18))_drop-shadow(0_0_1px_rgb(0_0_0_/_0.14))]",
-  "data-[pour=moving]:[filter:drop-shadow(0_8px_14px_rgb(0_0_0_/_0.18))]",
+  "data-[pour=rest]:[filter:drop-shadow(0_10px_18px_rgb(0_0_0_/_0.16))_drop-shadow(0_0_1px_rgb(0_0_0_/_0.14))]",
+  "data-[pour=moving]:[filter:drop-shadow(0_10px_18px_rgb(0_0_0_/_0.16))]",
 ];
 
 // While it pours the goo draws the popup's body, so the popup is only its entries.
@@ -214,6 +215,7 @@ export const kanbanSlots: Record<
   | "menuPositioner"
   | "menu"
   | "menuIcon"
+  | "menuRun"
   | "pour"
   | "pourGoo"
   | "pourDrop"
@@ -250,6 +252,7 @@ export const kanbanSlots: Record<
   menuPositioner: menuPositioner.join(" "),
   menu: menu.join(" "),
   menuIcon: menuIcon.join(" "),
+  menuRun: "",
   pour: pour.join(" "),
   pourGoo: pourGoo.join(" "),
   pourDrop: pourDrop.join(" "),

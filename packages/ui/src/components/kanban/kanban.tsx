@@ -18,7 +18,7 @@ import { useBeforePaint } from "../../core/use-before-paint";
 import { IconButton } from "../button/button";
 import { type CardDrag, type CardHost, createCardDrag, type Gap } from "./card-drag";
 import { type ColumnHost, createColumnDrag } from "./column-drag";
-import { cardOf, columnOf, isRtl } from "./kanban-dom";
+import { cardOf, columnOf, frameOf, isRtl } from "./kanban-dom";
 import { ICONS } from "./kanban-icons";
 import { Glyph, KanbanColumnMenu } from "./kanban-menu";
 import { COLS, GHOST, ROWS, SPRING_LOAD_MS } from "./kanban-motion";
@@ -89,22 +89,24 @@ export function KanbanRoot<T extends KanbanItem>({
     focusCard: string | null;
     focusColumn: { id: string; slot: string } | null;
     flip: Snapshot | null;
-    morphs: Map<string, DOMRect>;
-  }>({ focusCard: null, focusColumn: null, flip: null, morphs: new Map() });
+    morphs: Map<string, { from: DOMRect; to: boolean }>;
+    /** A fold asked for, to announce once it has happened. */
+    said: { id: string; to: boolean } | null;
+  }>({ focusCard: null, focusColumn: null, flip: null, morphs: new Map(), said: null });
   const slides = useRef(new Map<Element, Animation>());
 
   const titleOf = (id: string) => columns.find((column) => column.id === id)?.title ?? id;
   const nameOf = (item: T) => getLabel?.(item) ?? item.id;
   const announce = (text: string) => setSaid(({ n }) => ({ text, n: n + 1 }));
 
-  const fold = (id: string, to: boolean, focus = false) => {
+  const fold = (id: string, to: boolean, focus = false, quiet = false) => {
     if (folded.includes(id) === to) return;
     const el = rowRef.current && columnOf(rowRef.current, id);
-    if (el) pending.current.morphs.set(id, el.getBoundingClientRect());
+    if (el) pending.current.morphs.set(id, { from: el.getBoundingClientRect(), to });
     const next = to ? [...folded, id] : folded.filter((other) => other !== id);
     if (collapsed === undefined) setOwnCollapsed(next);
     onCollapsedChange?.(next);
-    announce(to ? L.collapsed(titleOf(id)) : L.expanded(titleOf(id)));
+    pending.current.said = quiet ? null : { id, to };
     if (focus) {
       pending.current.focusColumn = { id, slot: to ? "kanban-strip" : "kanban-collapse" };
     }
@@ -145,7 +147,7 @@ export function KanbanRoot<T extends KanbanItem>({
           return gooRef.current;
         },
         announce,
-        open: (id) => fold(id, false),
+        open: (id, quiet) => fold(id, false, false, quiet),
         setDrag,
         setGaps,
         setArmed,
@@ -153,6 +155,17 @@ export function KanbanRoot<T extends KanbanItem>({
           if (focus) pending.current.focusCard = id;
           setFresh((all) => ({ ...all, [id]: (all[id] ?? 0) + 1 }));
         },
+        lost: (at, id) => {
+          if (id) {
+            pending.current.focusCard = id;
+            return;
+          }
+          const column = columns[at];
+          if (!column) return;
+          const slot = folded.includes(column.id) ? "kanban-strip" : "kanban-collapse";
+          pending.current.focusColumn = { id: column.id, slot };
+        },
+        busy: () => mover.active,
       },
       column: {
         ids: columns.map((column) => column.id),
@@ -169,7 +182,9 @@ export function KanbanRoot<T extends KanbanItem>({
         snap,
         setOrder,
         setLifted,
+        anchor: anchorRef.current,
         closeMenu: () => setMenu(null),
+        busy: () => card.active,
       },
     };
   });
@@ -180,21 +195,31 @@ export function KanbanRoot<T extends KanbanItem>({
     const row = rowRef.current;
     const { morphs } = pending.current;
     if (!row || !morphs.size) return;
-    for (const [id, from] of morphs) {
+    const closed = new Set(folded);
+    for (const [id, { from, to }] of morphs) {
+      // Not folded as asked: a controlled board's app has not (or not yet) taken it.
+      if (closed.has(id) !== to) continue;
+      morphs.delete(id);
       const el = columnOf(row, id);
       if (!el || prefersReducedMotion()) continue;
       const inside = el.querySelector<HTMLElement>(":scope > [data-slot]");
       if (inside) inside.dataset.fresh = "";
-      morph(el, from);
+      morph(el, from, frameOf(anchorRef.current));
     }
-    morphs.clear();
+  });
+  useBeforePaint(() => {
+    const asked = pending.current.said;
+    if (!asked || folded.includes(asked.id) !== asked.to) return;
+    pending.current.said = null;
+    announce(asked.to ? L.collapsed(titleOf(asked.id)) : L.expanded(titleOf(asked.id)));
   });
   useBeforePaint(() => {
     const row = rowRef.current;
     const { flip } = pending.current;
     if (!row || !flip) return;
     pending.current.flip = null;
-    if (!prefersReducedMotion()) slide(row, flip, slides.current, lifted);
+    if (!prefersReducedMotion())
+      slide(row, flip, slides.current, lifted, frameOf(anchorRef.current));
   });
   useBeforePaint(() => {
     card.sync();
@@ -255,13 +280,19 @@ export function KanbanRoot<T extends KanbanItem>({
             opacity: Math.min(1, Math.max(0, gap.p.p * 1.4 - 0.2)) * GHOST,
           }}
         >
-          <div className={kanbanSlots.ghostContent}>{ghost}</div>
+          <div data-slot="kanban-ghost-content" className={kanbanSlots.ghostContent}>
+            {ghost}
+          </div>
         </div>
       </li>
     );
   };
 
-  const ghost = drag ? renderCard(drag.item, { dragging: false, ghost: true }) : null;
+  // The carried card as the data has it now.
+  const held = drag
+    ? (columns.flatMap((column) => column.items).find((item) => item.id === drag.id) ?? drag.item)
+    : null;
+  const ghost = held ? renderCard(held, { dragging: false, ghost: true }) : null;
 
   const cardsIn = (column: KanbanColumn<T>) => {
     const out: ReactNode[] = [];
@@ -306,6 +337,8 @@ export function KanbanRoot<T extends KanbanItem>({
             card.pickUp(e.currentTarget, item.id, column.id);
           }}
           onContextMenu={(e) => card.active && e.preventDefault()}
+          // A picture or a link inside would start the browser's own drag, ending ours.
+          onDragStart={(e) => e.preventDefault()}
         >
           {renderCard(item, { dragging: false, ghost: false })}
         </li>,
@@ -395,6 +428,7 @@ export function KanbanRoot<T extends KanbanItem>({
             title={movable ? L.columnHandle : undefined}
             onPointerDown={(e) => mover.pointerDown(e.nativeEvent, column.id)}
             onClick={() => !mover.dragged && fold(column.id, false, true)}
+            onDragStart={(e) => e.preventDefault()}
           >
             {/* The title first, as the button's name reads it; the count is drawn above it. */}
             <span data-slot="kanban-title" className={kanbanSlots.stripTitle}>
@@ -406,18 +440,20 @@ export function KanbanRoot<T extends KanbanItem>({
             >
               {column.items.length}
             </span>
-            <span className={kanbanSlots.stripIcon}>
+            <span data-slot="kanban-strip-icon" className={kanbanSlots.stripIcon}>
               <Glyph d={ICONS.expand} />
             </span>
           </button>
         ) : (
           <div data-slot="kanban-content" className={kanbanSlots.content}>
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: the drag is a pointer extra; the menu moves columns by keyboard */}
             <header
               data-slot="kanban-header"
               data-movable={movable || undefined}
               className={kanbanSlots.header}
               title={movable ? L.columnHandle : undefined}
               onPointerDown={(e) => mover.pointerDown(e.nativeEvent, column.id)}
+              onDragStart={(e) => e.preventDefault()}
             >
               <h3 data-slot="kanban-title" className={kanbanSlots.title}>
                 {column.title}
@@ -425,7 +461,7 @@ export function KanbanRoot<T extends KanbanItem>({
               <span data-slot="kanban-count" className={kanbanSlots.count}>
                 {column.items.length}
               </span>
-              <span className={kanbanSlots.tools}>
+              <span data-slot="kanban-tools" className={kanbanSlots.tools}>
                 <IconButton
                   data-slot="kanban-collapse"
                   variant="ghost"
@@ -464,7 +500,12 @@ export function KanbanRoot<T extends KanbanItem>({
   const children = (
     <>
       {/* Where fixed boxes start: the viewport, unless an ancestor is transformed. */}
-      <span ref={anchorRef} className={kanbanSlots.anchor} aria-hidden="true" />
+      <span
+        ref={anchorRef}
+        data-slot="kanban-anchor"
+        className={kanbanSlots.anchor}
+        aria-hidden="true"
+      />
       <p id={`${uid}-help`} data-slot="kanban-instructions" className={kanbanSlots.hidden}>
         {L.instructions}
       </p>
@@ -505,7 +546,7 @@ export function KanbanRoot<T extends KanbanItem>({
             aria-hidden="true"
           >
             {BODY.map((key) => (
-              <span key={key} className={kanbanSlots.blob} />
+              <span key={key} data-slot="kanban-blob" className={kanbanSlots.blob} />
             ))}
           </div>
           <div
@@ -516,12 +557,12 @@ export function KanbanRoot<T extends KanbanItem>({
             aria-hidden="true"
           >
             {ALL.map((key) => (
-              <span key={key} className={kanbanSlots.blob} />
+              <span key={key} data-slot="kanban-blob" className={kanbanSlots.blob} />
             ))}
           </div>
         </>
       ) : null}
-      {drag ? (
+      {drag && held ? (
         // biome-ignore lint/a11y/useSemanticElements: the lifted copy of one card, not a form group
         <div
           ref={overlayRef}
@@ -530,7 +571,7 @@ export function KanbanRoot<T extends KanbanItem>({
           data-liquid={drag.liquid || undefined}
           role="group"
           aria-roledescription={L.cardRole}
-          aria-label={nameOf(drag.item)}
+          aria-label={nameOf(held)}
           tabIndex={drag.keyboard ? -1 : undefined}
           className={cn(kanbanSlots.card, kanbanSlots.lifted)}
           style={{ width: drag.w, height: drag.h }}
@@ -539,7 +580,7 @@ export function KanbanRoot<T extends KanbanItem>({
             if (drag.keyboard && card.active) e.currentTarget.focus({ preventScroll: true });
           }}
         >
-          {renderCard(drag.item, { dragging: true, ghost: false })}
+          {renderCard(held, { dragging: true, ghost: false })}
         </div>
       ) : null}
       <div data-slot="kanban-live" className={kanbanSlots.hidden} aria-live="polite">

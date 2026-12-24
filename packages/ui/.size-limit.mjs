@@ -106,5 +106,5 @@ export default [
   entry("tree-rail-nav", "dist/components/tree-rail-nav/index.js", "8 kB"),
   // Two pointer drags with their physics (taffy, goo body, plop), the column menu's pour, FLIP
   // and morph, and keyboard moves, with no drag or motion library behind it.
-  entry("kanban", "dist/components/kanban/index.js", "15.5 kB"),
+  entry("kanban", "dist/components/kanban/index.js", "17 kB"),
 ];

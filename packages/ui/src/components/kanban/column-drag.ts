@@ -1,5 +1,5 @@
 import { type Spring, spring, stepSpring, substeps } from "../../core/spring";
-import { columnOf, hold, isRtl } from "./kanban-dom";
+import { columnOf, frameOf, hold, isRtl } from "./kanban-dom";
 import {
   COL_FOLLOW,
   COL_LAND,
@@ -19,6 +19,7 @@ export interface ColumnHost {
   onColumnMove: ((move: KanbanColumnMove) => void) | undefined;
   labels: KanbanLabels;
   root: HTMLElement | null;
+  anchor: HTMLElement | null;
   board: HTMLElement | null;
   row: HTMLElement | null;
   /** The outline of where the lifted column will land. */
@@ -29,10 +30,14 @@ export interface ColumnHost {
   setOrder: (ids: string[] | null) => void;
   setLifted: (id: string | null) => void;
   closeMenu: () => void;
+  /** Another drag (a card's) is under way. */
+  busy: () => boolean;
 }
 
 export interface ColumnDragController {
   readonly holdsTouch: boolean;
+  /** A header is pressed, or a column is carried or settling. */
+  readonly active: boolean;
   /** A column was just dragged: the click that ends it is not a click. */
   readonly dragged: boolean;
   pointerDown(event: PointerEvent, id: string): void;
@@ -43,7 +48,6 @@ export interface ColumnDragController {
 
 interface Carried {
   id: string;
-  from: number;
   grabX: number;
   x: number;
   y: Spring;
@@ -66,6 +70,7 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
   let timer = 0;
   let dragged = false;
   let release: (() => void) | undefined;
+  let pointer: number | undefined; // the only pointer this drag listens to
 
   const unlisten = () => {
     window.removeEventListener("pointermove", onMove);
@@ -85,9 +90,8 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
     const ids = host().ids;
     cd = {
       id: p.id,
-      from: ids.indexOf(p.id),
-      grabX: px - r.left,
-      x: r.left,
+      grabX: own()(px - r.left),
+      x: own()(r.left),
       vx: 0,
       y: spring(0),
       startY: p.y,
@@ -107,11 +111,51 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
     raf = requestAnimationFrame(tick);
   };
 
+  /** Everything back as it was: the carried column left the board. */
+  const abort = () => {
+    unlisten();
+    release?.();
+    release = undefined;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    press = null;
+    cd = null;
+    dragged = false;
+    host().setOrder(null);
+    host().setLifted(null);
+  };
+
+  /** Columns that came or went while one is carried. */
+  const reconcile = () => {
+    if (!cd) return;
+    const { ids } = host();
+    const present = new Set(ids);
+    if (!present.has(cd.id)) {
+      abort();
+      return;
+    }
+    const next = order.filter((id) => present.has(id));
+    const known = new Set(next);
+    ids.forEach((id, i) => {
+      if (!known.has(id)) next.splice(i, 0, id);
+    });
+    if (next.join("\u0000") !== order.join("\u0000")) {
+      order = next;
+      host().setOrder(next);
+    }
+  };
+
+  /** Screen px to the board's own, under a scaled ancestor. */
+  const own = () => {
+    const { kx } = frameOf(host().anchor);
+    return (screen: number) => screen / kx;
+  };
+
   const draw = () => {
     const { row, place } = host();
     const el = cd && row ? columnOf(row, cd.id) : null;
     if (!cd || !row || !el) return;
-    const home = row.getBoundingClientRect().left + el.offsetLeft; // where it is laid out
+    const home = own()(row.getBoundingClientRect().left) + el.offsetLeft; // where it is laid out
     el.style.transform = `translate3d(${(cd.x - home).toFixed(2)}px, ${cd.y.p.toFixed(2)}px, 0) skewX(${cd.skew.p.toFixed(3)}deg)`;
     if (!place) return;
     place.style.transform = `translate(${cd.place.p.toFixed(2)}px, ${el.offsetTop}px)`;
@@ -131,10 +175,11 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
     const dt = clamp(last ? (now - last) / 1000 : 1 / 60, 0, 0.05);
     last = now;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const home = row.getBoundingClientRect().left + el.offsetLeft;
-    const gx = card.settle ? home : px - card.grabX;
+    const at = own();
+    const home = at(row.getBoundingClientRect().left) + el.offsetLeft;
+    const gx = card.settle ? home : at(px) - card.grabX;
     // It rides a little up or down with the pointer, held back.
-    const gy = card.settle ? 0 : clamp((py - card.startY) * 0.12, -14, 14);
+    const gy = card.settle ? 0 : clamp(at(py - card.startY) * 0.12, -14, 14);
     if (still) {
       card.x = gx;
       card.vx = 0;
@@ -160,14 +205,17 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
       const view = board?.getBoundingClientRect();
       if (board && view) {
         let v = 0;
-        if (px < view.left + EDGE) v = -clamp01((view.left + EDGE - px) / EDGE);
-        else if (px > view.right - EDGE) v = clamp01((px - (view.right - EDGE)) / EDGE);
+        const x = at(px);
+        const left = at(view.left);
+        const right = at(view.right);
+        if (x < left + EDGE) v = -clamp01((left + EDGE - x) / EDGE);
+        else if (x > right - EDGE) v = clamp01((x - (right - EDGE)) / EDGE);
         if (v) board.scrollLeft += v * SCROLL_SPEED * dt;
       }
       // Past the middle of a neighbour, they swap.
       const others = order.filter((id) => id !== card.id);
       const mid = card.x + el.offsetWidth / 2;
-      const rowLeft = row.getBoundingClientRect().left;
+      const rowLeft = at(row.getBoundingClientRect().left);
       const rtl = isRtl(row);
       let index = 0;
       for (const id of others) {
@@ -222,11 +270,15 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
     if (el) el.style.transform = "";
     raf = 0;
     cd = null;
-    const to = order.indexOf(card.id);
+    // Against the columns as they are now.
+    const { ids } = host();
+    const from = ids.indexOf(card.id);
+    const present = new Set(ids);
+    const to = order.filter((id) => present.has(id)).indexOf(card.id);
     // If the move is not taken up, the old order slides back.
     host().snap();
-    if (to !== card.from && to >= 0) {
-      onColumnMove?.({ id: card.id, from: card.from, to });
+    if (to !== from && from >= 0 && to >= 0) {
+      onColumnMove?.({ id: card.id, from, to });
       announce(labels.columnMoved(titleOf(card.id), to + 1, order.length));
     }
     host().setOrder(null);
@@ -234,6 +286,7 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
   };
 
   const onMove = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
     px = e.clientX;
     py = e.clientY;
     if (!press) return;
@@ -246,14 +299,16 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
       unlisten();
     }
   };
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
     if (cd) drop(false);
     else {
       press = null;
       unlisten();
     }
   };
-  const onCancel = () => {
+  const onCancel = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
     if (cd) drop(true);
     else {
       press = null;
@@ -271,11 +326,14 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
     get holdsTouch() {
       return cd !== null && !cd.settle;
     },
+    get active() {
+      return press !== null || cd !== null;
+    },
     get dragged() {
       return dragged;
     },
     pointerDown(event, id) {
-      if (!host().onColumnMove || press || cd) return;
+      if (!host().onColumnMove || press || cd || host().busy()) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       const inner = (event.target as Element).closest(
         'button:not([data-slot="kanban-strip"]), a, input, textarea, select, [data-no-drag]',
@@ -290,13 +348,17 @@ export function createColumnDrag(host: () => ColumnHost): ColumnDragController {
       };
       px = event.clientX;
       py = event.clientY;
+      pointer = event.pointerId;
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onCancel);
       window.addEventListener("keydown", onKey, true);
       if (event.pointerType !== "mouse") timer = window.setTimeout(start, HOLD_MS);
     },
-    sync: draw,
+    sync() {
+      reconcile();
+      draw();
+    },
     dispose() {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;

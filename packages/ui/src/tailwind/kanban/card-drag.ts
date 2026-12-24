@@ -1,7 +1,7 @@
 // Generated from components/kanban by scripts/build-tailwind.ts; do not edit.
 import { prefersReducedMotion } from "../lib/reduced-motion";
 import { type Spring, spring, springAtRest, stepSpring, substeps } from "../lib/spring";
-import { cardsOf, columnOf, gapOf, hold, isRtl, originOf } from "./kanban-dom";
+import { cardsOf, columnOf, frameOf, gapOf, hold, isRtl, originOf } from "./kanban-dom";
 import {
   BEND_MAX,
   bendRoom,
@@ -89,12 +89,17 @@ export interface CardHost<T extends KanbanItem> {
   shadow: HTMLElement | null;
   goo: HTMLElement | null;
   announce: (text: string) => void;
-  open: (column: string) => void;
+  /** Asks for a collapsed column to open; `quiet` where the move is announced anyway. */
+  open: (column: string, quiet?: boolean) => void;
   setDrag: (drag: CardDrag<T> | null) => void;
   setGaps: (gaps: Gap[]) => void;
   setArmed: (column: string | null) => void;
   /** The card was put down: its element starts afresh. */
   renew: (id: string, focus: boolean) => void;
+  /** The carried card left the board: put focus on the card that took its place, or its column. */
+  lost: (column: number, card: string | null) => void;
+  /** Another drag (a column's) is under way. */
+  busy: () => boolean;
 }
 
 type Phase = "idle" | "press" | "drag" | "fly" | "carry" | "plop";
@@ -146,7 +151,9 @@ export function createCardDrag<T extends KanbanItem>(
   let d: Live<T> | null = null;
   let px = 0;
   let py = 0;
-  let cx = 0; // the lifted card's top left, in viewport px
+  let mx = 0; // the pointer on screen; px and py are the same in the board's own px
+  let my = 0;
+  let cx = 0; // the lifted card's top left, in the board's own px
   let cy = 0;
   let vx = 0;
   let vy = 0;
@@ -180,7 +187,12 @@ export function createCardDrag<T extends KanbanItem>(
   let by = 0;
   let bvx = 0;
   let bvy = 0;
-  let armed: { id: string; at: number } | null = null;
+  // The collapsed column a held card is over; `fired` once it has been asked to open.
+  let armed: { id: string; at: number; fired: boolean } | null = null;
+  let pointer: number | undefined; // the only pointer this drag listens to
+  let reveal: string | null = null; // a column a key moved to, to scroll into view
+  let fromAt = 0; // where the source column was among the columns
+  const refused = new Set<string>(); // columns that did not open for the keys
   let ripLive = 1;
   let tweens: { lift?: Tween; neck?: Tween; sx?: Tween; sy?: Tween; a?: Tween; b?: Tween } = {};
   let release: (() => void) | undefined; // cursor and capture
@@ -199,6 +211,8 @@ export function createCardDrag<T extends KanbanItem>(
   const countIn = (id: string) =>
     (columnOfId(id)?.items ?? []).filter((item) => item.id !== d?.id).length;
   const still = () => d?.still ?? false;
+  /** Whether a column is on the page with its list, so it can hold a gap. */
+  const shows = (id: string) => !host().folded.includes(id) && !!columnOfId(id);
 
   const listen = () => {
     window.addEventListener("pointermove", onMove);
@@ -211,6 +225,8 @@ export function createCardDrag<T extends KanbanItem>(
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onCancel);
     window.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("resize", run);
+    window.removeEventListener("scroll", run, true);
     window.clearTimeout(timer);
   };
 
@@ -232,6 +248,12 @@ export function createCardDrag<T extends KanbanItem>(
   };
   /** Steps every gap toward open (the wanted one) or shut, and drops the shut ones. */
   const stepGaps = (dt: number) => {
+    // A column that left the board, or folded, took its gaps with it.
+    if (gaps.some((gap) => !shows(gap.col))) {
+      gaps = gaps.filter((gap) => shows(gap.col));
+      if (active && !gaps.includes(active)) active = null;
+      publish();
+    }
     // A new gap is in the page from the next render; until then nothing moves, or the others
     // would start closing a frame before it starts opening.
     if (!gaps.length || gaps.some((gap) => !elementOf(gap))) return;
@@ -273,27 +295,39 @@ export function createCardDrag<T extends KanbanItem>(
   };
 
   /* ---- drawing ---- */
-  const rectOf = (el: Element | null | undefined) => el?.getBoundingClientRect() ?? null;
+  /** An element's box in the board's own px, from where its `position: fixed` parts count. */
+  const rectOf = (el: Element | null | undefined) => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const f = frameOf(host().anchor);
+    const left = (r.left - f.x) / f.kx;
+    const top = (r.top - f.y) / f.ky;
+    const width = r.width / f.kx;
+    const height = r.height / f.ky;
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  };
+  const point = () => {
+    const f = frameOf(host().anchor);
+    px = (mx - f.x) / f.kx;
+    py = (my - f.y) / f.ky;
+  };
   const goalRect = () => {
     const { row } = host();
     if (!row) return null;
     const origin = originOf(row);
-    if (home || !active) return rectOf(origin);
+    if (home || !active || !shows(active.col)) return rectOf(origin);
     return rectOf(elementOf(active));
   };
 
   const layout = () => {
     if (!d) return;
-    const { anchor, overlay, shadow, goo, row } = host();
-    const base = anchor?.getBoundingClientRect();
-    const offX = base?.left ?? 0;
-    const offY = base?.top ?? 0;
+    const { overlay, shadow, goo, row } = host();
     const W = d.w;
     const H = d.h;
     const x = cx;
     const y = cy;
     if (overlay) {
-      overlay.style.transform = `translate(${(x - offX).toFixed(2)}px, ${(y - offY).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+      overlay.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
       overlay.style.setProperty("--_lift", lift.toFixed(3));
     }
     writeGaps();
@@ -375,7 +409,7 @@ export function createCardDrag<T extends KanbanItem>(
     x1 += 30;
     y1 += 30;
     for (const layer of [shadow, goo]) {
-      layer.style.transform = `translate(${(x0 - offX).toFixed(2)}px, ${(y0 - offY).toFixed(2)}px)`;
+      layer.style.transform = `translate(${x0.toFixed(2)}px, ${y0.toFixed(2)}px)`;
       layer.style.width = `${(x1 - x0).toFixed(2)}px`;
       layer.style.height = `${(y1 - y0).toFixed(2)}px`;
       layer.style.setProperty("--_lift", lift.toFixed(3));
@@ -462,11 +496,13 @@ export function createCardDrag<T extends KanbanItem>(
       }
     }
     // Held over a collapsed column for a moment, it opens.
+    // On wall time, like the strip's CSS fill. Asked once: a column the app keeps closed is not
+    // asked again until the card has left it.
     if (strip && armed?.id !== strip) {
-      armed = { id: strip, at: clock };
+      armed = { id: strip, at: performance.now(), fired: false };
       host().setArmed(strip);
-    } else if (strip && armed && clock - armed.at > SPRING_LOAD_MS / 1000) {
-      armed = null;
+    } else if (strip && armed && !armed.fired && performance.now() - armed.at > SPRING_LOAD_MS) {
+      armed.fired = true;
       host().setArmed(null);
       host().open(strip);
     } else if (!strip && armed) {
@@ -475,7 +511,7 @@ export function createCardDrag<T extends KanbanItem>(
     }
     // Anywhere else, its gap goes back where it came from, so there is always exactly one.
     if (col === null || !row) {
-      retarget(d.from, d.fromIndex);
+      retarget(shows(d.from) ? d.from : null, d.fromIndex);
       return;
     }
     // Count the cards, where they are now (the open gap included), whose middle is above its
@@ -483,8 +519,8 @@ export function createCardDrag<T extends KanbanItem>(
     const el = columnOf(row, col);
     let index = 0;
     for (const card of el ? cardsOf(el) : []) {
-      const r = card.getBoundingClientRect();
-      if (r.top + r.height / 2 < midY) index++;
+      const r = rectOf(card);
+      if (r && r.top + r.height / 2 < midY) index++;
     }
     retarget(col, index);
   };
@@ -530,6 +566,7 @@ export function createCardDrag<T extends KanbanItem>(
     stepTweens();
     let goal: { x: number; y: number } | null = null;
     if (phase === "drag") {
+      point();
       const dx = px - d.startX;
       const dy = py - d.startY;
       if (!d.torn && Math.hypot(dx, dy) > TEAR) tear();
@@ -543,6 +580,12 @@ export function createCardDrag<T extends KanbanItem>(
     } else if (phase === "fly" || phase === "carry") {
       const r = goalRect();
       if (r) goal = { x: r.left, y: r.top };
+      // Nowhere left to fly to: its column, and the one it came from, are folded or gone.
+      else if (phase === "fly" && !shows(d.from) && !(active && shows(active.col))) {
+        finish();
+        return;
+      }
+      if (reveal && phase === "carry") revealColumn();
     }
     // The body's back is dragged through the air behind the card, until it lands.
     const trail = (h: number) => {
@@ -653,8 +696,41 @@ export function createCardDrag<T extends KanbanItem>(
     }
     if (!d) return;
     stepGaps(dt);
+    // A card held by the keys and sitting still costs nothing: it is put exactly in place, and a
+    // key, a resize, a scroll, or a render starts the loop again.
+    const rest = phase === "carry" && atRest(goal);
+    if (rest) {
+      if (goal) {
+        cx = bx = goal.x;
+        cy = by = goal.y;
+      }
+      vx = vy = bvx = bvy = 0;
+      for (const gap of gaps) gap.p = spring(1);
+      writeGaps();
+    }
     layout();
-    raf = requestAnimationFrame(tick);
+    raf = rest ? 0 : requestAnimationFrame(tick);
+  };
+  const atRest = (goal: { x: number; y: number } | null) =>
+    (goal
+      ? Math.abs(cx - goal.x) < 0.3 && Math.abs(cy - goal.y) < 0.3
+      : // With no gap to sit in (yet), the render that brings one starts the loop again.
+        !(active && shows(active.col))) &&
+    !swap &&
+    !reveal &&
+    !Object.keys(tweens).length &&
+    slot.p === slotTo &&
+    Math.hypot(vx, vy) < 6 &&
+    Math.abs(bx - cx) < 0.3 &&
+    Math.abs(by - cy) < 0.3 &&
+    gaps.every((gap) => gap.on && Math.abs(gap.p.p - 1) < 0.002 && Math.abs(gap.p.v) < 0.05);
+  const revealColumn = () => {
+    const { row } = host();
+    const el = row && reveal ? columnOf(row, reveal) : null;
+    // Once it has its full width: a column that is opening still grows.
+    if (el?.dataset.morphing !== undefined) return;
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    reveal = null;
   };
   const run = () => {
     if (raf) return;
@@ -670,7 +746,7 @@ export function createCardDrag<T extends KanbanItem>(
     startX: number,
     startY: number,
     keyboard: boolean,
-    pointer?: number,
+    pointerId?: number,
   ) => {
     const column = columnOfId(from);
     const fromIndex = column ? column.items.findIndex((item) => item.id === id) : -1;
@@ -679,11 +755,14 @@ export function createCardDrag<T extends KanbanItem>(
       phase = "idle";
       return;
     }
-    const r = el.getBoundingClientRect();
+    const r = rectOf(el) as NonNullable<ReturnType<typeof rectOf>>;
     const style = getComputedStyle(el);
     const reduce = prefersReducedMotion();
     const liquid = !reduce && !window.matchMedia("(forced-colors: active)").matches;
     const torn = keyboard || reduce;
+    const f = frameOf(host().anchor);
+    const atX = (startX - f.x) / f.kx;
+    const atY = (startY - f.y) / f.ky;
     const card: CardDrag<T> = {
       id,
       from,
@@ -701,18 +780,19 @@ export function createCardDrag<T extends KanbanItem>(
       ...card,
       x0: r.left,
       y0: r.top,
-      grabX: startX - r.left,
-      grabY: startY - r.top,
-      startX,
-      startY,
+      grabX: atX - r.left,
+      grabY: atY - r.top,
+      startX: atX,
+      startY: atY,
       torn,
       still: reduce,
     };
     // The pointer has moved on since the press; only the keyboard has no pointer.
     if (keyboard) {
-      px = startX;
-      py = startY;
+      mx = startX;
+      my = startY;
     }
+    point();
     vx = vy = bvx = bvy = 0;
     k = torn ? 520 : 900;
     c = torn ? 32 : 55;
@@ -723,6 +803,10 @@ export function createCardDrag<T extends KanbanItem>(
     gaps = [];
     swap = false;
     armed = null;
+    reveal = null;
+    refused.clear();
+    fromAt = host().columns.indexOf(column);
+    pointer = keyboard ? undefined : pointerId;
     tweens = {};
     cx = bx = r.left;
     cy = by = r.top;
@@ -737,7 +821,10 @@ export function createCardDrag<T extends KanbanItem>(
     phase = keyboard ? "carry" : "drag";
     if (!keyboard) {
       const { root } = host();
-      if (root) release = hold(root, pointer);
+      if (root) release = hold(root, pointerId);
+    } else {
+      window.addEventListener("resize", run);
+      window.addEventListener("scroll", run, true);
     }
     host().setDrag(card);
     host().setGaps([]);
@@ -795,6 +882,7 @@ export function createCardDrag<T extends KanbanItem>(
     over = clamp(far / 3, OVERSHOOT[0], OVERSHOOT[1]);
     phase = "fly";
     // Reduced motion: there at once (the loop draws one last frame once the gap is in).
+    run();
   };
 
   /** It lands at `at`, arriving at velocity `v`; a card snapping back has none. */
@@ -873,9 +961,12 @@ export function createCardDrag<T extends KanbanItem>(
     phase = "idle";
     unlisten();
   };
+  const other = (e: PointerEvent) => e.pointerId !== (press?.pointer ?? pointer);
   const onMove = (e: PointerEvent) => {
-    px = e.clientX;
-    py = e.clientY;
+    if (other(e)) return;
+    mx = e.clientX;
+    my = e.clientY;
+    point();
     if (phase !== "press" || !press) return;
     const far = Math.hypot(e.clientX - press.x, e.clientY - press.y);
     if (press.type === "mouse") {
@@ -883,11 +974,13 @@ export function createCardDrag<T extends KanbanItem>(
     } else if (far > 10) forget(); // moved before the hold: it was a scroll
   };
   const onUp = (e: PointerEvent) => {
+    if (other(e)) return;
     if (phase === "press") forget();
     else {
       // It drops where it was let go, even if no frame has looked there yet.
-      px = e.clientX;
-      py = e.clientY;
+      mx = e.clientX;
+      my = e.clientY;
+      point();
       if (phase === "drag" && d?.torn && !swap) hitTest();
       unlisten();
       release?.();
@@ -895,7 +988,8 @@ export function createCardDrag<T extends KanbanItem>(
       drop();
     }
   };
-  const onCancel = () => {
+  const onCancel = (e?: PointerEvent) => {
+    if (e && other(e)) return;
     if (phase === "press") forget();
     else {
       unlisten();
@@ -921,7 +1015,7 @@ export function createCardDrag<T extends KanbanItem>(
       return phase === "drag";
     },
     pointerDown(event, el, id, from) {
-      if (phase !== "idle") return;
+      if (phase !== "idle" || host().busy()) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       const inner = (event.target as Element).closest(
         "button, a, input, textarea, select, [data-no-drag]",
@@ -936,8 +1030,8 @@ export function createCardDrag<T extends KanbanItem>(
         pointer: event.pointerId,
         el,
       };
-      px = event.clientX;
-      py = event.clientY;
+      mx = event.clientX;
+      my = event.clientY;
       phase = "press";
       listen();
       if (event.pointerType !== "mouse") {
@@ -945,7 +1039,7 @@ export function createCardDrag<T extends KanbanItem>(
       }
     },
     pickUp(el, id, from) {
-      if (phase === "idle") begin(id, from, el, 0, 0, true);
+      if (phase === "idle" && !host().busy()) begin(id, from, el, 0, 0, true);
     },
     carryKey(e) {
       if (!d || phase !== "carry") return;
@@ -959,14 +1053,18 @@ export function createCardDrag<T extends KanbanItem>(
         const { row } = host();
         // Columns mirror right to left, and the arrows follow what is seen.
         const step = (e.key === "ArrowLeft" ? -1 : 1) * (row && isRtl(row) ? -1 : 1);
-        const next = columns[columns.findIndex((column) => column.id === col) + step];
+        let at = columns.findIndex((column) => column.id === col) + step;
+        // Past one the app has already kept closed to this card.
+        const kept = new Set(folded.filter((id) => refused.has(id)));
+        while (kept.has(columns[at]?.id ?? "")) at += step;
+        const next = columns[at];
         if (!next) {
           e.preventDefault();
           return;
         }
         col = next.id;
         index = Math.min(countIn(col), index);
-        if (folded.includes(col)) host().open(col); // a collapsed column opens for it
+        if (folded.includes(col)) host().open(col, true); // a collapsed column opens for it
       } else if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
         drop();
@@ -984,26 +1082,71 @@ export function createCardDrag<T extends KanbanItem>(
       e.preventDefault();
       if (col === here.col && index === here.index) return;
       retarget(col, index);
+      if (col !== here.col) reveal = col;
       const title = columnOfId(col)?.title ?? col;
       announce(labels.moved(nameOf(d.item), title, index + 1, countIn(col) + 1));
+      run();
     },
     sync() {
       if (!d) return;
       const card = d;
-      if (!columnOfId(card.from)?.items.some((item) => item.id === card.id)) {
-        // The card left the board while it was carried: nothing to move.
+      const { columns, labels, nameOf, announce } = host();
+      // What the app's data says now: the card may have moved up or down, or to another column.
+      const column = columns.find((col) => col.items.some((item) => item.id === card.id));
+      if (!column) {
+        // It left the board while it was carried: nothing to move.
+        const items = columns.find((col) => col.id === card.from)?.items;
+        const next = items?.[Math.min(card.fromIndex, items.length - 1)]?.id ?? null;
+        // Its column, or the one now in its column's place.
+        const where = items
+          ? columns.findIndex((col) => col.id === card.from)
+          : Math.min(fromAt, columns.length - 1);
         reset();
         const h = host();
         h.setDrag(null);
         h.setGaps([]);
         h.setArmed(null);
+        announce(labels.removed(nameOf(card.item)));
+        if (card.keyboard) h.lost(where, next);
         return;
+      }
+      const index = column.items.findIndex((item) => item.id === card.id);
+      card.item = column.items[index] as T;
+      if (column.id !== card.from || index !== card.fromIndex) {
+        const atHome = !!active && active.col === card.from && active.index === card.fromIndex;
+        const moved = column.id !== card.from;
+        card.from = column.id;
+        card.fromIndex = index;
+        fromAt = columns.indexOf(column);
+        if (moved) host().setDrag({ ...card });
+        if (atHome && active) {
+          active.col = card.from;
+          active.index = index;
+          publish();
+        }
+      }
+      // The column it was going to left the board, or the app folded it (or kept it folded).
+      if (active && !shows(active.col)) {
+        if (card.keyboard && columnOfId(active.col)) refused.add(active.col);
+        gaps = gaps.filter((gap) => gap !== active);
+        active = null;
+        publish();
+        if (shows(card.from)) {
+          retarget(card.from, card.fromIndex);
+          if (card.keyboard && phase === "carry") {
+            const title = columnOfId(card.from)?.title ?? card.from;
+            announce(
+              labels.moved(nameOf(card.item), title, card.fromIndex + 1, countIn(card.from) + 1),
+            );
+          }
+        }
       }
       if (swap && active && elementOf(active)) {
         swap = false;
         originP = 0;
       }
       layout();
+      run();
     },
     dispose() {
       if (raf) cancelAnimationFrame(raf);

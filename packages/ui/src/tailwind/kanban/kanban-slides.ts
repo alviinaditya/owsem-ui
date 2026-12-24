@@ -1,5 +1,5 @@
 // Generated from components/kanban by scripts/build-tailwind.ts; do not edit.
-import { cardsOf, columnsOf } from "./kanban-dom";
+import { cardsOf, columnsOf, type Frame } from "./kanban-dom";
 import { MORPH, SLIDE, springAnimate } from "./kanban-motion";
 
 /** Where every column and card is, as shown. Cards are relative to their column. */
@@ -32,8 +32,12 @@ export function slide(
   first: Snapshot,
   running: Map<Element, Animation>,
   lifted: string | null,
+  { kx, ky }: Frame,
 ): void {
-  const move = (el: HTMLElement, dx: number, dy: number) => {
+  // Moves are read on screen, and written in the board's own px.
+  const move = (el: HTMLElement, x: number, y: number) => {
+    const dx = x / kx;
+    const dy = y / ky;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
     const run = springAnimate(
       el,
@@ -69,8 +73,12 @@ export function slide(
   }
 }
 
+const morphs = new WeakMap<Element, Animation>();
+
 /** A column that collapsed or opened grows or shrinks to its new size from its old one. */
-export function morph(column: HTMLElement, from: DOMRect): void {
+export function morph(column: HTMLElement, from: DOMRect, { kx, ky }: Frame): void {
+  // A fold on top of one still under way: that one gives up its place.
+  morphs.get(column)?.cancel();
   const to = column.getBoundingClientRect();
   const content = column.querySelector<HTMLElement>(':scope > [data-slot="kanban-content"]');
   // The content keeps its width while the column grows around it.
@@ -79,12 +87,15 @@ export function morph(column: HTMLElement, from: DOMRect): void {
   const run = springAnimate(
     column,
     [
-      { width: `${from.width}px`, height: `${from.height}px` },
-      { width: `${to.width}px`, height: `${to.height}px` },
+      { width: `${from.width / kx}px`, height: `${from.height / ky}px` },
+      { width: `${to.width / kx}px`, height: `${to.height / ky}px` },
     ],
     MORPH,
   );
+  morphs.set(column, run);
   const done = () => {
+    // A later morph owns the column now.
+    if (morphs.get(column) !== run) return;
     delete column.dataset.morphing;
     if (content) content.style.width = "";
   };

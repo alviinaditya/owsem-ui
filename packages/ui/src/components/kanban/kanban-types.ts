@@ -41,6 +41,8 @@ export type KanbanLabels = {
   moved: (card: string, column: string, position: number, count: number) => string;
   dropped: (card: string, column: string, position: number, count: number) => string;
   cancelled: (card: string) => string;
+  /** The carried card left the board's data. */
+  removed: (card: string) => string;
   columnMenu: (column: string) => string;
   collapse: (column: string) => string;
   expand: (column: string, count: number) => string;
@@ -64,6 +66,7 @@ export const KANBAN_LABELS: KanbanLabels = {
   moved: (card, column, at, of) => `${card}: ${column}, position ${at} of ${of}.`,
   dropped: (card, column, at, of) => `Dropped ${card} in ${column}, position ${at} of ${of}.`,
   cancelled: (card) => `${card} is back where it was.`,
+  removed: (card) => `${card} is no longer on the board.`,
   columnMenu: (column) => `${column} column menu`,
   collapse: (column) => `Collapse ${column}`,
   expand: (column, n) => `Expand ${column}, ${n} ${n === 1 ? "card" : "cards"}`,

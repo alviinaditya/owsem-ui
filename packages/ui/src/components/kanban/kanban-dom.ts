@@ -31,13 +31,43 @@ export const originOf = (row: Element): HTMLElement | null =>
 
 export const isRtl = (el: Element): boolean => getComputedStyle(el).direction === "rtl";
 
+/** The anchor's size: big enough to read the box's scale from, exactly. */
+const ANCHOR = 100;
+
+/** Where the board's own pixels sit on screen. */
+export interface Frame {
+  x: number;
+  y: number;
+  kx: number;
+  ky: number;
+}
+
+/**
+ * A transformed ancestor places the board's `position: fixed` parts against itself and may scale
+ * them: a 100px box fixed at its corner says where that is, and by how much.
+ */
+export function frameOf(anchor: Element | null): Frame {
+  const r = anchor?.getBoundingClientRect();
+  return {
+    x: r?.left ?? 0,
+    y: r?.top ?? 0,
+    kx: (r?.width ?? 0) / ANCHOR || 1,
+    ky: (r?.height ?? 0) / ANCHOR || 1,
+  };
+}
+
+// Counted, so two boards held at once still give text selection back.
+const holds = new WeakMap<HTMLElement, { count: number; userSelect: string }>();
+
 /**
  * While something is carried by the pointer: the grabbing hand everywhere, and no text
  * selection. Pointer capture keeps the cursor the root's. Returns how to undo it.
  */
 export function hold(root: HTMLElement, pointerId: number | undefined): () => void {
   const page = root.ownerDocument.documentElement;
-  const { userSelect } = page.style;
+  const held = holds.get(page) ?? { count: 0, userSelect: page.style.userSelect };
+  held.count++;
+  holds.set(page, held);
   page.style.userSelect = "none";
   root.ownerDocument.getSelection()?.removeAllRanges();
   if (pointerId !== undefined) {
@@ -48,7 +78,10 @@ export function hold(root: HTMLElement, pointerId: number | undefined): () => vo
     }
   }
   return () => {
-    page.style.userSelect = userSelect;
+    if (--held.count === 0) {
+      page.style.userSelect = held.userSelect;
+      holds.delete(page);
+    }
     if (pointerId !== undefined && root.hasPointerCapture(pointerId)) {
       root.releasePointerCapture(pointerId);
     }

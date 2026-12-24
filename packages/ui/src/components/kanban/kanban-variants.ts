@@ -31,6 +31,7 @@ export const kanbanSlots = {
   menuPositioner: "ow-kanban__menu-positioner",
   menu: "ow-kanban__menu",
   menuIcon: "ow-kanban__menu-icon",
+  menuRun: "ow-kanban__menu-run",
   pour: "ow-kanban__pour",
   pourGoo: "ow-kanban__pour-goo",
   pourDrop: "ow-kanban__pour-drop",

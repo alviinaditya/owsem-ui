@@ -411,6 +411,9 @@ describe("pointer", () => {
   test("held over a collapsed column, it opens after 650ms", async () => {
     await render(<Board defaultCollapsed={["doing"]} />);
     const clock = frames();
+    let wall = 5000;
+    const time = vi.spyOn(performance, "now").mockImplementation(() => wall);
+    onTestFinished(() => time.mockRestore());
     const from = grab("a");
     down(cardEl("a"), from.x, from.y);
     move(from.x + 20, from.y);
@@ -419,10 +422,11 @@ describe("pointer", () => {
     move(to.x, from.y + 100);
     await clock.step(2);
     move(to.x, to.y);
-    await clock.step(20);
+    await clock.step(3);
     expect(column("doing").dataset.armed).toBe("true");
     expect(column("doing").dataset.collapsed).toBe("true");
-    await clock.step(25);
+    wall += 700;
+    await clock.step(3);
     expect(column("doing").dataset.collapsed).toBeUndefined();
     up(to.x, to.y);
     await clock.step(150);
@@ -484,6 +488,498 @@ describe("pointer", () => {
     await clock.step(2);
     expect(lifted()).toBeNull();
     expect(onMove).toHaveBeenCalled();
+  });
+});
+
+/** A board driven from outside, for data that changes under a drag. */
+const app = (columns: Column[], props: Partial<KanbanRootProps<Card>> = {}) => (
+  <div style={{ inlineSize: 900 }}>
+    <Kanban.Root<Card>
+      columns={columns}
+      getLabel={(item) => item.title}
+      renderCard={(item) => <p style={{ margin: 0 }}>{item.title}</p>}
+      onMove={() => {}}
+      {...props}
+    />
+  </div>
+);
+const without = (col: string) => BOARD.filter((column) => column.id !== col);
+
+describe("data that changes under a drag", () => {
+  const carry = async (id: string, ...keys: string[]) => {
+    cardEl(id).focus();
+    await userEvent.keyboard(" ");
+    await expect.poll(() => document.activeElement).toBe(lifted());
+    for (const key of keys) await userEvent.keyboard(key);
+  };
+
+  test("the keys cannot carry a card into a column the app keeps closed", async () => {
+    const onMove = vi.fn();
+    await render(<Board collapsed={["done"]} onMove={onMove} />);
+    const clock = frames();
+    await carry("d", "{ArrowRight}");
+    await clock.step(3);
+    expect(said()).toBe("Card d: Doing, position 1 of 1.");
+    await userEvent.keyboard(" ");
+    await clock.step(200);
+    expect(lifted()).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+    expect(ids("doing")).toEqual(["d"]);
+  });
+
+  test("the keys pass a closed column in the middle on the second try", async () => {
+    await render(<Board collapsed={["doing"]} />);
+    const clock = frames();
+    await carry("a", "{ArrowRight}");
+    await clock.step(3);
+    await userEvent.keyboard("{ArrowRight}");
+    await clock.step(3);
+    expect(said()).toContain("Done");
+    await userEvent.keyboard("{Escape}");
+    await clock.step(200);
+    expect(lifted()).toBeNull();
+  });
+
+  for (const gone of ["removed", "folded"] as const) {
+    for (const when of ["carried", "flying"] as const) {
+      test(`the target column is ${gone} while the card is ${when}`, async () => {
+        const onMove = vi.fn();
+        const screen = await render(app(BOARD, { onMove }));
+        const clock = frames();
+        await carry("a", "{ArrowRight}");
+        await clock.step(30);
+        if (when === "flying") {
+          await userEvent.keyboard(" ");
+          await clock.step(2);
+        }
+        await screen.rerender(
+          gone === "removed"
+            ? app(without("doing"), { onMove })
+            : app(BOARD, { onMove, collapsed: ["doing"] }),
+        );
+        await clock.step(3);
+        if (when === "carried") await userEvent.keyboard(" ");
+        await clock.step(200);
+        expect(lifted()).toBeNull();
+        expect(onMove).not.toHaveBeenCalled();
+      });
+    }
+
+    test(`the source column is ${gone} while the card is flying home`, async () => {
+      const screen = await render(app(BOARD));
+      const clock = frames();
+      await carry("a", "{ArrowDown}");
+      await clock.step(10);
+      await userEvent.keyboard("{Escape}");
+      await clock.step(1);
+      await screen.rerender(
+        gone === "removed" ? app(without("todo")) : app(BOARD, { collapsed: ["todo"] }),
+      );
+      await clock.step(200);
+      expect(lifted()).toBeNull();
+      // Nothing is left holding the board: another card can be picked up.
+      await carry("d");
+      expect(said()).toContain("Picked up Card d");
+      await userEvent.keyboard("{Escape}");
+      await clock.step(200);
+    });
+  }
+
+  test("a controlled fold the app refuses is not announced, nor asked again while held", async () => {
+    const onCollapsedChange = vi.fn();
+    await render(<Board collapsed={["doing"]} onCollapsedChange={onCollapsedChange} />);
+    const clock = frames();
+    let wall = 5000;
+    const time = vi.spyOn(performance, "now").mockImplementation(() => wall);
+    onTestFinished(() => time.mockRestore());
+    const from = grab("a");
+    down(cardEl("a"), from.x, from.y);
+    move(from.x + 20, from.y);
+    await clock.step(2);
+    const to = middle(column("doing"));
+    move(to.x, from.y + 100);
+    await clock.step(2);
+    move(to.x, to.y);
+    await clock.step(90, () => {
+      wall += 25;
+    });
+    expect(onCollapsedChange).toHaveBeenCalledTimes(1);
+    expect(said()).not.toContain("expanded");
+    up(to.x, to.y);
+    await clock.step(150);
+    expect(lifted()).toBeNull();
+  });
+
+  test("a card moved by the app while it is carried drops from where it is now", async () => {
+    const onMove = vi.fn();
+    const screen = await render(app(BOARD, { onMove }));
+    const clock = frames();
+    await carry("a");
+    await screen.rerender(
+      app(moved(BOARD, { id: "a", from: "todo", to: "doing", index: 0 }), { onMove }),
+    );
+    await clock.step(2);
+    // Back where it was at pickup: that is now a move.
+    await userEvent.keyboard("{ArrowLeft}");
+    await clock.step(20);
+    await userEvent.keyboard(" ");
+    await clock.step(200);
+    expect(onMove).toHaveBeenCalledWith({ id: "a", from: "doing", to: "todo", index: 0 });
+  });
+
+  test("the lifted card shows the data as it is now", async () => {
+    const screen = await render(app(BOARD));
+    frames();
+    await carry("a");
+    const renamed = BOARD.map((c) => ({
+      ...c,
+      items: c.items.map((item) => (item.id === "a" ? { ...item, title: "New name" } : item)),
+    }));
+    await screen.rerender(app(renamed));
+    await expect.poll(() => lifted()?.textContent).toBe("New name");
+    await userEvent.keyboard("{Escape}");
+  });
+
+  test("a carried card that is removed hands focus on, and says so", async () => {
+    const screen = await render(app(BOARD));
+    const clock = frames();
+    await carry("b", "{ArrowRight}");
+    await screen.rerender(
+      app(BOARD.map((c) => ({ ...c, items: c.items.filter((i) => i.id !== "b") }))),
+    );
+    await clock.step(3);
+    expect(lifted()).toBeNull();
+    expect(said()).toBe("Card b is no longer on the board.");
+    await expect.poll(() => document.activeElement).toBe(cardEl("c"));
+  });
+
+  test("with its column removed too, focus goes to the next column", async () => {
+    const screen = await render(app(BOARD));
+    frames();
+    await carry("d");
+    await screen.rerender(app(without("doing")));
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(column("done").querySelector(slot("kanban-collapse")));
+  });
+
+  for (const when of ["held", "settling"] as const) {
+    test(`a column removed while ${when} ends its drag`, async () => {
+      const onColumnMove = vi.fn();
+      const screen = await render(app(BOARD, { onColumnMove }));
+      const clock = frames();
+      const head = column("todo").querySelector(slot("kanban-header")) as Element;
+      const r = head.getBoundingClientRect();
+      down(head, r.left + 30, r.top + 10);
+      move(r.left + 40, r.top + 10);
+      move(r.left + 360, r.top + 10);
+      await clock.step(20);
+      if (when === "settling") up(r.left + 360, r.top + 10);
+      await screen.rerender(app(without("todo"), { onColumnMove }));
+      await clock.step(200);
+      expect(onColumnMove).not.toHaveBeenCalled();
+      expect(q(slot("kanban")).dataset.dragging).toBeUndefined();
+      expect(document.documentElement.style.userSelect).toBe("");
+      expect(all(slot("kanban-column")).map((c) => c.dataset.id)).toEqual(["doing", "done"]);
+    });
+  }
+
+  test("a column drop counts positions among the columns there are now", async () => {
+    const onColumnMove = vi.fn();
+    const four = [...BOARD, { id: "later", title: "Later", items: [] as Card[] }];
+    const screen = await render(app(four, { onColumnMove }));
+    const clock = frames();
+    const head = column("doing").querySelector(slot("kanban-header")) as Element;
+    const r = head.getBoundingClientRect();
+    down(head, r.left + 30, r.top + 10);
+    move(r.left + 40, r.top + 10);
+    move(r.left + 320, r.top + 10);
+    await clock.step(30);
+    await screen.rerender(app(four.slice(1), { onColumnMove }));
+    await clock.step(30);
+    up(r.left + 320, r.top + 10);
+    await clock.step(200);
+    expect(onColumnMove).toHaveBeenCalledWith({ id: "doing", from: 0, to: 1 });
+  });
+});
+
+describe("pointers", () => {
+  const other = (type: string, x: number, y: number) =>
+    window.dispatchEvent(new PointerEvent(type, { ...at(x, y, "touch"), pointerId: 2 }));
+
+  test("a second finger neither moves nor drops the card", async () => {
+    const onMove = vi.fn();
+    await render(<Board onMove={onMove} />);
+    const clock = frames();
+    const from = grab("a");
+    down(cardEl("a"), from.x, from.y);
+    move(from.x + 90, from.y);
+    await clock.step(30);
+    const before = (lifted() as HTMLElement).getBoundingClientRect().left;
+    const target = middle(column("done"));
+    other("pointermove", target.x, target.y);
+    other("pointerup", target.x, target.y);
+    other("pointercancel", target.x, target.y);
+    await clock.step(60);
+    expect((lifted() as HTMLElement).getBoundingClientRect().left).toBeCloseTo(before, 0);
+    up(from.x + 90, from.y);
+    await clock.step(200);
+    expect(onMove).not.toHaveBeenCalled();
+    expect(lifted()).toBeNull();
+  });
+
+  test("a second finger neither moves nor drops the column", async () => {
+    const onColumnMove = vi.fn();
+    await render(<Board movable onColumnMove={onColumnMove} />);
+    const clock = frames();
+    const head = column("todo").querySelector(slot("kanban-header")) as Element;
+    const r = head.getBoundingClientRect();
+    down(head, r.left + 30, r.top + 10);
+    move(r.left + 40, r.top + 10);
+    await clock.step(5);
+    other("pointermove", r.left + 360, r.top + 10);
+    other("pointerup", r.left + 360, r.top + 10);
+    await clock.step(30);
+    expect(column("todo").dataset.lifted).toBe("true");
+    up(r.left + 40, r.top + 10);
+    await clock.step(200);
+    expect(onColumnMove).not.toHaveBeenCalled();
+  });
+
+  test("one drag at a time: a card holds off columns, and a column holds off cards", async () => {
+    await render(<Board movable />);
+    const clock = frames();
+    const header = () => column("doing").querySelector(slot("kanban-header")) as Element;
+    const second = (el: Element, x: number, y: number) => {
+      el.dispatchEvent(
+        new PointerEvent("pointerdown", { ...at(x, y), pointerId: 2, bubbles: true }),
+      );
+      window.dispatchEvent(
+        new PointerEvent("pointermove", { ...at(x + 40, y), pointerId: 2, bubbles: true }),
+      );
+    };
+    let from = grab("a");
+    down(cardEl("a"), from.x, from.y);
+    move(from.x + 30, from.y);
+    await clock.step(5);
+    let h = header().getBoundingClientRect();
+    second(header(), h.left + 30, h.top + 10);
+    await clock.step(3);
+    expect(q(slot("kanban")).dataset.dragging).toBe("card");
+    expect(column("doing").dataset.lifted).toBeUndefined();
+    up(from.x + 30, from.y);
+    await clock.step(200);
+    expect(document.documentElement.style.userSelect).toBe("");
+
+    h = header().getBoundingClientRect();
+    down(header(), h.left + 30, h.top + 10);
+    move(h.left + 40, h.top + 10);
+    await clock.step(3);
+    from = grab("a");
+    second(cardEl("a"), from.x, from.y);
+    await clock.step(3);
+    expect(lifted()).toBeNull();
+    up(h.left + 40, h.top + 10);
+    await clock.step(200);
+    expect(document.documentElement.style.userSelect).toBe("");
+  });
+
+  test("two boards held at once give text selection back", async () => {
+    await render(
+      <>
+        {app(BOARD)}
+        {app(BOARD)}
+      </>,
+    );
+    const clock = frames();
+    const [one, two] = all(`${slot("kanban-list")} > [data-id="a"]`) as [HTMLElement, HTMLElement];
+    const press = (el: Element, pointerId: number) => {
+      const r = el.getBoundingClientRect();
+      const init = { ...at(r.left + 40, r.top + 16), pointerId };
+      el.dispatchEvent(new PointerEvent("pointerdown", init));
+      window.dispatchEvent(
+        new PointerEvent("pointermove", { ...init, clientX: r.left + 70, bubbles: true }),
+      );
+      return () => window.dispatchEvent(new PointerEvent("pointerup", init));
+    };
+    const first = press(one, 1);
+    const second = press(two, 2);
+    await clock.step(5);
+    first();
+    await clock.step(200);
+    second();
+    await clock.step(200);
+    expect(document.documentElement.style.userSelect).toBe("");
+  });
+
+  test("a picture in a card does not start the browser's own drag", async () => {
+    const image =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'/%3E";
+    await render(
+      app(BOARD, {
+        onColumnMove: () => {},
+        renderCard: (item) => <img alt={item.title} src={image} />,
+      }),
+    );
+    const dragstart = (el: Element) => {
+      const event = new DragEvent("dragstart", { bubbles: true, cancelable: true });
+      el.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(dragstart(q('img[alt="Card a"]'))).toBe(true);
+    expect(dragstart(column("todo").querySelector(slot("kanban-header")) as Element)).toBe(true);
+  });
+});
+
+describe("rest", () => {
+  test("a card held by the keys stops the loop once it sits still, and starts it again", async () => {
+    const onMove = vi.fn();
+    await render(<Board onMove={onMove} />);
+    const clock = frames();
+    cardEl("a").focus();
+    await userEvent.keyboard(" ");
+    const request = window.requestAnimationFrame as unknown as ReturnType<typeof vi.fn>;
+    await clock.step(200);
+    let count = request.mock.calls.length;
+    await clock.step(5);
+    expect(request.mock.calls.length).toBe(count);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(request.mock.calls.length).toBeGreaterThan(count);
+    await clock.step(200);
+    count = request.mock.calls.length;
+    await clock.step(5);
+    expect(request.mock.calls.length).toBe(count);
+    window.dispatchEvent(new Event("resize"));
+    expect(request.mock.calls.length).toBeGreaterThan(count);
+    await userEvent.keyboard(" ");
+    await clock.step(200);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: "a", index: 1 }));
+  });
+
+  test("a column the keys reach out of view is scrolled to", async () => {
+    await render(
+      <div style={{ inlineSize: 320 }}>
+        <Kanban.Root columns={BOARD} renderCard={(c) => c.title} onMove={() => {}} />
+      </div>,
+    );
+    const clock = frames();
+    cardEl("a").focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{ArrowRight}");
+    await clock.step(60);
+    const board = q(slot("kanban-board")).getBoundingClientRect();
+    expect(column("done").getBoundingClientRect().right).toBeLessThanOrEqual(board.right + 1);
+    await userEvent.keyboard("{Escape}");
+    await clock.step(200);
+  });
+
+  test("a second fold takes over from the first", async () => {
+    await render(<Board />);
+    const runs: Animation[] = [];
+    const native = Element.prototype.animate;
+    const animate = vi.spyOn(Element.prototype, "animate").mockImplementation(function (
+      this: Element,
+      ...args
+    ) {
+      const run = native.apply(this, args);
+      if (this === column("todo")) {
+        run.pause();
+        runs.push(run);
+      }
+      return run;
+    });
+    onTestFinished(() => animate.mockRestore());
+    (q(slot("kanban-collapse")) as HTMLElement).click();
+    await expect.poll(() => runs.length).toBe(1);
+    (q(slot("kanban-strip")) as HTMLElement).click();
+    await expect.poll(() => runs.length).toBe(2);
+    await expect.poll(() => runs[0]?.playState).not.toBe("paused");
+    await macro();
+    const content = column("todo").querySelector<HTMLElement>(
+      slot("kanban-content"),
+    ) as HTMLElement;
+    expect(column("todo").dataset.morphing).toBe("");
+    expect(content.style.width).not.toBe("");
+    runs[1]?.finish();
+    await expect.poll(() => column("todo").dataset.morphing).toBeUndefined();
+    expect(content.style.width).toBe("");
+  });
+});
+
+describe("parts", () => {
+  test("every element the board draws has a data-slot", async () => {
+    const menu = (): KanbanMenuItem[] => [{ id: "p", label: "Priority", onSelect: () => {} }];
+    await render(<Board movable columnMenu={menu} defaultCollapsed={["done"]} />);
+    const clock = frames();
+    const missing = () =>
+      [...q(slot("kanban")).querySelectorAll("div, span, ul, li, button")]
+        // The app's own content, and the insides of a Button, are not the board's parts.
+        .filter(
+          (el) =>
+            !el.closest("[data-state], .ow-button__layer, .ow-button__glyph") &&
+            !(el as HTMLElement).dataset.slot,
+        )
+        .map((el) => el.outerHTML.slice(0, 80));
+    expect(missing()).toEqual([]);
+    const from = grab("a");
+    down(cardEl("a"), from.x, from.y);
+    move(from.x + 200, from.y);
+    await clock.step(10);
+    expect(missing()).toEqual([]);
+    up(from.x + 200, from.y);
+    await clock.step(200);
+    clock.restore();
+    await userEvent.click(q(slot("kanban-menu-trigger")));
+    await expect.poll(() => document.querySelector('[role="menu"]')).not.toBeNull();
+    // Icons and the goo's filter are drawing, not parts; the focus guards are Base UI's.
+    const inMenu = [...q(slot("menu-positioner")).querySelectorAll("div, span")].filter(
+      (el) =>
+        !el.hasAttribute("data-slot") &&
+        !el.hasAttribute("data-base-ui-focus-guard") &&
+        !el.closest('[role^="menuitem"]'),
+    );
+    expect(inMenu.map((el) => el.outerHTML.slice(0, 80))).toEqual([]);
+    expect(q(slot("kanban-menu-run")).className).toBe("ow-kanban__menu-run");
+  });
+
+  test("the pour is redrawn when the resting menu changes size", async () => {
+    const menu = (): KanbanMenuItem[] => [{ id: "p", label: "Priority", onSelect: () => {} }];
+    await render(<Board columnMenu={menu} />);
+    await userEvent.click(q(slot("kanban-menu-trigger")));
+    const positioner = () => q(slot("menu-positioner"));
+    await expect.poll(() => positioner().dataset.pour).toBe("rest");
+    const bud = () => q(slot("kanban-pour-bud")).querySelector("path")?.getAttribute("d");
+    const before = bud();
+    const trigger = q(slot("kanban-menu-trigger"));
+    // The menu is pushed away from its button, as a flip or a shift does.
+    trigger.style.transform = "translateX(-30px)";
+    positioner().style.marginTop = "12px";
+    await expect.poll(bud).not.toBe(before);
+    expect(positioner().dataset.pour).toBe("rest");
+  });
+
+  test("the strip's timer runs on wall time, not frames", async () => {
+    await render(<Board defaultCollapsed={["doing"]} />);
+    const clock = frames();
+    let wall = 5000;
+    const time = vi.spyOn(performance, "now").mockImplementation(() => wall);
+    onTestFinished(() => time.mockRestore());
+    const from = grab("a");
+    down(cardEl("a"), from.x, from.y);
+    move(from.x + 20, from.y);
+    await clock.step(2);
+    const to = middle(column("doing"));
+    move(to.x, from.y + 100);
+    await clock.step(2);
+    move(to.x, to.y);
+    await clock.step(60);
+    expect(column("doing").dataset.collapsed).toBe("true");
+    wall += 700;
+    await clock.step(3);
+    expect(column("doing").dataset.collapsed).toBeUndefined();
+    up(to.x, to.y);
+    await clock.step(150);
   });
 });
 

@@ -34,6 +34,11 @@
     top: 0;
     /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
     left: 0;
+    /* A ruler for where a transformed ancestor puts fixed boxes, and at what scale. */
+    inline-size: 100px;
+    block-size: 100px;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .ow-kanban__sr-only {
@@ -168,9 +173,14 @@
     flex: none;
   }
 
-  .ow-button.ow-kanban__tool:hover,
   .ow-button.ow-kanban__tool[data-popup-open] {
     --_ink: var(--_fg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-button.ow-kanban__tool:hover {
+      --_ink: var(--_fg);
+    }
   }
 
   .ow-kanban__strip {
@@ -196,8 +206,10 @@
     -webkit-touch-callout: none;
   }
 
-  .ow-kanban__strip:hover {
-    background: var(--_tint);
+  @media (hover: hover) and (pointer: fine) {
+    .ow-kanban__strip:hover {
+      background: var(--_tint);
+    }
   }
 
   /* biome-ignore lint/style/noDescendingSpecificity: a different element from the ones above */
@@ -343,7 +355,7 @@
     filter: var(--_goo)
       drop-shadow(
         0 calc(2px + 12px * var(--_lift)) calc(6px + 16px * var(--_lift))
-          rgb(0 0 0 / calc(0.08 + 0.13 * var(--_lift)))
+          rgb(0 0 0 / calc(0.06 + 0.13 * var(--_lift)))
       );
   }
 
@@ -362,7 +374,7 @@
    */
   .ow-kanban__menu-positioner[data-pour="rest"] {
     /* literal: a neutral shadow around the panel and its joint as one */
-    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.18)) drop-shadow(0 0 1px rgb(0 0 0 / 0.14));
+    filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.16)) drop-shadow(0 0 1px rgb(0 0 0 / 0.14));
   }
 
   .ow-menu__popup.ow-kanban__menu {
@@ -424,7 +436,7 @@
   /* literal: the goo's own shadow while it pours */
   .ow-kanban__menu-positioner[data-pour="moving"] {
     /* literal: a neutral shadow under the liquid */
-    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.18));
+    filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.16));
   }
 
   .ow-kanban__pour-drop {

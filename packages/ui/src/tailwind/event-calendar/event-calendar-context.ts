@@ -1,5 +1,12 @@
 // Generated from components/event-calendar by scripts/build-tailwind.ts; do not edit.
-import { type Context, createContext, type ReactNode, type RefObject, useContext } from "react";
+import {
+  type Context,
+  type CSSProperties,
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+} from "react";
 import type { EventCalendarEvent, EventCalendarView } from "./event-calendar-dates";
 import type { Dragger } from "./event-calendar-drag";
 
@@ -132,3 +139,7 @@ export function useEventCalendar(): EventCalendarContextValue {
   if (!context) throw new Error("EventCalendar parts must be inside EventCalendar.Root.");
   return context;
 }
+
+/** The chip's color: the event's tone, or the muted text color. */
+export const toneStyle = (tone: string | undefined): CSSProperties =>
+  ({ "--_tone": tone ?? "var(--ow-muted)" }) as CSSProperties;

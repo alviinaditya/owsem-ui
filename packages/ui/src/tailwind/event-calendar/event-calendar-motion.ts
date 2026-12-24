@@ -88,7 +88,7 @@ export function enter(el: HTMLElement, delay = 0): void {
   );
 }
 
-/** It shrinks back into a drop and drips away, while the day closes up under it. */
+/** It shrinks back into a drop and drips away; the day closes up under it (CSS). */
 export function leave(el: HTMLElement, done: () => void): void {
   if (reduced(el)) {
     el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).onfinish =
@@ -96,28 +96,17 @@ export function leave(el: HTMLElement, done: () => void): void {
     return;
   }
   const { full, drop, speck } = clips(el);
-  const height = `${el.offsetHeight}px`;
-  const gap = getComputedStyle(el).marginBottom;
   cover(el, [{ opacity: 0, easing: "ease-in" }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], {
     duration: 560,
     fill: "forwards",
   });
   el.animate(
     [
-      {
-        clipPath: full,
-        transform: "none",
-        opacity: 1,
-        height,
-        marginBottom: gap,
-        easing: "cubic-bezier(.6,0,.8,.4)",
-      },
+      { clipPath: full, transform: "none", opacity: 1, easing: "cubic-bezier(.6,0,.8,.4)" },
       {
         clipPath: drop,
         transform: "none",
         opacity: 1,
-        height,
-        marginBottom: gap,
         offset: 0.42,
         easing: "cubic-bezier(.5,0,.9,.6)",
       },
@@ -125,8 +114,6 @@ export function leave(el: HTMLElement, done: () => void): void {
         clipPath: speck,
         transform: `translateY(${12 * motionScale(el)}px)`,
         opacity: 0,
-        height: "0px",
-        marginBottom: "0px",
       },
     ],
     { duration: 560, fill: "forwards" },

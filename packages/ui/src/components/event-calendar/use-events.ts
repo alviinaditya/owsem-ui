@@ -32,6 +32,31 @@ interface View {
   max: number;
 }
 
+interface Kept {
+  events: View["events"];
+  grid: string;
+  ghosts: Entry[];
+}
+
+/** The events gone from `next` whose chips showed, with those still leaving. */
+function ghostsOf(last: Kept, next: View["events"], inView: View["inView"], max: number): Entry[] {
+  const at = new Map(next.map((event, i) => [event.id, i]));
+  const before = group(last.events.map((event, order) => ({ event, order, ghost: false })));
+  const showing = new Set(
+    [...before]
+      .filter(([day]) => inView.has(day))
+      .flatMap(([, list]) => list.slice(0, max).map(({ event }) => event.id)),
+  );
+  const ghosts = last.ghosts.filter((ghost) => !at.has(ghost.event.id));
+  let previous = -1;
+  for (const event of last.events) {
+    const here = at.get(event.id);
+    if (here !== undefined) previous = here;
+    else if (showing.has(event.id)) ghosts.push({ event, order: previous + 0.5, ghost: true });
+  }
+  return ghosts;
+}
+
 /**
  * The events in each day. One that goes while its chip shows is kept a moment, to drip away, at
  * its place: just after what came before it and is still here.
@@ -40,28 +65,10 @@ export function useDays({ events, grid, inView, max }: View): {
   byDay: Map<string, Entry[]>;
   forget: (id: string) => void;
 } {
-  const [kept, setKept] = useState<{ events: View["events"]; grid: string; ghosts: Entry[] }>(
-    () => ({ events, grid, ghosts: [] }),
-  );
+  const [kept, setKept] = useState<Kept>(() => ({ events, grid, ghosts: [] }));
   if (kept.events !== events || kept.grid !== grid) {
-    let ghosts: Entry[] = [];
-    if (kept.grid === grid) {
-      const at = new Map(events.map((event, i) => [event.id, i]));
-      const before = group(kept.events.map((event, order) => ({ event, order, ghost: false })));
-      const showing = new Set<string>();
-      for (const [day, list] of before) {
-        if (inView.has(day)) for (const { event } of list.slice(0, max)) showing.add(event.id);
-      }
-      ghosts = kept.ghosts.filter((ghost) => !at.has(ghost.event.id));
-      let previous = -1;
-      for (const event of kept.events) {
-        const here = at.get(event.id);
-        if (here !== undefined) previous = here;
-        else if (showing.has(event.id)) {
-          ghosts.push({ event, order: previous + 0.5, ghost: true });
-        }
-      }
-    }
+    // A new month drops them: only the events in view can drip away.
+    const ghosts = kept.grid === grid ? ghostsOf(kept, events, inView, max) : [];
     setKept({ events, grid, ghosts });
   }
   const byDay = useMemo(

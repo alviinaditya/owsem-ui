@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type ReactElement,
   type ReactNode,
+  type RefObject,
   useCallback,
   useId,
   useMemo,
@@ -36,6 +37,7 @@ import {
   LABELS,
   type Labels,
   type Pop,
+  toneStyle,
 } from "./event-calendar-context";
 import {
   atTimeOf,
@@ -46,7 +48,7 @@ import {
   weeksOf,
 } from "./event-calendar-dates";
 import { createDrag, type Dragger } from "./event-calendar-drag";
-import { EventCalendarGrid, EventContent, toneStyle } from "./event-calendar-grid";
+import { EventCalendarGrid, EventContent } from "./event-calendar-grid";
 import { eventCalendarSlots as slots } from "./event-calendar-variants";
 import { useChoreography, useDays } from "./use-events";
 import "./event-calendar.css";
@@ -103,6 +105,61 @@ function useControlled<T>(
     onChange?.(value);
   };
   return [controlled ?? own, set];
+}
+
+/** The "+N more" list, which closes with the month or view it was opened in. */
+function useDayList(at: string) {
+  const [opened, setOpened] = useState<(Pop & { at: string }) | null>(null);
+  return {
+    pop: opened?.at === at ? opened : null,
+    openDay: (day: string) => setOpened({ day, closing: false, at }),
+    closeDay: () => setOpened((now) => now && { ...now, closing: true }),
+    setOpened,
+  };
+}
+
+/** A carried event: its face, crisp, over the goo that is its liquid. */
+function Carried({
+  event,
+  tone,
+  face,
+  layer,
+}: {
+  event: EventCalendarEvent;
+  tone: CSSProperties;
+  face: RefObject<HTMLDivElement | null>;
+  layer: RefObject<HTMLDivElement | null>;
+}): ReactElement {
+  const goo = `event-calendar-goo-${useId().replace(/[^\w-]/g, "")}`;
+  // Only a drag renders this, so it is never read on the server.
+  return (
+    <>
+      {prefersReducedMotion() ? null : (
+        <>
+          <GooFilter id={goo} blur={5} />
+          <div
+            ref={layer}
+            data-slot="event-calendar-goo"
+            className={slots.goo}
+            style={{ ...tone, filter: `url(#${goo})` }}
+            aria-hidden="true"
+          />
+        </>
+      )}
+      <div
+        ref={face}
+        data-slot="event-calendar-drag"
+        className={slots.drag}
+        style={tone}
+        aria-hidden="true"
+        inert
+      >
+        <div className={slots.event} style={tone}>
+          <EventContent event={event} />
+        </div>
+      </div>
+    </>
+  );
 }
 
 function useFormats(locale: string): Formats {
@@ -232,12 +289,7 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
   const max = view === "month" ? maxPerDay : Number.POSITIVE_INFINITY;
   const { byDay, forget } = useDays({ events, grid, inView, max });
 
-  // The "+N more" list, which closes with the month or view it was opened in.
-  const at = `${view}:${grid}`;
-  const [opened, setOpened] = useState<(Pop & { at: string }) | null>(null);
-  const pop = opened?.at === at ? opened : null;
-  const openDay = (day: string) => setOpened({ day, closing: false, at });
-  const closeDay = () => setOpened((now) => now && { ...now, closing: true });
+  const { pop, openDay, closeDay, setOpened } = useDayList(`${view}:${grid}`);
   const [carry, setCarry] = useState<Carry | null>(null);
   const [said, setSaid] = useState("");
 
@@ -250,7 +302,7 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
   // The list stays while an event picked from it is carried: it is where the event is from.
   const dayClosed = useCallback(() => {
     if (!rootRef.current?.hasAttribute("data-carrying")) setOpened(null);
-  }, []);
+  }, [setOpened]);
 
   const drag = useDragger(
     rootRef,
@@ -292,9 +344,6 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
   useBeforePaint(() => {
     if (carry) drag.current?.sync(false);
   }, [carry]);
-  // Only a drag renders this, so it is never read on the server.
-  const calm = carry ? prefersReducedMotion() : false;
-  const goo = `event-calendar-goo-${useId().replace(/[^\w-]/g, "")}`;
   const helpId = useId();
 
   const go = (to: Date) => {
@@ -335,7 +384,6 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
     carrying: !!carry,
   };
   const carried = carry ? (find(carry.id) ?? carry.event) : null;
-  const tone = carried ? toneStyle(getTone?.(carried as T)) : undefined;
 
   const element = useRender({
     defaultTagName: "div",
@@ -360,33 +408,13 @@ export function EventCalendarRoot<T extends EventCalendarEvent>({
                 <EventCalendarGrid />
               </>
             )}
-            {carry && carried ? (
-              <>
-                {calm ? null : (
-                  <>
-                    <GooFilter id={goo} blur={5} />
-                    <div
-                      ref={layer}
-                      data-slot="event-calendar-goo"
-                      className={slots.goo}
-                      style={{ ...tone, filter: `url(#${goo})` }}
-                      aria-hidden="true"
-                    />
-                  </>
-                )}
-                <div
-                  ref={face}
-                  data-slot="event-calendar-drag"
-                  className={slots.drag}
-                  style={tone}
-                  aria-hidden="true"
-                  inert
-                >
-                  <div className={slots.event} style={tone}>
-                    <EventContent event={carried} />
-                  </div>
-                </div>
-              </>
+            {carried ? (
+              <Carried
+                event={carried}
+                tone={toneStyle(getTone?.(carried as T))}
+                face={face}
+                layer={layer}
+              />
             ) : null}
             <span data-slot="event-calendar-instructions" id={helpId} className={slots.hidden}>
               {labels.instructions}

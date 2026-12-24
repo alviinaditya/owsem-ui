@@ -3,7 +3,7 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { type CSSProperties, type ReactElement, useCallback, useEffect, useRef } from "react";
+import { type ReactElement, useCallback, useEffect, useRef } from "react";
 import { cn } from "../lib/cn";
 import { X_GLYPH } from "../lib/x-glyph";
 import { IconButton } from "../button/button";
@@ -17,14 +17,10 @@ import {
   PopoverTrigger,
 } from "../popover/popover";
 import type { EventCalendarPartProps } from "./event-calendar";
-import { type Entry, useEventCalendar } from "./event-calendar-context";
+import { type Entry, toneStyle, useEventCalendar } from "./event-calendar-context";
 import { type EventCalendarEvent, fromKey } from "./event-calendar-dates";
 import { enter, pourIn, pourOut, reduced } from "./event-calendar-motion";
 import { eventCalendarSlots as slots } from "./event-calendar-variants";
-
-/** The chip's color: the event's tone, or the muted text color. */
-export const toneStyle = (tone: string | undefined): CSSProperties =>
-  ({ "--_tone": tone ?? "var(--ow-muted)" }) as CSSProperties;
 
 function Chip({ entry, day }: { entry: Entry; day: string }): ReactElement {
   const calendar = useEventCalendar();

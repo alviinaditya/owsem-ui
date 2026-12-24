@@ -138,6 +138,8 @@ const event = [
   "data-lifted:[transition:block-size_240ms_cubic-bezier(0.3,1.3,0.5,1),margin_240ms_cubic-bezier(0.3,1.3,0.5,1)]",
   "data-landing:[transition:block-size_240ms_cubic-bezier(0.3,1.3,0.5,1),margin_240ms_cubic-bezier(0.3,1.3,0.5,1)]",
   // It tore off: its place closes.
+  "motion-safe:data-leaving:[block-size:0] motion-safe:data-leaving:[margin-block-end:0]",
+  "motion-safe:data-leaving:[transition:block-size_325ms_cubic-bezier(0.5,0,0.9,0.6)_235ms,margin_325ms_cubic-bezier(0.5,0,0.9,0.6)_235ms]",
   "data-gone:[block-size:0] data-gone:[margin-block-end:0] data-gone:[outline:0]",
   "data-gone:[transition:block-size_240ms_cubic-bezier(0.4,0,0.2,1),margin_240ms_cubic-bezier(0.4,0,0.2,1)]",
   "motion-reduce:[transition:none]",

@@ -5550,3 +5550,99 @@ body {
 .demo-report-bar > .ow-date-picker {
   flex: 1 1 15em;
 }
+
+/* Gantt's demos: as wide as the stage allows, and short enough to leave the rest in view. */
+/* As tall as its rows; the chart scrolls only where the stage itself is shorter. */
+.demo-gantt {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: min(880px, calc(100cqw - 32px));
+  max-block-size: calc(100cqh - 128px);
+}
+
+.demo-gantt > .ow-gantt {
+  min-block-size: 0;
+}
+
+.demo-gantt-scale {
+  align-self: flex-start;
+}
+
+.demo-gantt-note {
+  min-block-size: 1.5em;
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: 13px;
+}
+
+.demo-gantt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-gantt-title {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+
+.demo-gantt-count {
+  color: var(--ow-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A ring that fills with the task's state. */
+.demo-gantt-status {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--ow-muted);
+  border-radius: 50%;
+}
+
+.demo-gantt-status[data-state="doing"] {
+  border-color: var(--ow-accent);
+  background: linear-gradient(90deg, var(--ow-accent) 50%, transparent 0);
+}
+
+.demo-gantt-status[data-state="done"] {
+  border-color: var(--ow-good);
+  background: var(--ow-good);
+}
+
+/* Inside the bar, and opaque, so the progress fill does not show through it. */
+.demo-gantt-avatar {
+  inline-size: 20px;
+  block-size: 20px;
+  background-color: color-mix(in oklab, var(--ow-fg) 10%, var(--ow-panel));
+  font-size: 10px;
+}
+
+.demo-gantt-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-gantt-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.demo-gantt-list button:hover {
+  background: var(--ow-hover);
+}

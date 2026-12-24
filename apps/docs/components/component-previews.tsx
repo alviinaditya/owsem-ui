@@ -60,6 +60,7 @@ import {
   ColorPicker,
   CommandMenu,
   CopyButton,
+  Gantt,
   LumenRailNav,
   NumberTicker,
   PasswordInput,
@@ -138,6 +139,7 @@ const TEXT = {
     upload: "Mengunggah",
     storage: "Penyimpanan",
     sales: "Penjualan",
+    roadmap: "Peta jalan",
     note: "Catatan",
     password: "Kata sandi",
     showPassword: "Tampilkan kata sandi",
@@ -238,6 +240,7 @@ const TEXT = {
     upload: "Uploading",
     storage: "Storage",
     sales: "Sales",
+    roadmap: "Roadmap",
     note: "Note",
     password: "Password",
     showPassword: "Show password",
@@ -1247,6 +1250,32 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
     </div>
   ),
   spinner: () => <Spinner aria-hidden style={{ fontSize: 28 }} />,
+  gantt: (t) => (
+    <div className="component-preview-card">
+      <Gantt.Root
+        items={[
+          { id: "a", title: "A", start: new Date(2027, 0, 4), end: new Date(2027, 0, 7) },
+          {
+            id: "b",
+            title: "B",
+            start: new Date(2027, 0, 9),
+            end: new Date(2027, 0, 12),
+            dependsOn: ["a"],
+          },
+        ]}
+        getLabel={(item) => item.id}
+        range={{ start: new Date(2027, 0, 3), end: new Date(2027, 0, 13) }}
+        today={new Date(2027, 0, 8)}
+        columnWidth={14}
+        rowHeight={32}
+        table={false}
+        aria-label={t.roadmap}
+        rowHeaderWidth={48}
+      >
+        <Gantt.Chart />
+      </Gantt.Root>
+    </div>
+  ),
   chart: (t) => (
     <div className="component-preview-card">
       <Chart.Root

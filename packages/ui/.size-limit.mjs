@@ -103,5 +103,7 @@ export default [
   entry("password-input", "dist/components/password-input/index.js", "8 kB"),
   entry("search-input", "dist/components/search-input/index.js", "8 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.
+  // Its grid, springs, drags, and connectors, with the Button and Toggle Group of its toolbar.
+  entry("gantt", "dist/components/gantt/index.js", "11.7 kB"),
   entry("tree-rail-nav", "dist/components/tree-rail-nav/index.js", "8 kB"),
 ];

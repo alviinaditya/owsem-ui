@@ -57,6 +57,7 @@ import {
   fileUploadVariants,
 } from "../src/tailwind/file-upload/file-upload-variants";
 import { formSlots } from "../src/tailwind/form/form-variants";
+import { ganttSlots } from "../src/tailwind/gantt/gantt-variants";
 import { iconMorphSlots } from "../src/tailwind/icon-morph/icon-morph-variants";
 import {
   inputSlots,
@@ -746,4 +747,32 @@ describe("a user's className wins over Calendar and the date pickers", () => {
     ]);
     gone(cn(datePickerSlots.popup, "p-0"), ["p-[12px]"]);
   });
+});
+
+describe("a user's className wins over Gantt", () => {
+  const tokens = (value: string) => value.split(" ");
+  const gone = (value: string, names: string[]) => {
+    for (const name of names) expect(tokens(value), name).not.toContain(name);
+  };
+
+  test("on the header, a bar, and its content", () => {
+    gone(cn(ganttSlots.head, "static h-10 bg-red-500"), [
+      "sticky",
+      "h-(--_head)",
+      "bg-(color:--_bg)",
+    ]);
+    gone(cn(ganttSlots.bar, "z-0 border-red-500 bg-red-500 cursor-default"), [
+      "z-2",
+      "border-[color-mix(in_oklab,var(--_tone)_45%,transparent)]",
+      "bg-[color-mix(in_oklab,var(--_tone)_16%,var(--_bg))]",
+      "cursor-pointer",
+    ]);
+    gone(cn(ganttSlots.barContent, "static px-0 gap-0"), ["sticky", "px-[7px]", "gap-[0.375rem]"]);
+  });
+});
+
+test("Gantt hovers only with a fine pointer, by the variant every component uses", () => {
+  const classes = Object.values(ganttSlots).join(" ");
+  expect(classes).not.toContain("@media(hover");
+  expect(classes).toContain("pointer-fine:hover:");
 });

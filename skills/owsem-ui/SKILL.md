@@ -175,7 +175,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Accordion**, **Alert**, **Alert Dialog**, **Autocomplete**, **Avatar**, **Badge**, **Breadcrumb**, **Button**, **Calendar**, **Card**, **Chart**, **Checkbox**, **Checkbox Group**, **Collapsible**, **Combobox**, **Context Menu**, **Date Picker**, **Date Range Picker**, **Dialog**, **Drawer**,
 **Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Pie Chart**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
-and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
+and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Gantt**, **Icon Morph**,
 **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
 **Sidebar**, **Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**,
 and **Tree Rail Nav** (Owsem, from
@@ -2719,6 +2719,28 @@ import { NumberTicker } from "owsem-ui/owsem"; // or "@/components/owsem/number-
   `--ow-spring-travel` and `--ow-spring-travel-duration` (the roll), `--ow-spring-settle` and
   `--ow-spring-settle-duration` (slots growing and shrinking, text crossfading), and
   `--ow-ease-out` (fades under reduced motion). Set them on `.ow-number-ticker` itself.
+
+### Gantt
+
+A timeline of work: rows beside days, a bar per item. Registry item: `gantt`.
+
+```tsx
+import { Gantt } from "owsem-ui/owsem"; // or "@/components/owsem/gantt"
+<Gantt.Root
+  items={tasks} // { id, start: Date, end: Date, title?, group?, progress?, dependsOn?, milestone? }
+  groups={projects} // { id, title }; folding rows
+  onItemChange={({ id, start, end }) => update(id, start, end)} // without it, read only
+  aria-label="Roadmap"
+/>
+```
+
+- With no children the Root draws `Gantt.Toolbar` (`Gantt.ScaleToggle`, `Gantt.TodayButton`) and
+  `Gantt.Chart`. Compose them to move or drop the toolbar.
+- `renderRow`, `renderBar`, `renderGroup`, `getTone` (any CSS color), `getLabel`, `onItemActivate`.
+- `scale` / `defaultScale` (`"week"` a column per day, `"month"` per week), `range`, `today`,
+  `weekStartsOn`, `locale`, `collapsedGroups`, `rowHeight`, `columnWidth`, `labels`, `table`.
+- Give it a `blockSize` to scroll rows under the header. Apply `onItemChange` to `items`, or the
+  bar springs back.
 
 ## Rules
 

@@ -57,6 +57,7 @@ describe("src/tailwind (generated)", () => {
     ).toEqual([
       "lib/checkbox-group-size.ts",
       "lib/cn.ts",
+      "lib/dates.ts",
       "lib/glide/glide-variants.ts",
       "lib/glide/glide.ts",
       "lib/glide/use-glide.tsx",
@@ -76,6 +77,7 @@ describe("src/tailwind (generated)", () => {
       "lib/use-exit.ts",
       "lib/use-locked.ts",
       "lib/use-ripple.ts",
+      "lib/use-today.ts",
       "lib/x-glyph.tsx",
     ]);
     expect(actual["lib/shake.ts"]).toContain('from "./merge-refs"');
@@ -135,7 +137,7 @@ describe("src/tailwind (generated)", () => {
         .filter((name): name is string => !!name),
     );
     expect([...folders].sort()).toEqual([...components].sort());
-    expect(folders.size).toBe(71);
+    expect(folders.size).toBe(72);
   });
 
   test("a listed component without a Tailwind variants file fails, naming it", () => {

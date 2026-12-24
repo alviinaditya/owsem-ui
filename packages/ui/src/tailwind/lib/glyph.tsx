@@ -5,12 +5,15 @@ import type { ReactElement, ReactNode } from "react";
 export function Glyph({
   children,
   className,
+  "data-slot": slot,
 }: {
   children: ReactNode;
   className?: string;
+  "data-slot"?: string;
 }): ReactElement {
   return (
     <svg
+      data-slot={slot}
       className={className}
       viewBox="0 0 24 24"
       fill="none"

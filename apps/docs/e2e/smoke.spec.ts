@@ -105,6 +105,8 @@ for (const path of [
   "/id/chart",
   "/en/pie-chart",
   "/id/pie-chart",
+  "/en/gantt",
+  "/id/gantt",
   "/en/spinner",
   "/id/spinner",
   "/en/card",

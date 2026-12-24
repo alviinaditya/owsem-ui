@@ -215,6 +215,8 @@ export const en = {
     "lumen-rail-nav": "Sidebar navigation with light that travels along a rail.",
     sidebar:
       "Site navigation in groups, with a pill beside the current page; a modal drawer on mobile.",
+    gantt:
+      "A timeline of work: rows beside days, with bars to drag, milestones, and connectors for what waits on what.",
     "tree-rail-nav":
       "Sidebar navigation in three levels, with a trail along the rail to the current page.",
     "command-menu": "A command palette opened with ⌘K: a glass panel that filters as you type.",

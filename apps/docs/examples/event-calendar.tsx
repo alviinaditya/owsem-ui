@@ -10,6 +10,7 @@ import {
 } from "owsem-ui/owsem";
 import { type CSSProperties, type ReactElement, useState } from "react";
 import { ComponentPage, type ExamplePageProps } from "@/components/component-page/component-page";
+import type { CodeFile } from "@/components/component-page/types";
 import { defineComponent, exampleFile, importPath } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import { isDefaultSetup, type TokenSetup } from "@/lib/token-setup";
@@ -539,6 +540,41 @@ function ReadOnly({ lang }: { lang: Lang }) {
   );
 }
 
+// What Inspect magnifies: a month of four weeks, short enough for names above it, with "+N more" in
+// its last corner, where a name reaches it without crossing anything.
+const february = (date: number) => new Date(2026, 1, date);
+
+function Specimen({ lang }: { lang: Lang }) {
+  const picked = sample(lang).filter((event) => ["22", "26"].includes(event.id));
+  const events = picked.map((event) => ({ ...event, date: february(28) }));
+  return (
+    <div style={{ inlineSize: 560 }}>
+      <EventCalendar.Root
+        events={events}
+        getLabel={label(lang)}
+        getTone={tone}
+        renderEvent={(event) => <Chip event={event} lang={lang} />}
+        onEventMove={() => {}}
+        maxPerDay={1}
+        today={february(18)}
+        weekStartsOn={0}
+        locale={TEXT[lang].locale}
+        labels={LABELS[lang]}
+        aria-label={TEXT[lang].name}
+      >
+        <EventCalendar.Header>
+          <EventCalendar.Title />
+          <EventCalendar.Today />
+          <EventCalendar.Previous />
+          <EventCalendar.Next />
+          <EventCalendar.Views />
+        </EventCalendar.Header>
+        <EventCalendar.Grid />
+      </EventCalendar.Root>
+    </div>
+  );
+}
+
 // What the Code drawer writes.
 
 const calendarImport = (setup: TokenSetup, names = "EventCalendar, type EventCalendarEvent") =>
@@ -549,20 +585,37 @@ const baseImport = (setup: TokenSetup, item: string, names: string) =>
 const localeProps = (lang: Lang) =>
   lang === "id" ? [`  locale="id-ID"`, "  labels={labels}"] : [];
 
-const labelsCode = (lang: Lang): string[] =>
-  lang === "id"
-    ? [
-        "const labels = {",
-        `  today: "Hari ini",`,
-        `  previousMonth: "Bulan sebelumnya",`,
-        `  nextMonth: "Bulan berikutnya",`,
-        `  month: "Bulan",`,
-        `  week: "Minggu",`,
-        "  more: (n: number) => `+${n} lagi`,",
-        "};",
-        "",
-      ]
-    : [];
+const LABELS_CODE = [
+  "const labels = {",
+  `  calendar: "Kalender",`,
+  `  today: "Hari ini",`,
+  `  previousMonth: "Bulan sebelumnya",`,
+  `  previousWeek: "Minggu sebelumnya",`,
+  `  nextMonth: "Bulan berikutnya",`,
+  `  nextWeek: "Minggu berikutnya",`,
+  `  month: "Bulan",`,
+  `  week: "Minggu",`,
+  `  views: "Tampilan",`,
+  `  more: (n: number) => \`+\${n} lagi\`,`,
+  `  moreLabel: (n: number, on: string) => \`\${n} lagi pada \${on}\`,`,
+  `  dayLabel: (on: string, n: number) => (n ? \`\${on}, \${n} acara\` : on),`,
+  "  instructions:",
+  `    "Tekan Spasi atau Enter untuk mengangkat acara. Pakai panah untuk memindahkannya, Spasi atau Enter untuk meletakkannya, Escape untuk mengembalikannya.",`,
+  `  eventRole: "acara yang bisa dipindah",`,
+  `  picked: (event: string, on: string) => \`\${event} diangkat. \${on}.\`,`,
+  `  dropped: (event: string, on: string) => \`\${event} dipindah ke \${on}.\`,`,
+  `  cancelled: (event: string) => \`\${event} dikembalikan.\`,`,
+  `  close: "Tutup",`,
+  "};",
+  "",
+];
+
+const labelsCode = (lang: Lang): string[] => (lang === "id" ? LABELS_CODE : []);
+
+const dateCode = (date: Date) =>
+  date.getHours()
+    ? `new Date(2026, 11, ${date.getDate()}, ${date.getHours()}, ${date.getMinutes()})`
+    : `new Date(2026, 11, ${date.getDate()})`;
 
 const releasesCode = (lang: Lang) => [
   "interface Item extends EventCalendarEvent {",
@@ -574,33 +627,150 @@ const releasesCode = (lang: Lang) => [
   "const releases: Item[] = [",
   ...releases(lang).map(
     (item) =>
-      `  { id: "${item.id}", date: new Date(2026, 11, ${item.date.getDate()}), allDay: true, title: "${item.title}" },`,
+      `  { id: "${item.id}", date: ${dateCode(item.date)}, allDay: true, title: "${item.title}" },`,
   ),
   "];",
 ];
 
+/** The team's data and its chip: what every team demo draws. */
 const teamCode = (lang: Lang) => {
-  const items = sample(lang);
-  const pick = ["12", "21", "22", "28"];
+  const t = TEXT[lang];
   return [
     "interface Item extends EventCalendarEvent {",
     "  title: string;",
+    "  /** A task's ticket, epic, priority and assignee; a meeting has none. */",
     "  ticket?: string;",
-    "  color?: string;",
+    "  epic?: keyof typeof epics;",
+    `  priority?: "urgent" | "high" | "medium" | "low";`,
+    "  person?: keyof typeof hues;",
+    "  done?: boolean;",
     "}",
+    "",
+    "const epics = {",
+    ...Object.entries(EPICS).map(
+      ([key, color]) => `  ${key}: { label: "${t.epics[key as EpicId]}", color: "${color}" },`,
+    ),
+    "};",
+    `const hues = { ${Object.entries(PEOPLE)
+      .map(([key, person]) => `${key}: ${person.hue}`)
+      .join(", ")} };`,
+    `const priorities = { ${Object.entries(t.priority)
+      .map(([key, name]) => `${key}: "${name}"`)
+      .join(", ")} };`,
     "",
     ...labelsCode(lang),
     "// Sample data: tasks are all day; a meeting has a time.",
     "const team: Item[] = [",
-    ...items
-      .filter((item) => pick.includes(item.id))
-      .map(
-        (item) =>
-          `  { id: "${item.id}", date: new Date(2026, 11, ${item.date.getDate()}), allDay: true, ticket: "${item.ticket}", title: "${item.title}", color: "${tone(item)}" },`,
-      ),
-    `  { id: "m3", date: new Date(2026, 11, 16, 9, 30), title: "${TEXT[lang].titles.planning}" },`,
+    ...sample(lang).map((item) =>
+      item.ticket
+        ? `  { id: "${item.id}", date: ${dateCode(item.date)}, allDay: true, ticket: "${item.ticket}", title: "${item.title}", epic: "${item.epic}", priority: "${item.priority}", person: "${item.person}"${item.done ? ", done: true" : ""} },`
+        : `  { id: "${item.id}", date: ${dateCode(item.date)}, title: "${item.title}" },`,
+    ),
     "];",
+    "",
+    "// The chip's name for screen readers: color and icons are said in words.",
+    "const getLabel = (e: Item) =>",
+    "  e.ticket && e.priority",
+    `    ? \`\${e.ticket} \${e.title}, \${priorities[e.priority]}\${e.done ? ", ${t.done}" : ""}\``,
+    "    : e.title;",
+    "const getTone = (e: Item) => e.epic && epics[e.epic].color;",
+    "",
+    `const time = new Intl.DateTimeFormat("${t.locale}", { hour: "2-digit", minute: "2-digit" });`,
+    "",
+    "// One bar for low, two for medium, three for high, and a mark for urgent.",
+    `function PriorityMark({ priority }: { priority: NonNullable<Item["priority"]> }) {`,
+    `  if (priority === "urgent") {`,
+    "    return (",
+    `      <svg className="team-priority" data-urgent="" viewBox="0 0 12 12" aria-hidden="true">`,
+    `        <rect width="12" height="12" rx="3" />`,
+    `        <path d="M6 2.8v3.8M6 8.6v.6" />`,
+    "      </svg>",
+    "    );",
+    "  }",
+    "  const bars = { low: 1, medium: 2, high: 3 }[priority];",
+    "  return (",
+    `    <svg className="team-priority" viewBox="0 0 12 12" aria-hidden="true">`,
+    "      {[0, 1, 2].map((i) => (",
+    `        <rect key={i} x={i * 4.5} y={8 - i * 3} width="3" height={4 + i * 3} rx="1" opacity={i < bars ? 1 : 0.25} />`,
+    "      ))}",
+    "    </svg>",
+    "  );",
+    "}",
+    "",
+    "function Chip({ event }: { event: Item }) {",
+    "  if (!event.person || !event.priority) {",
+    "    return (",
+    "      <>",
+    `        <span className="team-time">{time.format(event.date)}</span>`,
+    `        <span className="team-title">{event.title}</span>`,
+    "      </>",
+    "    );",
+    "  }",
+    "  return (",
+    "    <>",
+    "      {event.done ? (",
+    `        <svg className="team-check" viewBox="0 0 12 12" aria-hidden="true">`,
+    `          <path d="M2 6.5 4.8 9 10 3.5" />`,
+    "        </svg>",
+    "      ) : (",
+    "        <PriorityMark priority={event.priority} />",
+    "      )}",
+    `      <span className="team-title" data-done={event.done ? "" : undefined}>`,
+    "        {event.title}",
+    "      </span>",
+    "      <Avatar.Root",
+    `        className="team-person"`,
+    `        style={{ "--team-hue": hues[event.person] } as CSSProperties}`,
+    "      >",
+    "        <Avatar.Fallback>{event.person}</Avatar.Fallback>",
+    "      </Avatar.Root>",
+    "    </>",
+    "  );",
+    "}",
   ];
+};
+
+const teamCss = (setup: TokenSetup, legend: boolean) => {
+  const token = `--${setup.prefix}`;
+  return {
+    name: "team-calendar.css",
+    code: [
+      ...(legend
+        ? [
+            ".team-legend { flex-wrap: wrap; }",
+            ".team-dot {",
+            "  inline-size: 8px;",
+            "  block-size: 8px;",
+            "  border-radius: 50%;",
+            "  box-shadow: inset 0 0 0 1.5px var(--team-tone);",
+            "}",
+            ".team-legend [data-pressed] .team-dot { background-color: var(--team-tone); }",
+            `.team-moved { color: var(${token}-muted); font-size: 0.8125rem; }`,
+            "",
+          ]
+        : []),
+      `.team-time { flex: none; color: var(${token}-muted); font-variant-numeric: tabular-nums; }`,
+      ".team-title { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }",
+      `.team-title[data-done] { color: var(${token}-muted); text-decoration: line-through; }`,
+      `.team-priority, .team-check { flex: none; inline-size: 11px; block-size: 11px; fill: var(${token}-muted); }`,
+      `.team-priority[data-urgent] { fill: var(${token}-critical); }`,
+      `.team-priority[data-urgent] path { fill: none; stroke: var(${token}-bg); stroke-width: 1.8; stroke-linecap: round; }`,
+      `.team-check { fill: none; stroke: var(${token}-good); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }`,
+      "",
+      "/* The assignee: their initials in their own hue, small enough for a chip. */",
+      ".team-person.team-person {",
+      "  inline-size: 18px;",
+      "  block-size: 18px;",
+      "  background-color: oklch(0.62 0.14 var(--team-hue) / 24%);",
+      "  font-size: 0.5625rem;",
+      "}",
+      "",
+      "/* A phone's days are narrow: the title gets the room. */",
+      "@media (width < 640px) {",
+      "  .ow-event-calendar__day :is(.team-person, .team-priority, .team-time) { display: none; }",
+      "}",
+    ].join("\n"),
+  };
 };
 
 const MOVE = [
@@ -613,16 +783,122 @@ const moveImports = (setup: TokenSetup) => [
   calendarImport(setup, "EventCalendar, type EventCalendarEvent, type EventCalendarMove"),
 ];
 
+const teamImports = (setup: TokenSetup, moves = true) => [
+  `import { type CSSProperties${moves ? ", useState" : ""} } from "react";`,
+  baseImport(setup, "avatar", "Avatar"),
+  calendarImport(
+    setup,
+    `EventCalendar, type EventCalendarEvent${moves ? ", type EventCalendarMove" : ""}`,
+  ),
+  `import "./team-calendar.css";`,
+];
+
 const boardRoot = (lang: Lang, extra: string[] = []) => [
   "<EventCalendar.Root",
   "  events={events}",
-  "  getLabel={(e) => (e.ticket ? `${e.ticket} ${e.title}` : e.title)}",
-  "  getTone={(e) => e.color}",
+  "  getLabel={getLabel}",
+  "  getTone={getTone}",
+  "  renderEvent={(e) => <Chip event={e} />}",
   "  onEventMove={move}",
   ...extra,
+  `  today={new Date(2026, 11, 16)}`,
   ...localeProps(lang),
   `  aria-label="${TEXT[lang].name}"`,
 ];
+
+/** A team example that only moves events: the calendar, its data and chip, and their styles. */
+const teamFiles = (
+  setup: TokenSetup,
+  lang: Lang,
+  name: string,
+  extra: string[] = [],
+): CodeFile[] => [
+  exampleFile(
+    name,
+    teamImports(setup),
+    [...boardRoot(lang, extra), "/>"],
+    ["  const [events, setEvents] = useState(team);", ...MOVE],
+    teamCode(lang),
+  ),
+  teamCss(setup, false),
+];
+
+const plannerFiles = (setup: TokenSetup, lang: Lang): CodeFile[] => {
+  const t = TEXT[lang];
+  return [
+    exampleFile(
+      "TeamCalendar",
+      [...teamImports(setup), baseImport(setup, "toggle-group", "ToggleGroup")],
+      [
+        ...boardRoot(lang).map((line) =>
+          line === "  events={events}"
+            ? `  events={events.filter((e) => visible.has(e.epic ?? "meetings"))}`
+            : line,
+        ),
+        ">",
+        "  <EventCalendar.Header>",
+        "    <EventCalendar.Today />",
+        "    <EventCalendar.Previous />",
+        "    <EventCalendar.Next />",
+        "    <EventCalendar.Title />",
+        "    <ToggleGroup.Root",
+        "      multiple",
+        `      size="sm"`,
+        `      className="team-legend"`,
+        `      aria-label="${t.legend}"`,
+        "      value={shown}",
+        "      onValueChange={setShown}",
+        "    >",
+        "      {legend.map(({ key, label, color }) => (",
+        `        <ToggleGroup.Item key={key} value={key} style={{ "--team-tone": color } as CSSProperties}>`,
+        `          <span className="team-dot" aria-hidden="true" />`,
+        "          {label}",
+        "        </ToggleGroup.Item>",
+        "      ))}",
+        "    </ToggleGroup.Root>",
+        "    <EventCalendar.Views />",
+        "  </EventCalendar.Header>",
+        "  <EventCalendar.Grid />",
+        "</EventCalendar.Root>",
+        `<p className="team-moved">`,
+        "  {last && moved ? (",
+        "    <>",
+        `      ${t.moved}{" "}`,
+        "      <strong>",
+        `        {last.ticket ? \`\${last.ticket} · \` : ""}`,
+        "        {last.title}",
+        '      </strong>{" "}',
+        "      → {day.format(moved.to)}",
+        "    </>",
+        "  ) : (",
+        `    "${t.nothing}"`,
+        "  )}",
+        "</p>",
+      ],
+      [
+        "  const [events, setEvents] = useState(team);",
+        "  const [moved, setMoved] = useState<EventCalendarMove | null>(null);",
+        "  const [shown, setShown] = useState(() => legend.map(({ key }) => key));",
+        "  const visible = new Set(shown);",
+        "  const last = events.find((e) => e.id === moved?.id);",
+        "  const move = (next: EventCalendarMove) => {",
+        "    setMoved(next);",
+        "    setEvents((now) => now.map((e) => (e.id === next.id ? { ...e, date: next.to } : e)));",
+        "  };",
+      ],
+      [
+        ...teamCode(lang),
+        "",
+        "const legend = [",
+        "  ...Object.entries(epics).map(([key, epic]) => ({ key, ...epic })),",
+        `  { key: "meetings", label: "${t.meetings}", color: "var(--${setup.prefix}-muted)" },`,
+        "];",
+        `const day = new Intl.DateTimeFormat("${t.locale}", { weekday: "long", day: "numeric", month: "long" });`,
+      ],
+    ),
+    teamCss(setup, true),
+  ];
+};
 
 export const eventCalendarDefinition = defineComponent({
   item: "event-calendar",
@@ -643,34 +919,7 @@ export const eventCalendarDefinition = defineComponent({
         "Avatar",
       ],
       demo: (lang) => <Planner lang={lang} />,
-      code: (setup, lang) => [
-        exampleFile(
-          "TeamCalendar",
-          [...moveImports(setup)],
-          [
-            ...boardRoot(lang),
-            "  renderEvent={(e) => (",
-            "    <>",
-            "      {e.ticket && <strong>{e.ticket}</strong>}",
-            "      <span>{e.title}</span>",
-            "    </>",
-            "  )}",
-            ">",
-            "  <EventCalendar.Header>",
-            "    <EventCalendar.Today />",
-            "    <EventCalendar.Previous />",
-            "    <EventCalendar.Next />",
-            "    <EventCalendar.Title />",
-            "    {/* your own controls: a legend of Toggle Group items filters `events` */}",
-            "    <EventCalendar.Views />",
-            "  </EventCalendar.Header>",
-            "  <EventCalendar.Grid />",
-            "</EventCalendar.Root>",
-          ],
-          ["  const [events, setEvents] = useState(team);", ...MOVE],
-          teamCode(lang),
-        ),
-      ],
+      code: plannerFiles,
     },
     {
       id: "plain-titles",
@@ -690,6 +939,7 @@ export const eventCalendarDefinition = defineComponent({
             "  events={events}",
             "  getLabel={(e) => e.title}",
             "  onEventMove={move}",
+            "  today={new Date(2026, 11, 16)}",
             ...localeProps(lang),
             `  aria-label="${TEXT[lang].release}"`,
             "/>",
@@ -708,15 +958,7 @@ export const eventCalendarDefinition = defineComponent({
       },
       uses: ["EventCalendar"],
       demo: (lang) => <Week lang={lang} />,
-      code: (setup, lang) => [
-        exampleFile(
-          "WeekCalendar",
-          moveImports(setup),
-          [...boardRoot(lang, [`  defaultView="week"`]), "/>"],
-          ["  const [events, setEvents] = useState(team);", ...MOVE],
-          teamCode(lang),
-        ),
-      ],
+      code: (setup, lang) => teamFiles(setup, lang, "WeekCalendar", [`  defaultView="week"`]),
     },
     {
       id: "controlled",
@@ -736,14 +978,15 @@ export const eventCalendarDefinition = defineComponent({
             calendarImport(setup, "EventCalendar, type EventCalendarEvent, type EventCalendarView"),
           ],
           [
-            "<Button",
-            "  onClick={() => {",
-            `    setView("week");`,
-            "    setDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7));",
-            "  }}",
-            ">",
+            "<Button onClick={() => shift(-1)}>",
+            `  ${TEXT[lang].previousWeek}`,
+            "</Button>",
+            "<Button onClick={() => shift(1)}>",
             `  ${TEXT[lang].nextWeek}`,
             "</Button>",
+            "<output>",
+            `  ${TEXT[lang].showing}: {day.format(date)}`,
+            "</output>",
             "<EventCalendar.Root",
             "  events={releases}",
             "  getLabel={(e) => e.title}",
@@ -751,6 +994,7 @@ export const eventCalendarDefinition = defineComponent({
             "  onDateChange={setDate}",
             "  view={view}",
             "  onViewChange={setView}",
+            "  today={new Date(2026, 11, 16)}",
             ...localeProps(lang),
             `  aria-label="${TEXT[lang].release}"`,
             "/>",
@@ -758,8 +1002,15 @@ export const eventCalendarDefinition = defineComponent({
           [
             "  const [date, setDate] = useState(new Date(2026, 11, 16));",
             `  const [view, setView] = useState<EventCalendarView>("month");`,
+            "  const shift = (weeks: number) => {",
+            `    setView("week");`,
+            "    setDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7 * weeks));",
+            "  };",
           ],
-          releasesCode(lang),
+          [
+            ...releasesCode(lang),
+            `const day = new Intl.DateTimeFormat("${TEXT[lang].locale}", { day: "numeric", month: "long" });`,
+          ],
         ),
       ],
     },
@@ -772,15 +1023,7 @@ export const eventCalendarDefinition = defineComponent({
       },
       uses: ["EventCalendar"],
       demo: (lang) => <FullDay lang={lang} />,
-      code: (setup, lang) => [
-        exampleFile(
-          "BusyCalendar",
-          moveImports(setup),
-          [...boardRoot(lang, ["  maxPerDay={2}"]), "/>"],
-          ["  const [events, setEvents] = useState(team);", ...MOVE],
-          teamCode(lang),
-        ),
-      ],
+      code: (setup, lang) => teamFiles(setup, lang, "BusyCalendar", ["  maxPerDay={2}"]),
     },
     {
       id: "week-starts-on",
@@ -794,17 +1037,31 @@ export const eventCalendarDefinition = defineComponent({
       code: (setup, lang) => [
         exampleFile(
           "MondayCalendar",
-          [calendarImport(setup)],
           [
+            'import { useState } from "react";',
+            baseImport(setup, "toggle-group", "ToggleGroup"),
+            calendarImport(setup),
+          ],
+          [
+            "<ToggleGroup.Root",
+            `  size="sm"`,
+            `  aria-label="${TEXT[lang].start}"`,
+            `  value={[monday ? "monday" : "locale"]}`,
+            `  onValueChange={([next]) => next && setMonday(next === "monday")}`,
+            ">",
+            `  <ToggleGroup.Item value="monday">${TEXT[lang].monday}</ToggleGroup.Item>`,
+            `  <ToggleGroup.Item value="locale">${TEXT[lang].locales}</ToggleGroup.Item>`,
+            "</ToggleGroup.Root>",
             "<EventCalendar.Root",
             "  events={releases}",
             "  getLabel={(e) => e.title}",
-            "  weekStartsOn={1}",
+            "  weekStartsOn={monday ? 1 : undefined}",
+            "  today={new Date(2026, 11, 16)}",
             ...localeProps(lang),
             `  aria-label="${TEXT[lang].release}"`,
             "/>",
           ],
-          [],
+          ["  const [monday, setMonday] = useState(true);"],
           releasesCode(lang),
         ),
       ],
@@ -821,12 +1078,14 @@ export const eventCalendarDefinition = defineComponent({
       code: (setup, lang) => [
         exampleFile(
           "Schedule",
-          [calendarImport(setup)],
+          teamImports(setup, false),
           [
             "<EventCalendar.Root",
             "  events={team}",
-            "  getLabel={(e) => e.title}",
-            "  getTone={(e) => e.color}",
+            "  getLabel={getLabel}",
+            "  getTone={getTone}",
+            "  renderEvent={(e) => <Chip event={e} />}",
+            "  today={new Date(2026, 11, 16)}",
             ...localeProps(lang),
             `  aria-label="${TEXT[lang].readOnly}"`,
             "/>",
@@ -834,26 +1093,12 @@ export const eventCalendarDefinition = defineComponent({
           [],
           teamCode(lang),
         ),
+        teamCss(setup, false),
       ],
     },
   ],
   anatomy: {
-    specimen: (lang): ReactElement => (
-      <div style={{ inlineSize: 560 }}>
-        <EventCalendar.Root
-          events={sample(lang)}
-          getLabel={label(lang)}
-          getTone={tone}
-          renderEvent={(event) => <Chip event={event} lang={lang} />}
-          onEventMove={() => {}}
-          maxPerDay={1}
-          today={TODAY}
-          locale={TEXT[lang].locale}
-          labels={LABELS[lang]}
-          aria-label={TEXT[lang].name}
-        />
-      </div>
-    ),
+    specimen: (lang): ReactElement => <Specimen lang={lang} />,
   },
   parts: [
     {
@@ -900,15 +1145,6 @@ export const eventCalendarDefinition = defineComponent({
         en: "An ARIA grid: the weekday row, then a row for each week.",
       },
       tokens: { "--ow-line": "background-color" },
-    },
-    {
-      name: "Event",
-      selector: ".ow-event-calendar__event",
-      note: {
-        id: "Satu acara, diwarnai dengan tone-nya; isinya milik aplikasi.",
-        en: "One event, tinted with its tone; what is in it is the app's.",
-      },
-      tokens: { "--ow-panel": "--_under" },
     },
     {
       name: "More",

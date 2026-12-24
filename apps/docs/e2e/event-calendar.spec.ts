@@ -11,7 +11,7 @@ pageTests("event-calendar", {
     "First day of the week",
     "Read only",
   ],
-  parts: ["Root", "Header", "Title", "Views", "Grid", "Event", "More"],
+  parts: ["Root", "Header", "Title", "Views", "Grid", "More"],
   specimen: ".ow-event-calendar",
 });
 

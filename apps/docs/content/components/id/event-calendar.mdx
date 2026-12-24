@@ -63,7 +63,7 @@ jam atau acara yang berlangsung beberapa hari. Untuk memilih tanggal, lihat [Cal
 | <Part name="Title" /> | `h2.ow-event-calendar__title` | Bulan, atau hari-hari minggu itu; diumumkan saat berubah |
 | <Part name="Views" /> | `div.ow-event-calendar__views` | Bulan dan Minggu, dalam Toggle Group Base UI |
 | <Part name="Grid" /> | `div.ow-event-calendar__grid` | Grid ARIA: nama hari, lalu satu baris per minggu dalam bulan |
-| <Part name="Event" /> | `div.ow-event-calendar__event` | Sebuah chip; button bila bisa dipindah |
+| Event | `div.ow-event-calendar__event` | Sebuah chip; button bila bisa dipindah |
 | <Part name="More" /> | `button.ow-event-calendar__more` | Sisa hari yang penuh, dalam Popover Base UI |
 
 ## Referensi API [#api]
@@ -171,7 +171,7 @@ Pada mode isolated nilainya ada di root tiap kalender, jadi pasang milik Anda di
 
 Warna acara milik Anda, lewat `getTone`; chip mencampur sedikit warna itu ke permukaannya, sehingga
 teks tetap terbaca. Tinggi satu hari mengikuti `maxPerDay` chip; sebuah chip 24px, jadi buat
-`renderEvent` satu baris saja. Tampilan minggu setinggi 440px.
+`renderEvent` satu baris saja. Hari yang lebih sempit dari 68px, seperti di ponsel, menulis "+2" alih-alih "+2 lagi". Tampilan minggu setinggi 440px.
 
 ## Gerak [#motion]
 

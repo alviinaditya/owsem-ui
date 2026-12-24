@@ -62,7 +62,7 @@ span days. To pick a date, see [Calendar](calendar).
 | <Part name="Title" /> | `h2.ow-event-calendar__title` | The month, or the week’s days; announced when it changes |
 | <Part name="Views" /> | `div.ow-event-calendar__views` | Month and Week, in a Base UI Toggle Group |
 | <Part name="Grid" /> | `div.ow-event-calendar__grid` | An ARIA grid: the weekdays, then a row for each week of the month |
-| <Part name="Event" /> | `div.ow-event-calendar__event` | A chip; a button when it can move |
+| Event | `div.ow-event-calendar__event` | A chip; a button when it can move |
 | <Part name="More" /> | `button.ow-event-calendar__more` | The rest of a full day, in a Base UI Popover |
 
 ## API reference [#api]
@@ -170,7 +170,7 @@ In isolated mode the values sit on each calendar’s root, so set yours on the c
 
 Event colors are yours, through `getTone`; the chip mixes a little of the color into the surface, so
 text stays readable. A day is as tall as `maxPerDay` chips; a chip is 24px, so keep `renderEvent` to
-one line. The week view is 440px tall.
+one line. A day narrower than 68px, as on a phone, writes "+2" for "+2 more". The week view is 440px tall.
 
 ## Motion [#motion]
 

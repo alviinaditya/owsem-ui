@@ -830,7 +830,13 @@ body {
 
 .component-preview-planner {
   inline-size: 520px;
-  zoom: 0.38;
+  zoom: 0.33;
+}
+
+.component-preview-planner-bar {
+  flex: 1;
+  block-size: 8px;
+  border-radius: 999px;
 }
 
 .component-preview-spot {
@@ -5451,16 +5457,15 @@ body {
 /* The assignee: their initials in their own hue, small enough for a chip. */
 .demo-planner .demo-planner-person,
 .demo-planner-person {
-  --_size: 18px;
-  --_tint: oklch(0.62 0.14 var(--demo-hue) / 24%);
+  inline-size: 18px;
+  block-size: 18px;
+  background-color: oklch(0.62 0.14 var(--demo-hue) / 24%);
   font-size: 0.5625rem;
 }
 
 /* A phone's days are narrow: the title gets the room. */
 @media (width < 640px) {
-  .demo-planner-person,
-  .demo-planner-priority,
-  .demo-planner-time {
+  .ow-event-calendar__day :is(.demo-planner-person, .demo-planner-priority, .demo-planner-time) {
     display: none;
   }
 }

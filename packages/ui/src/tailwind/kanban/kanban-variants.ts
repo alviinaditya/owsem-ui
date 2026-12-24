@@ -79,6 +79,14 @@ const tool = [
   "pointer-fine:hover:text-(color:--ow-fg) data-popup-open:text-(color:--ow-fg)",
 ];
 
+// Out of reach while something is carried.
+const add = ["in-data-dragging:pointer-events-none"];
+
+const addFooter = [
+  "w-full rounded-(--_card-radius) text-(color:--ow-muted) pointer-fine:hover:text-(color:--ow-fg)",
+  "in-data-dragging:pointer-events-none",
+];
+
 // The strip fills from the bottom while a held card is about to open it.
 const strip = [
   "relative flex flex-col items-center gap-[12px] box-border w-full min-h-[208px] m-0",
@@ -200,6 +208,8 @@ export const kanbanSlots: Record<
   | "count"
   | "tools"
   | "tool"
+  | "add"
+  | "addFooter"
   | "strip"
   | "stripTitle"
   | "stripCount"
@@ -237,6 +247,8 @@ export const kanbanSlots: Record<
   count: count.join(" "),
   tools: tools.join(" "),
   tool: tool.join(" "),
+  add: add.join(" "),
+  addFooter: addFooter.join(" "),
   strip: strip.join(" "),
   stripTitle: stripTitle.join(" "),
   stripCount: stripCount.join(" "),

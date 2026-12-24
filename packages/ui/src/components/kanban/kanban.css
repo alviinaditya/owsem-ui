@@ -183,6 +183,25 @@
     }
   }
 
+  /* Under the last card, on a card's corners. */
+  .ow-button.ow-kanban__add-footer {
+    --_radius: var(--_card-radius);
+    --_ink: var(--_muted);
+    inline-size: 100%;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-button.ow-kanban__add-footer:hover {
+      --_ink: var(--_fg);
+    }
+  }
+
+  /* Out of reach while something is carried. */
+  .ow-kanban[data-dragging] .ow-kanban__add,
+  .ow-kanban[data-dragging] .ow-kanban__add-footer {
+    pointer-events: none;
+  }
+
   .ow-kanban__strip {
     position: relative;
     display: flex;

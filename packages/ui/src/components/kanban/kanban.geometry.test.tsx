@@ -289,3 +289,29 @@ describe("Kanban on a phone", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   });
 });
+
+describe("Kanban's add buttons", () => {
+  test.each(["ltr", "rtl"] as const)("fit the column at 116% text, %s", async (dir) => {
+    await render(
+      <div dir={dir} style={{ inlineSize: 900, fontSize: "116%" }}>
+        <Kanban.Root
+          columns={COLUMNS}
+          onAddCard={() => {}}
+          renderCard={(item) => <p style={{ margin: 0 }}>Card {item.id}</p>}
+          onMove={() => {}}
+        />
+      </div>,
+    );
+    const [todo] = all("kanban-column") as [HTMLElement];
+    const add = todo.querySelector('[data-slot="kanban-add"]') as HTMLElement;
+    const menu = todo.querySelector('[data-slot="kanban-menu-trigger"]') as HTMLElement;
+    const foot = todo.querySelector('[data-slot="kanban-add-footer"]') as HTMLElement;
+    expect(box(add).width).toBeCloseTo(box(menu).width, 0);
+    expect(box(add).top).toBeCloseTo(box(menu).top, 0);
+    if (dir === "rtl") expect(box(add).left).toBeGreaterThan(box(menu).left);
+    else expect(box(add).left).toBeLessThan(box(menu).left);
+    expect(box(foot).width).toBeCloseTo(box(card("a")).width, 0);
+    expect(box(foot).top).toBeGreaterThanOrEqual(box(card("b")).bottom + 7);
+    expect(box(foot).bottom).toBeLessThanOrEqual(box(todo).bottom - 5);
+  });
+});

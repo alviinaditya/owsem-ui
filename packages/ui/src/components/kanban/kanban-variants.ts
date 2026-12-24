@@ -15,6 +15,8 @@ export const kanbanSlots = {
   count: "ow-kanban__count",
   tools: "ow-kanban__tools",
   tool: "ow-kanban__tool",
+  add: "ow-kanban__add",
+  addFooter: "ow-kanban__add-footer",
   strip: "ow-kanban__strip",
   stripTitle: "ow-kanban__strip-title",
   stripCount: "ow-kanban__strip-count",

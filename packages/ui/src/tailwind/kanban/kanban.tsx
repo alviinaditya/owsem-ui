@@ -16,14 +16,14 @@ import { GooFilter } from "../lib/goo";
 import { useMergedRefs } from "../lib/merge-refs";
 import { prefersReducedMotion } from "../lib/reduced-motion";
 import { useBeforePaint } from "../lib/use-before-paint";
-import { IconButton } from "../button/button";
+import { Button, IconButton } from "../button/button";
 import { type CardDrag, type CardHost, createCardDrag, type Gap } from "./card-drag";
 import { type ColumnHost, createColumnDrag } from "./column-drag";
 import { cardOf, columnOf, frameOf, isRtl } from "./kanban-dom";
 import { ICONS } from "./kanban-icons";
 import { Glyph, KanbanColumnMenu } from "./kanban-menu";
 import { COLS, GHOST, ROWS, SPRING_LOAD_MS } from "./kanban-motion";
-import { morph, type Snapshot, slide, snapshot } from "./kanban-slides";
+import { enter, morph, type Snapshot, slide, snapshot } from "./kanban-slides";
 import {
   KANBAN_LABELS,
   type KanbanColumn,
@@ -48,6 +48,7 @@ export function KanbanRoot<T extends KanbanItem>({
   renderCard,
   onMove,
   onColumnMove,
+  onAddCard,
   collapsed,
   defaultCollapsed,
   onCollapsedChange,
@@ -92,7 +93,18 @@ export function KanbanRoot<T extends KanbanItem>({
     morphs: Map<string, { from: DOMRect; to: boolean }>;
     /** A fold asked for, to announce once it has happened. */
     said: { id: string; to: boolean } | null;
-  }>({ focusCard: null, focusColumn: null, flip: null, morphs: new Map(), said: null });
+    /** An add button pressed, and the board's cards then: the new one may take focus. */
+    add: { column: string; cards: string; had: Set<string>; button: Element } | null;
+  }>({
+    focusCard: null,
+    focusColumn: null,
+    flip: null,
+    morphs: new Map(),
+    said: null,
+    add: null,
+  });
+  // The cards at the last render: one that was not among them has just arrived.
+  const known = useRef<Set<string> | null>(null);
   const slides = useRef(new Map<Element, Animation>());
 
   const titleOf = (id: string) => columns.find((column) => column.id === id)?.title ?? id;
@@ -110,6 +122,23 @@ export function KanbanRoot<T extends KanbanItem>({
     if (focus) {
       pending.current.focusColumn = { id, slot: to ? "kanban-strip" : "kanban-collapse" };
     }
+  };
+  /** Which cards are where, to tell a change of the cards from any other render. */
+  const layoutOf = () =>
+    JSON.stringify(columns.map((column) => [column.id, column.items.map((item) => item.id)]));
+  const addTo = (column: KanbanColumn<T>, button: Element) => {
+    pending.current.add = {
+      column: column.id,
+      cards: layoutOf(),
+      had: new Set(column.items.map((item) => item.id)),
+      button,
+    };
+    onAddCard?.(column);
+  };
+  // Focus that leaves the button is the app's to place.
+  const leftAdd = (button: Element) => {
+    const root = button.getRootNode() as Document | ShadowRoot;
+    if (root.activeElement !== button) pending.current.add = null;
   };
   const snap = () => {
     if (rowRef.current) pending.current.flip = snapshot(rowRef.current);
@@ -214,6 +243,17 @@ export function KanbanRoot<T extends KanbanItem>({
     announce(asked.to ? L.collapsed(titleOf(asked.id)) : L.expanded(titleOf(asked.id)));
   });
   useBeforePaint(() => {
+    const before = known.current;
+    const now = new Set(columns.flatMap((column) => column.items.map((item) => item.id)));
+    known.current = now;
+    const row = rowRef.current;
+    if (!before || !row) return;
+    const added = new Set([...now].filter((id) => !before.has(id)));
+    if (!added.size) return;
+    // A move or a menu entry measured the board first: its slide takes the others along.
+    enter(row, added, { still: prefersReducedMotion(), slides: !pending.current.flip });
+  });
+  useBeforePaint(() => {
     const row = rowRef.current;
     const { flip } = pending.current;
     if (!row || !flip) return;
@@ -244,6 +284,25 @@ export function KanbanRoot<T extends KanbanItem>({
         preventScroll: true,
       });
     }
+  });
+  useEffect(() => {
+    const row = rowRef.current;
+    const { add } = pending.current;
+    if (!row || !add || add.cards === layoutOf()) return;
+    pending.current.add = null;
+    const items = columns.find((column) => column.id === add.column)?.items ?? [];
+    const [added, ...others] = items.filter((item) => !add.had.has(item.id));
+    if (!added || others.length || items.length !== add.had.size + 1) return;
+    const root = add.button.getRootNode() as Document | ShadowRoot;
+    if (root.activeElement !== add.button) return;
+    const el = cardOf(row, added.id);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    // To where it lands, not to where it starts dropping from.
+    const runs = el.getAnimations();
+    for (const run of runs) run.cancel();
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    for (const run of runs) run.play();
   });
   useEffect(() => {
     // A finger carrying a card must not scroll the page. The browser decides whether a touch may
@@ -473,6 +532,19 @@ export function KanbanRoot<T extends KanbanItem>({
                   icon={<Glyph d={ICONS.collapse} />}
                   onClick={() => fold(column.id, true, true)}
                 />
+                {onAddCard ? (
+                  <IconButton
+                    data-slot="kanban-add"
+                    variant="ghost"
+                    size="sm"
+                    className={cn(kanbanSlots.tool, kanbanSlots.add)}
+                    aria-label={L.addCardTo(column.title)}
+                    title={L.addCardTo(column.title)}
+                    icon={<Glyph d={ICONS.add} />}
+                    onClick={(e) => addTo(column, e.currentTarget)}
+                    onBlur={(e) => leftAdd(e.currentTarget)}
+                  />
+                ) : null}
                 <KanbanColumnMenu
                   label={L.columnMenu(column.title)}
                   items={menuItems(column)}
@@ -489,6 +561,19 @@ export function KanbanRoot<T extends KanbanItem>({
             <ul data-slot="kanban-list" className={kanbanSlots.list}>
               {cardsIn(column)}
             </ul>
+            {onAddCard ? (
+              <Button
+                data-slot="kanban-add-footer"
+                variant="ghost"
+                size="sm"
+                className={kanbanSlots.addFooter}
+                startIcon={<Glyph d={ICONS.add} />}
+                onClick={(e) => addTo(column, e.currentTarget)}
+                onBlur={(e) => leftAdd(e.currentTarget)}
+              >
+                {L.addCard}
+              </Button>
+            ) : null}
           </div>
         )}
       </section>

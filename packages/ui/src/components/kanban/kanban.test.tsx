@@ -910,7 +910,9 @@ describe("rest", () => {
 describe("parts", () => {
   test("every element the board draws has a data-slot", async () => {
     const menu = (): KanbanMenuItem[] => [{ id: "p", label: "Priority", onSelect: () => {} }];
-    await render(<Board movable columnMenu={menu} defaultCollapsed={["done"]} />);
+    await render(
+      <Board movable columnMenu={menu} defaultCollapsed={["done"]} onAddCard={() => {}} />,
+    );
     const clock = frames();
     const missing = () =>
       [...q(slot("kanban")).querySelectorAll("div, span, ul, li, button")]
@@ -980,6 +982,287 @@ describe("parts", () => {
     expect(column("doing").dataset.collapsed).toBeUndefined();
     up(to.x, to.y);
     await clock.step(150);
+  });
+});
+
+/** A board whose app answers "add" with `add`: by default, one card at the column's end. */
+function Adding({
+  add = (columns, id) =>
+    columns.map((column) =>
+      column.id === id ? { ...column, items: [...column.items, card("new")] } : column,
+    ),
+  onAdd,
+  columns: start = BOARD,
+  ...props
+}: Extra & {
+  add?: (columns: Column[], id: string) => Column[];
+  onAdd?: (column: Column) => void;
+}): ReactElement {
+  const [columns, setColumns] = useState(start);
+  return (
+    <div style={{ inlineSize: 900 }}>
+      <Kanban.Root<Card>
+        columns={columns}
+        getLabel={(item) => item.title}
+        renderCard={(item) => <p style={{ margin: 0 }}>{item.title}</p>}
+        onMove={(move) => setColumns((all) => moved(all, move))}
+        onAddCard={(column) => {
+          onAdd?.(column);
+          setColumns((all) => add(all, column.id));
+        }}
+        {...props}
+      />
+    </div>
+  );
+}
+
+const plus = (id: string) => q<HTMLButtonElement>(`[data-id="${id}"] ${slot("kanban-add")}`);
+const footer = (id: string) =>
+  q<HTMLButtonElement>(`[data-id="${id}"] ${slot("kanban-add-footer")}`);
+const append = (columns: Column[], id: string, ...cards: string[]) =>
+  columns.map((column) =>
+    column.id === id ? { ...column, items: [...column.items, ...cards.map(card)] } : column,
+  );
+
+/** Records what WAAPI was asked to do. */
+function animations() {
+  const runs: { el: Element; frames: Keyframe[] }[] = [];
+  const native = Element.prototype.animate;
+  const spy = vi.spyOn(Element.prototype, "animate").mockImplementation(function (
+    this: Element,
+    ...args
+  ) {
+    runs.push({ el: this, frames: args[0] as Keyframe[] });
+    return native.apply(this, args);
+  });
+  onTestFinished(() => spy.mockRestore());
+  return runs;
+}
+
+describe("add a card", () => {
+  test("without onAddCard there are no add buttons", async () => {
+    await render(<Board />);
+    expect(all(slot("kanban-add"))).toHaveLength(0);
+    expect(all(slot("kanban-add-footer"))).toHaveLength(0);
+  });
+
+  test("each open column draws both, and a strip neither", async () => {
+    await render(<Adding defaultCollapsed={["done"]} />);
+    expect(all(slot("kanban-add"))).toHaveLength(2);
+    expect(all(slot("kanban-add-footer"))).toHaveLength(2);
+    expect(plus("todo").getAttribute("aria-label")).toBe("Add card to To do");
+    expect(footer("todo").textContent).toBe("Add card");
+    expect(plus("todo").classList.contains("ow-kanban__add")).toBe(true);
+    expect(footer("todo").classList.contains("ow-kanban__add-footer")).toBe(true);
+    // In the header before the menu; the footer after the list.
+    const menu = column("todo").querySelector(slot("kanban-menu-trigger")) as Element;
+    expect(plus("todo").compareDocumentPosition(menu)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(footer("todo").previousElementSibling?.getAttribute("data-slot")).toBe("kanban-list");
+  });
+
+  test("the footer follows the Empty block, and labels replace both names", async () => {
+    await render(
+      <Adding labels={{ addCard: "Tambah kartu", addCardTo: (c) => `Tambah ke ${c}` }} />,
+    );
+    expect(plus("done").getAttribute("aria-label")).toBe("Tambah ke Done");
+    expect(footer("done").textContent).toBe("Tambah kartu");
+    expect(footer("done").previousElementSibling?.textContent).toBe("Drop cards here");
+  });
+
+  test("both call onAddCard with the column", async () => {
+    const onAdd = vi.fn();
+    await render(<Adding onAdd={onAdd} add={(columns) => columns} />);
+    await userEvent.click(plus("doing"));
+    await userEvent.click(footer("done"));
+    expect(onAdd.mock.calls.map(([c]) => c)).toEqual([BOARD[1], BOARD[2]]);
+  });
+
+  for (const [name, button] of [
+    ["header", plus],
+    ["footer", footer],
+  ] as const) {
+    test(`focus goes to the card the ${name} button added`, async () => {
+      await render(<Adding />);
+      button("todo").focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.poll(() => document.activeElement).toBe(cardEl("new"));
+    });
+  }
+
+  test("the new card is scrolled into view", async () => {
+    const many = append(BOARD, "todo", "e", "f", "g", "h", "i", "j", "k", "l");
+    await render(
+      <div style={{ blockSize: 200, overflow: "auto" }} data-testid="scroller">
+        <Adding columns={many} />
+      </div>,
+    );
+    plus("todo").focus({ preventScroll: true });
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => document.activeElement).toBe(cardEl("new"));
+    const view = q('[data-testid="scroller"]').getBoundingClientRect();
+    await expect
+      .poll(() => cardEl("new").getBoundingClientRect().bottom)
+      .toBeLessThanOrEqual(view.bottom + 1);
+  });
+
+  test("focus stays put unless that column gained exactly one card", async () => {
+    for (const add of [
+      (columns: Column[], id: string) => append(columns, id, "x", "y"),
+      (columns: Column[]) => append(columns, "done", "x"),
+      (columns: Column[]) => columns,
+    ]) {
+      const screen = await render(<Adding add={add} />);
+      plus("todo").focus();
+      await userEvent.keyboard("{Enter}");
+      await macro();
+      expect(document.activeElement).toBe(plus("todo"));
+      await screen.unmount();
+    }
+  });
+
+  test("an app that moves focus, as a dialog does, keeps it", async () => {
+    let add = () => {};
+    function Dialogish() {
+      const [columns, setColumns] = useState(BOARD);
+      add = () => setColumns((all) => append(all, "todo", "new"));
+      return (
+        <>
+          <input aria-label="Title" />
+          <Kanban.Root<Card>
+            columns={columns}
+            renderCard={(item) => item.title}
+            onMove={() => {}}
+            onAddCard={() => q("input").focus()}
+          />
+        </>
+      );
+    }
+    await render(<Dialogish />);
+    await userEvent.click(footer("todo"));
+    expect(document.activeElement).toBe(q("input"));
+    add();
+    await expect.poll(() => ids("todo")).toContain("new");
+    expect(document.activeElement).toBe(q("input"));
+    // Nor once focus has come back to the button, as a closing dialog returns it.
+    await userEvent.click(footer("todo"));
+    footer("todo").focus();
+    add = () => {};
+    await macro();
+    expect(document.activeElement).toBe(footer("todo"));
+  });
+
+  test("a card added later, once focus has been away, takes no focus", async () => {
+    let add = () => {};
+    function Later() {
+      const [columns, setColumns] = useState(BOARD);
+      add = () => setColumns((all) => append(all, "todo", "new"));
+      return (
+        <Kanban.Root<Card>
+          columns={columns}
+          renderCard={(item) => item.title}
+          onMove={() => {}}
+          onAddCard={() => {}}
+        />
+      );
+    }
+    await render(<Later />);
+    plus("todo").focus();
+    await userEvent.keyboard("{Enter}");
+    cardEl("a").focus();
+    plus("todo").focus();
+    add();
+    await expect.poll(() => ids("todo")).toContain("new");
+    await macro();
+    expect(document.activeElement).toBe(plus("todo"));
+  });
+
+  test("the buttons are not drag handles", async () => {
+    await render(<Adding onColumnMove={() => {}} />);
+    const clock = frames();
+    for (const el of [plus("todo"), footer("todo")]) {
+      const at_ = middle(el);
+      down(el, at_.x, at_.y);
+      move(at_.x + 60, at_.y);
+      await clock.step(3);
+      expect(q(slot("kanban")).dataset.dragging).toBeUndefined();
+      up(at_.x + 60, at_.y);
+    }
+  });
+
+  test("a drag measures the same with them, and they stay below the gap, out of reach", async () => {
+    const measure = async (withAdd: boolean) => {
+      const screen = await render(<Board onAddCard={withAdd ? () => {} : undefined} />);
+      const clock = frames();
+      const from = grab("a");
+      down(cardEl("a"), from.x, from.y);
+      move(from.x + 30, from.y);
+      await clock.step(8);
+      const target = middle(cardEl("d"));
+      move(target.x, target.y + 30);
+      await clock.step(90);
+      const gap = column("doing").querySelector(slot("kanban-gap")) as HTMLElement;
+      const out = {
+        gap: gap.getBoundingClientRect().height,
+        index: [...(gap.parentElement as Element).children].indexOf(gap),
+        card: cardEl("d").getBoundingClientRect().top,
+      };
+      if (withAdd) {
+        expect(footer("doing").getBoundingClientRect().top).toBeGreaterThanOrEqual(
+          gap.getBoundingClientRect().bottom - 0.5,
+        );
+        for (const el of [plus("doing"), footer("doing")]) {
+          expect(getComputedStyle(el).pointerEvents).toBe("none");
+        }
+      }
+      up(target.x, target.y + 30);
+      await clock.step(200);
+      clock.restore();
+      await screen.unmount();
+      return out;
+    };
+    expect(await measure(true)).toEqual(await measure(false));
+  });
+
+  test("a new card drops in and those below slide down; nothing enters on mount", async () => {
+    const runs = animations();
+    await render(
+      <Adding
+        add={(columns, id) =>
+          columns.map((c) => (c.id === id ? { ...c, items: [card("new"), ...c.items] } : c))
+        }
+      />,
+    );
+    expect(runs).toHaveLength(0);
+    await userEvent.click(plus("todo"));
+    await expect.poll(() => ids("todo")).toEqual(["new", "a", "b", "c"]);
+    const own = (el: Element) => runs.filter((run) => run.el === el).map((run) => run.frames);
+    expect(own(cardEl("new"))[0]?.[0]).toMatchObject({ opacity: 0 });
+    expect(String(own(cardEl("new"))[0]?.[0]?.transform)).toContain("translateY(-");
+    const push = cardEl("new").offsetHeight + 8;
+    for (const id of ["a", "b", "c"]) {
+      expect(own(cardEl(id))[0]?.[0]?.transform).toBe(`translateY(${-push}px)`);
+    }
+    expect(own(cardEl("d"))).toHaveLength(0);
+    await settle({ maxMs: 4000 });
+    expect(await measureIdle(500)).toEqual({ rafCalls: 0, runningAnimations: [] });
+  });
+
+  test("with reduced motion a new card only fades in", async () => {
+    await commands.setReducedMotion("reduce");
+    onTestFinished(() => commands.setReducedMotion("no-preference"));
+    const runs = animations();
+    await render(<Adding />);
+    await userEvent.click(footer("todo"));
+    await expect.poll(() => runs.length).toBe(1);
+    expect(runs[0]?.frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+  });
+
+  test("opening a column, or moving a card, is not a card arriving", async () => {
+    await render(<Adding defaultCollapsed={["doing"]} />);
+    const runs = animations();
+    await userEvent.click(q(slot("kanban-strip")));
+    await expect.poll(() => ids("doing")).toEqual(["d"]);
+    expect(runs.some((run) => run.el === cardEl("d"))).toBe(false);
   });
 });
 

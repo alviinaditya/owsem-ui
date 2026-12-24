@@ -2173,6 +2173,10 @@ import { Kanban } from "owsem-ui/owsem"; // or "@/components/owsem/kanban"
 - `collapsed`, `defaultCollapsed`, `onCollapsedChange`: the collapsed columns' ids.
 - Menu entries: `checked` makes choices (two or more in a `section` are radio items); the board
   adds Collapse and, with `onColumnMove`, Move left and Move right.
+- `onAddCard(column)`: draws a "+" in each open column's header (`kanban-add`) and an "Add card"
+  button under its cards (`kanban-add-footer`); labels `addCardTo(column)` and `addCard`. Append to
+  `columns`, or open your own dialog and append on submit. Focus moves to the new card only if the
+  next change of cards adds exactly one to that column while focus stayed on the button.
 - `labels` replaces every built-in string; pass `aria-label` to name the board.
 - Style the parts by `data-slot` (`kanban-column`, `kanban-card`, `kanban-header`, `kanban-strip`,
   and more): the lifted card and its ghost are cards too, so one rule covers them. A button or link

@@ -64,7 +64,10 @@ const COLUMNS: KanbanColumn<Item>[] = [
   { id: "done", title: "Done", items: [] },
 ];
 
-const make = (name: string, extra: { movable?: boolean; collapsed?: string[] } = {}): Case => {
+const make = (
+  name: string,
+  extra: { movable?: boolean; collapsed?: string[]; add?: boolean } = {},
+): Case => {
   const view = (Kit: typeof CssKanban): ReactElement => (
     // Fixed boxes (the lifted card, the goo) sit in each side, and the board finds them there.
     <div style={{ transform: "translate(0)", inlineSize: 336, blockSize: 280 }}>
@@ -72,6 +75,7 @@ const make = (name: string, extra: { movable?: boolean; collapsed?: string[] } =
         columns={COLUMNS}
         defaultCollapsed={extra.collapsed}
         onColumnMove={extra.movable ? () => {} : undefined}
+        onAddCard={extra.add ? () => {} : undefined}
         renderCard={(item) => <span>{item.id}</span>}
         onMove={() => {}}
       />
@@ -83,6 +87,7 @@ const make = (name: string, extra: { movable?: boolean; collapsed?: string[] } =
 const cases: Case[] = [
   make("plain"),
   make("movable", { movable: true }),
+  make("add", { add: true, movable: true }),
   make("collapsed", { collapsed: ["todo", "done"] }),
 ];
 

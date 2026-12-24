@@ -8,4 +8,5 @@ where it will go with one gap and a faded copy, and lands with a plop. Columns c
 that open under a held card, have a menu that pours out of its button (with your own entries, such
 as sorting), and can be dragged by their header with `onColumnMove`. Everything also works from the
 keyboard, with each step announced, and reduced motion keeps the moves without the liquid. It has no
-drag or motion library behind it, and nothing runs at rest.
+drag or motion library behind it, and nothing runs at rest. With `onAddCard`, each column also draws
+a "+" in its header and an "Add card" button under its cards; a card that arrives drops in.

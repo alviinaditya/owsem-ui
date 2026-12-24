@@ -73,6 +73,53 @@ export function slide(
   }
 }
 
+/** The least a card moves as it drops in, in px. */
+const DROP = 10;
+
+/**
+ * Cards new to the board drop into place. With `slides`, what they pushed down slides there, unless
+ * the caller has already measured a slide for this change. `still` only fades them in.
+ */
+export function enter(
+  row: Element,
+  added: Set<string>,
+  { still, slides }: { still: boolean; slides: boolean },
+): void {
+  for (const column of columnsOf(row)) {
+    let push = 0; // how far the new cards above have moved what follows
+    let old = 0;
+    const cards = cardsOf(column);
+    for (const card of cards) {
+      const by = push ? [{ transform: `translateY(${-push}px)` }, { transform: "none" }] : null;
+      if (added.has(card.dataset.id ?? "")) {
+        if (still) card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+        else {
+          card.animate(
+            [
+              { opacity: 0, transform: `translateY(${-DROP - push}px)` },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+          );
+        }
+        push += card.offsetHeight + (Number.parseFloat(getComputedStyle(card).marginBottom) || 0);
+      } else {
+        old++;
+        if (by && slides && !still) springAnimate(card, by, SLIDE);
+      }
+    }
+    // The footer button goes down with them; an empty column's slot had its room already.
+    const footer = column.querySelector(':scope > * > [data-slot="kanban-add-footer"]');
+    if (footer && push && old && slides && !still) {
+      springAnimate(
+        footer,
+        [{ transform: `translateY(${-push}px)` }, { transform: "none" }],
+        SLIDE,
+      );
+    }
+  }
+}
+
 const morphs = new WeakMap<Element, Animation>();
 
 /** A column that collapsed or opened grows or shrinks to its new size from its old one. */

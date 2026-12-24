@@ -44,6 +44,10 @@ export type KanbanLabels = {
   /** The carried card left the board's data. */
   removed: (card: string) => string;
   columnMenu: (column: string) => string;
+  /** The footer button's words. */
+  addCard: string;
+  /** The header's "+" button. */
+  addCardTo: (column: string) => string;
   collapse: (column: string) => string;
   expand: (column: string, count: number) => string;
   collapseItem: string;
@@ -68,6 +72,8 @@ export const KANBAN_LABELS: KanbanLabels = {
   cancelled: (card) => `${card} is back where it was.`,
   removed: (card) => `${card} is no longer on the board.`,
   columnMenu: (column) => `${column} column menu`,
+  addCard: "Add card",
+  addCardTo: (column) => `Add card to ${column}`,
   collapse: (column) => `Collapse ${column}`,
   expand: (column, n) => `Expand ${column}, ${n} ${n === 1 ? "card" : "cards"}`,
   collapseItem: "Collapse column",
@@ -95,6 +101,13 @@ export interface KanbanRootProps<T extends KanbanItem>
    * Reorder `columns` to match.
    */
   onColumnMove?: ((move: KanbanColumnMove) => void) | undefined;
+  /**
+   * Draws "add" buttons in every open column: a "+" in its header and one under its last card.
+   * Both call this with the column; add the card to `columns`, or open your own form. A card that
+   * arrives drops in. Focus moves to it only if your next change to the cards adds exactly one to
+   * that column while focus has stayed on the button, so a dialog keeps its own focus flow.
+   */
+  onAddCard?: ((column: KanbanColumn<T>) => void) | undefined;
   /** The collapsed columns' ids, when controlled. */
   collapsed?: string[] | undefined;
   defaultCollapsed?: string[] | undefined;

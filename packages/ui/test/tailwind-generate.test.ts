@@ -61,6 +61,7 @@ describe("src/tailwind (generated)", () => {
       "lib/glide/glide.ts",
       "lib/glide/use-glide.tsx",
       "lib/glyph.tsx",
+      "lib/goo.tsx",
       "lib/keep-focus.ts",
       "lib/merge-refs.ts",
       "lib/overflow-track.ts",
@@ -71,6 +72,7 @@ describe("src/tailwind (generated)", () => {
       "lib/scroll-buttons.tsx",
       "lib/scroll-lock.ts",
       "lib/shake.ts",
+      "lib/spring.ts",
       "lib/style-vars.ts",
       "lib/use-before-paint.ts",
       "lib/use-exit.ts",
@@ -135,7 +137,7 @@ describe("src/tailwind (generated)", () => {
         .filter((name): name is string => !!name),
     );
     expect([...folders].sort()).toEqual([...components].sort());
-    expect(folders.size).toBe(71);
+    expect(folders.size).toBe(72);
   });
 
   test("a listed component without a Tailwind variants file fails, naming it", () => {

@@ -1,0 +1,502 @@
+@import "../button/button.css";
+@import "../menu/menu.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * Kanban. Columns are wells, cards are raised surfaces on them. A card's body turns to liquid
+ * while it is carried: shapes in a goo layer in the card's own fill, its content crisp above.
+ * Nothing animates at rest.
+ */
+@layer owsem.components {
+  .ow-kanban {
+    --_fg: var(--ow-fg);
+    --_muted: var(--ow-muted);
+    --_tint: color-mix(in oklab, var(--ow-fg) 7%, transparent);
+    --_line: color-mix(in oklab, var(--ow-fg) 16%, transparent);
+    --_card-bg: var(--ow-raised-bg);
+    --_column-radius: calc(var(--ow-radius) + 2px);
+    --_card-radius: max(0px, var(--ow-radius) - 2px);
+    min-inline-size: 0;
+    color: var(--_fg);
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .ow-kanban[data-dragging],
+  .ow-kanban[data-dragging] * {
+    cursor: grabbing;
+  }
+
+  .ow-kanban__anchor {
+    position: fixed;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+  }
+
+  .ow-kanban__sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ow-kanban__board {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement (NF-1) */
+    scrollbar-width: thin;
+    /* Room for a focus ring and a lifted column's shadow, which a scroller would cut. */
+    padding: 3px 3px 8px;
+  }
+
+  .ow-kanban__row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    inline-size: max-content;
+    min-inline-size: 100%;
+  }
+
+  /* Where the lifted column will land: a hatched outline of it. */
+  .ow-kanban__placeholder {
+    position: absolute;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--_line);
+    border-radius: var(--_column-radius);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 7px, var(--_tint) 7px 8px);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .ow-kanban__column {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 17rem;
+    padding: 10px 10px 6px;
+    border-radius: var(--_column-radius);
+    /* Invisible until forced colors draw it as the edge (DP-8). */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background: var(--ow-well-bg);
+    transition: box-shadow 220ms var(--ow-ease-out);
+  }
+
+  .ow-kanban__column[data-morphing] {
+    overflow: hidden;
+  }
+
+  .ow-kanban__column[data-lifted] {
+    z-index: 5;
+    transform-origin: 50% 0;
+    box-shadow: var(--ow-popup-shadow);
+  }
+
+  .ow-kanban__column[data-collapsed] {
+    inline-size: 3rem;
+    padding: 6px;
+  }
+
+  .ow-kanban__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 30px;
+    padding-block-end: 8px;
+    padding-inline-start: 6px;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .ow-kanban__header[data-movable] {
+    cursor: grab;
+  }
+
+  .ow-kanban__title {
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ow-kanban__count {
+    padding: 2px 8px;
+    /* literal: a pill, whatever the theme's radius */
+    border-radius: 999px;
+    background: var(--_tint);
+    color: var(--_muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ow-kanban__tools {
+    display: flex;
+    gap: 2px;
+    margin-inline-start: auto;
+  }
+
+  /* Small round buttons, 28px on the Button's own geometry. */
+  .ow-button.ow-kanban__tool {
+    --py: 0.4615em;
+    /* literal: a circle */
+    --_radius: 999px;
+    --_ink: var(--_muted);
+    flex: none;
+  }
+
+  .ow-button.ow-kanban__tool:hover,
+  .ow-button.ow-kanban__tool[data-popup-open] {
+    --_ink: var(--_fg);
+  }
+
+  .ow-kanban__strip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 208px;
+    margin: 0;
+    padding: 6px 0 10px;
+    overflow: hidden;
+    border: 0;
+    border-radius: calc(var(--_column-radius) - 6px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .ow-kanban__strip:hover {
+    background: var(--_tint);
+  }
+
+  /* biome-ignore lint/style/noDescendingSpecificity: a different element from the ones above */
+  .ow-kanban__strip > * {
+    position: relative;
+  }
+
+  .ow-kanban__strip-title {
+    writing-mode: vertical-rl;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  .ow-kanban__strip-count {
+    order: -1;
+  }
+
+  .ow-kanban__strip-icon {
+    display: grid;
+    margin-block-start: auto;
+    color: var(--_muted);
+  }
+
+  .ow-kanban__strip:focus-visible {
+    outline: 2px solid var(--ow-focus);
+    outline-offset: 1px;
+  }
+
+  /* A held card is about to open it: the strip fills from the bottom to show the wait. */
+  .ow-kanban__column[data-armed] .ow-kanban__strip::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklab, var(--ow-accent) 16%, transparent);
+    transform-origin: 50% 100%;
+    animation: ow-kanban-arm var(--_arm, 650ms) linear both;
+    will-change: transform;
+  }
+
+  /* A strip or a column that just took the other's place fades in. */
+  .ow-kanban__column > [data-fresh] {
+    animation: ow-kanban-fresh 280ms 60ms var(--ow-ease-out) both;
+  }
+
+  .ow-kanban__list {
+    min-block-size: 56px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ow-kanban__card {
+    position: relative;
+    box-sizing: border-box;
+    display: block;
+    margin: 0 0 8px;
+    padding: 12px 14px;
+    border-radius: var(--_card-radius);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    background-color: var(--_card-bg);
+    box-shadow: var(--ow-surface-shadow);
+    cursor: grab;
+    touch-action: manipulation;
+    /* biome-ignore lint/nursery/useBaseline: progressive enhancement */
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .ow-kanban__card:focus-visible {
+    outline: 2px solid var(--ow-focus);
+    outline-offset: 2px;
+  }
+
+  /* The lifted copy follows the pointer; the loop places it. */
+  .ow-kanban__card--lifted {
+    --_lift: 0;
+    position: fixed;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    z-index: 3;
+    margin: 0;
+    cursor: grabbing;
+    will-change: transform;
+    /* literal: a neutral shadow that grows as the card lifts */
+    box-shadow: 0 calc(2px + 16px * var(--_lift)) calc(8px + 30px * var(--_lift))
+      calc(-4px - 8px * var(--_lift)) rgb(0 0 0 / calc(0.1 + 0.2 * var(--_lift)));
+  }
+
+  /* As liquid, its body is drawn by the goo layer. */
+  .ow-kanban__card--lifted[data-liquid] {
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  .ow-kanban__gap {
+    overflow: hidden;
+    list-style: none;
+  }
+
+  .ow-kanban__card--ghost {
+    position: static;
+    margin: 0;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .ow-kanban__ghost-content {
+    animation: ow-kanban-fresh 220ms var(--ow-ease-out) both;
+  }
+
+  .ow-kanban__empty {
+    display: grid;
+    place-items: center;
+    block-size: 48px;
+    margin-block-end: 8px;
+    border: 1.5px dashed var(--_line);
+    border-radius: var(--_card-radius);
+    color: var(--_muted);
+    font-size: 0.8125rem;
+    list-style: none;
+  }
+
+  .ow-kanban__goo {
+    position: fixed;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    z-index: 2;
+    pointer-events: none;
+    filter: var(--_goo);
+    will-change: transform;
+  }
+
+  /* literal: a neutral shadow that grows as the card lifts */
+  .ow-kanban__goo[data-shadow] {
+    --_lift: 0;
+    /* literal: a neutral shadow that grows as the card lifts */
+    filter: var(--_goo)
+      drop-shadow(
+        0 calc(2px + 12px * var(--_lift)) calc(6px + 16px * var(--_lift))
+          rgb(0 0 0 / calc(0.08 + 0.13 * var(--_lift)))
+      );
+  }
+
+  .ow-kanban__blob {
+    position: absolute;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    background: var(--_fill);
+  }
+
+  /*
+   * The column menu. While it pours out, the goo draws its body, so the popup is only its
+   * entries; at rest the popup has its fill and the joint to its button is a plain shape.
+   */
+  .ow-kanban__menu-positioner[data-pour="rest"] {
+    /* literal: a neutral shadow around the panel and its joint as one */
+    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.18)) drop-shadow(0 0 1px rgb(0 0 0 / 0.14));
+  }
+
+  .ow-menu__popup.ow-kanban__menu {
+    position: relative;
+    z-index: 1;
+    min-inline-size: 13rem;
+  }
+
+  .ow-kanban__menu-positioner[data-pour] > .ow-menu__popup.ow-kanban__menu {
+    transform: none;
+    box-shadow: none;
+    transition: none;
+  }
+
+  .ow-kanban__menu-positioner[data-pour]
+    > .ow-menu__popup.ow-kanban__menu:is([data-ending-style], [data-starting-style]) {
+    opacity: 1;
+  }
+
+  .ow-kanban__menu-positioner[data-pour="moving"] > .ow-menu__popup.ow-kanban__menu {
+    background-color: transparent;
+  }
+
+  .ow-kanban__menu-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1rem;
+    color: var(--ow-muted);
+  }
+
+  [aria-checked="true"] > .ow-kanban__menu-icon {
+    color: inherit;
+  }
+
+  .ow-kanban__pour {
+    position: absolute;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    display: none;
+    pointer-events: none;
+  }
+
+  .ow-kanban__menu-positioner[data-pour] > .ow-kanban__pour {
+    display: block;
+  }
+
+  .ow-kanban__pour-goo {
+    position: absolute;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    display: block;
+  }
+
+  /* literal: the goo's own shadow while it pours */
+  .ow-kanban__menu-positioner[data-pour="moving"] {
+    /* literal: a neutral shadow under the liquid */
+    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.18));
+  }
+
+  .ow-kanban__pour-drop {
+    position: absolute;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    border-radius: 50%;
+    background: var(--ow-raised-bg);
+  }
+
+  .ow-kanban__pour-bud {
+    position: absolute;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: visible;
+    fill: var(--ow-raised-bg);
+  }
+
+  .ow-kanban__menu-positioner[data-pour="moving"] .ow-kanban__pour-bud,
+  .ow-kanban__menu-positioner[data-pour="rest"] .ow-kanban__pour-goo {
+    display: none;
+  }
+
+  .ow-kanban__pour-dots {
+    position: absolute;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    top: 0;
+    /* biome-ignore lint/nursery/useLogicalProperties: a transform counts from the physical corner */
+    left: 0;
+    display: grid;
+    place-items: center;
+    color: var(--ow-fg);
+  }
+
+  @keyframes ow-kanban-arm {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes ow-kanban-fresh {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ow-kanban__ghost-content,
+    .ow-kanban__column > [data-fresh],
+    .ow-kanban__column[data-armed] .ow-kanban__strip::before {
+      animation: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .ow-kanban__card,
+    .ow-kanban__column {
+      outline-color: var(--ow-edge);
+    }
+
+    .ow-kanban__empty,
+    .ow-kanban__placeholder {
+      border-color: var(--ow-edge);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ow-kanban__card:focus-visible,
+    .ow-kanban__strip:focus-visible {
+      outline-color: Highlight;
+    }
+
+    .ow-kanban__count {
+      border: 1px solid CanvasText;
+    }
+  }
+}

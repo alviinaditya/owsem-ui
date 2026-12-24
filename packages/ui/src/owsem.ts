@@ -4,6 +4,7 @@ export * from "./components/color-picker";
 export * from "./components/command-menu";
 export * from "./components/copy-button";
 export * from "./components/icon-morph";
+export * from "./components/kanban";
 export * from "./components/lumen-rail-nav";
 export * from "./components/number-ticker";
 export * from "./components/password-input";

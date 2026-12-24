@@ -115,6 +115,7 @@ import {
   radioGroupSlots,
   radioGroupVariants,
 } from "../src/tailwind/radio-group/radio-group-variants";
+import { relativeTimeSlots } from "../src/tailwind/relative-time/relative-time-variants";
 import { scrollAreaSlots } from "../src/tailwind/scroll-area/scroll-area-variants";
 import {
   searchInputSlots,
@@ -184,6 +185,7 @@ const all = classNames(
     kbdSlots,
     menuSlots,
     mentionInputSlots,
+    relativeTimeSlots,
     meterSlots,
     navigationMenuSlots,
     numberFieldSlots,

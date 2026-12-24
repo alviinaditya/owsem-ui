@@ -57,6 +57,7 @@ describe("src/tailwind (generated)", () => {
     ).toEqual([
       "lib/checkbox-group-size.ts",
       "lib/cn.ts",
+      "lib/day.ts",
       "lib/glide/glide-variants.ts",
       "lib/glide/glide.ts",
       "lib/glide/use-glide.tsx",
@@ -72,6 +73,7 @@ describe("src/tailwind (generated)", () => {
       "lib/scroll-lock.ts",
       "lib/shake.ts",
       "lib/style-vars.ts",
+      "lib/ticker.ts",
       "lib/use-before-paint.ts",
       "lib/use-exit.ts",
       "lib/use-locked.ts",
@@ -135,7 +137,7 @@ describe("src/tailwind (generated)", () => {
         .filter((name): name is string => !!name),
     );
     expect([...folders].sort()).toEqual([...components].sort());
-    expect(folders.size).toBe(72);
+    expect(folders.size).toBe(73);
   });
 
   test("a listed component without a Tailwind variants file fails, naming it", () => {

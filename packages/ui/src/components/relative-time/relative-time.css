@@ -1,0 +1,9 @@
+@layer owsem.tokens, owsem.components;
+
+/* Figures of one width, so a text that counts does not shift what follows it. */
+@layer owsem.components {
+  .ow-relative-time {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}

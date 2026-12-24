@@ -103,6 +103,8 @@ export default [
   // A textarea, its mirror, the list at the caret, and the markup read and written. 8 kB with room,
   // since CI measures about 110 B more than a local build.
   entry("mention-input", "dist/components/mention-input/index.js", "8.5 kB"),
+  // Intl formats and one <time>.
+  entry("relative-time", "dist/components/relative-time/index.js", "3 kB"),
   entry("password-input", "dist/components/password-input/index.js", "8 kB"),
   entry("search-input", "dist/components/search-input/index.js", "8 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.

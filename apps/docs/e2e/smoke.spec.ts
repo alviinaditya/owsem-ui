@@ -127,6 +127,8 @@ for (const path of [
   "/id/progress-steps",
   "/en/mention-input",
   "/id/mention-input",
+  "/en/relative-time",
+  "/id/relative-time",
   "/en/tag-input",
   "/id/tag-input",
   "/en/textarea",

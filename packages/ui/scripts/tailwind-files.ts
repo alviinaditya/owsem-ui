@@ -76,6 +76,7 @@ export const components: string[] = [
   "pagination",
   "tag-input",
   "mention-input",
+  "relative-time",
   "textarea",
   "password-input",
   "search-input",

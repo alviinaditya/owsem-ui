@@ -178,6 +178,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
 **Sidebar**, **Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**, **Mention Input**,
+**Relative Time**,
 and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
@@ -2664,6 +2665,22 @@ import { MentionInput, parseMentions } from "owsem-ui/owsem"; // or "@/component
 - Put `name` on the Root, not on `Field.Root`: the textarea holds the text as shown, and a hidden
   input submits the stored string.
 - The textarea is a `combobox`; Escape shuts the list and keeps the text.
+
+### Relative Time
+
+"2 hours ago" or "in 3 days" in a `<time>`, kept up to date by one shared timer. Registry item:
+`relative-time`.
+
+```tsx
+import { RelativeTime } from "owsem-ui/owsem"; // or "@/components/owsem/relative-time"
+<RelativeTime date={comment.at} />
+<RelativeTime date={task.due} locale="id-ID" formatStyle="short" />
+<RelativeTime date={user.joinedAt} absoluteAfter={Number.POSITIVE_INFINITY} />
+```
+
+- Props: `date`, `now` (holds still), `locale` ("en-US"), `timeZone`, `formatStyle` ("long"; `style`
+  is the CSS one), `absoluteAfter` (ms, a week), `format`, `render`.
+- The server writes the date; the relative text takes its place after hydration.
 
 ### Password Input
 

@@ -65,6 +65,7 @@ import {
   NumberTicker,
   PasswordInput,
   ProgressSteps,
+  RelativeTime,
   SearchInput,
   Sidebar,
   SpotlightCard,
@@ -1406,6 +1407,9 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         minRows={1}
       />
     </div>
+  ),
+  "relative-time": () => (
+    <RelativeTime date="2026-12-25T10:00:00Z" now="2026-12-25T12:00:00Z" timeZone="UTC" />
   ),
   "password-input": (t) => (
     <PasswordInput

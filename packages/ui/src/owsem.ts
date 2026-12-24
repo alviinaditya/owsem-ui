@@ -9,6 +9,7 @@ export * from "./components/mention-input";
 export * from "./components/number-ticker";
 export * from "./components/password-input";
 export * from "./components/progress-steps";
+export * from "./components/relative-time";
 export * from "./components/search-input";
 export * from "./components/sidebar";
 export * from "./components/spotlight-card";

@@ -57,6 +57,7 @@ describe("src/tailwind (generated)", () => {
     ).toEqual([
       "lib/checkbox-group-size.ts",
       "lib/cn.ts",
+      "lib/dates.ts",
       "lib/glide/glide-variants.ts",
       "lib/glide/glide.ts",
       "lib/glide/use-glide.tsx",

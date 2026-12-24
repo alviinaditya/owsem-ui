@@ -314,6 +314,42 @@ describe("pointer", () => {
     expect(document.documentElement.style.userSelect).toBe("");
   });
 
+  test("let go before the next frame, it still drops where it was let go", async () => {
+    const onMove = vi.fn();
+    await render(<Board onMove={onMove} />);
+    const clock = frames();
+    const from = grab("a");
+    down(cardEl("a"), from.x, from.y);
+    move(from.x + 90, from.y);
+    await clock.step(8);
+    const target = middle(column("doing"));
+    move(target.x, target.y);
+    up(target.x, target.y);
+    await clock.step(200);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: "a", to: "doing" }));
+  });
+
+  // A card that reaches its place going sideways could circle it for ever.
+  test("released at any moment of a move, it lands", async () => {
+    for (const frames_ of [1, 2, 4, 6, 9, 14]) {
+      const onMove = vi.fn();
+      const screen = await render(<Board onMove={onMove} />);
+      const clock = frames();
+      const from = grab("a");
+      down(cardEl("a"), from.x, from.y);
+      move(from.x + 30, from.y + 120);
+      await clock.step(20);
+      const target = middle(column("done"));
+      move(target.x, target.y + 40);
+      await clock.step(frames_);
+      up(target.x, target.y + 40);
+      await clock.step(150);
+      expect(onMove, `released after ${frames_} frames`).toHaveBeenCalled();
+      clock.restore();
+      await screen.unmount();
+    }
+  });
+
   test("let go before it tears, it snaps back", async () => {
     const onMove = vi.fn();
     await render(<Board onMove={onMove} />);

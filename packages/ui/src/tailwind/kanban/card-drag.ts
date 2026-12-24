@@ -609,10 +609,15 @@ export function createCardDrag<T extends KanbanItem>(
         cx += vx * h;
         cy += vy * h;
         trail(h);
-        // There: it reached its place, or passed it this step.
+        // There: it reached its place, passed it this step, or is beside it and no longer closing
+        // in (arriving sideways it would otherwise circle the place for ever).
         if (landing) {
-          const passed = wx * (to.x - cx) + wy * (to.y - cy) <= 0;
-          if (passed || Math.hypot(to.x - cx, to.y - cy) < 0.75) hit = true;
+          const lx = to.x - cx;
+          const ly = to.y - cy;
+          const near = Math.hypot(lx, ly);
+          if (wx * lx + wy * ly <= 0 || near < 0.75 || (near < 4 && vx * lx + vy * ly <= 0)) {
+            hit = true;
+          }
         }
       });
       if (landing) {
@@ -877,9 +882,13 @@ export function createCardDrag<T extends KanbanItem>(
       if (far > 4) startFromPress();
     } else if (far > 10) forget(); // moved before the hold: it was a scroll
   };
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
     if (phase === "press") forget();
     else {
+      // It drops where it was let go, even if no frame has looked there yet.
+      px = e.clientX;
+      py = e.clientY;
+      if (phase === "drag" && d?.torn && !swap) hitTest();
       unlisten();
       release?.();
       release = undefined;

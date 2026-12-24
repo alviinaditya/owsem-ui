@@ -1,0 +1,191 @@
+---
+title: Kanban
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the `kanban`
+item of the registry; it brings Button and Menu with it.
+
+## Usage [#usage]
+
+```tsx
+import { Kanban } from "owsem-ui/owsem";
+
+export function Board({ columns, setColumns }) {
+  return (
+    <Kanban.Root
+      aria-label="Sprint board"
+      columns={columns}
+      getLabel={(task) => task.title}
+      renderCard={(task) => task.title}
+      onMove={(move) => setColumns((all) => moveCard(all, move))}
+    />
+  );
+}
+```
+
+`columns` is a list of `{ id, title, items }`, and each item only needs an `id`. The board owns the
+drag, so it draws the columns and the cards: `renderCard` draws what is inside one, and `onMove`
+says where it went. Update `columns` in your own state; a move you do not apply goes back.
+
+A card pulled by the mouse, or held for a moment on a touch screen, stretches from its place like
+taffy until it tears free. Over a column one gap opens where it would go, with a faded copy of it;
+let go and it flies in and lands.
+
+Add `onColumnMove` to let columns be dragged by their header and moved from their menu. Each column
+has a menu already (Collapse column, and the moves); `columnMenu` adds your own entries, such as
+sorting.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+The board draws every part itself. Style any of them by its `data-slot` or class.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-kanban` | Holds the board, the live region, and what is drawn while something is carried |
+| <Part name="Column" /> | `section.ow-kanban__column` | A named section; `data-collapsed`, `data-lifted`, `data-armed` |
+| <Part name="Header" /> | `header.ow-kanban__header` | Title, count, collapse button, and menu button |
+| <Part name="Count" /> | `span.ow-kanban__count` | How many cards |
+| <Part name="Card" /> | `li.ow-kanban__card` | The surface around `renderCard`; the lifted copy has `data-dragging` |
+| <Part name="Empty" /> | `li.ow-kanban__empty` | In a column with no cards |
+| <Part name="Strip" /> | `button.ow-kanban__strip` | A collapsed column |
+
+## API reference [#api]
+
+### Root
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | `{ id, title, items }[]` | | The columns and their cards, in order |
+| `renderCard` | `(item, state) => ReactNode` | | A card's inside. `state` is `{ dragging, ghost }`: the lifted copy, or the faded copy where it would land |
+| `onMove` | `({ id, from, to, index }) => void` | | A card was moved. `index` is its place in `to`, once it has left `from` |
+| `onColumnMove` | `({ id, from, to }) => void` | | Lets columns be dragged and moved. `from` and `to` are places before the move |
+| `collapsed` | `string[]` | | The collapsed columns' ids, controlled |
+| `defaultCollapsed` | `string[]` | `[]` | The columns collapsed at first |
+| `onCollapsedChange` | `(ids: string[]) => void` | | Called when a column collapses or opens |
+| `columnMenu` | `(column) => KanbanMenuItem[]` | | Entries after the built-in ones |
+| `getLabel` | `(item) => string` | The `id` | A card's name in announcements and on the lifted copy |
+| `labels` | `Partial<KanbanLabels>` | English | Every built-in string, listed below |
+| `aria-label`, `aria-labelledby` | `string` | `"Board"` | The board's name |
+
+The Root also takes `className`, `render`, `ref`, and the props of its `div`.
+
+A `KanbanMenuItem` is `{ id, label, onSelect, disabled?, checked?, section?, icon? }`. Entries that
+share a `section` form a group under that name. With `checked`, an entry is a choice: two or more in
+a section are radio items, one alone is a checkbox item. Cards that an entry moves slide to their
+new places.
+
+A button, link, or field inside a card does not start a drag; `data-no-drag` marks anything else
+that should not.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-dragging` | On the Root: `card` or `column` is being dragged. On the lifted card |
+| `data-collapsed`, `data-lifted`, `data-armed` | On a column: collapsed, being dragged, about to open for a held card |
+| `data-movable` | On a header that drags its column |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-kanban` | Root |
+| `ow-kanban__board`, `ow-kanban__row` | The scroller and the row of columns |
+| `ow-kanban__column`, `ow-kanban__content`, `ow-kanban__list` | A column, its inside, its cards |
+| `ow-kanban__header`, `ow-kanban__title`, `ow-kanban__count`, `ow-kanban__tools`, `ow-kanban__tool` | The header and its buttons |
+| `ow-kanban__strip`, `ow-kanban__strip-title`, `ow-kanban__strip-count`, `ow-kanban__strip-icon` | A collapsed column |
+| `ow-kanban__card`, `ow-kanban__card--lifted`, `ow-kanban__card--ghost` | A card, the lifted copy, the faded copy |
+| `ow-kanban__gap`, `ow-kanban__ghost-content`, `ow-kanban__empty` | The gap a card would go to, the empty slot |
+| `ow-kanban__placeholder` | Where a dragged column will land |
+| `ow-kanban__goo`, `ow-kanban__blob` | The liquid body while a card is carried |
+| `ow-kanban__menu`, `ow-kanban__menu-positioner`, `ow-kanban__menu-icon` | A column's menu |
+| `ow-kanban__pour`, `ow-kanban__pour-goo`, `ow-kanban__pour-drop`, `ow-kanban__pour-bud`, `ow-kanban__pour-dots` | The menu pouring out of its button |
+| `ow-kanban__anchor`, `ow-kanban__sr-only` | A positioning mark, and text for screen readers |
+
+## Accessibility [#accessibility]
+
+The board is a region with your `aria-label`, and each column a named section. Every card is a stop
+for Tab, described as a movable card, with the keys as its description. Picking up, moving,
+dropping, cancelling, collapsing, and moving a column are announced with the card, the column, and
+the position.
+
+| Keys | Action |
+| --- | --- |
+| Space or Enter on a card | Picks it up; again, drops it |
+| Up and Down arrows | Moves it within the column |
+| Left and Right arrows | Moves it to the column on that side, opening a collapsed one |
+| Escape | Puts it back |
+| Tab | Held while a card is carried |
+| Enter or ArrowDown on the menu button | Opens the menu; the arrows move, Escape returns to the button |
+
+Columns move from their menu, so dragging is never the only way. Touch drags after a short hold, so
+a swipe still scrolls. In forced colors the liquid is left out and the lifted card has an edge.
+
+### Labels and translation
+
+Pass `labels` on the Root; the functions take the words in the order shown.
+
+| Text | Default | Label |
+| --- | --- | --- |
+| The board's name, without `aria-label` | "Board" | `board` |
+| A card's description | "Press Space or Enter to pick up a card. ..." | `instructions` |
+| A card's role | "movable card" | `cardRole` |
+| An empty column | "Drop cards here" | `empty` |
+| Picked up, moved, dropped, cancelled | "Picked up ... position 1 of 3." | `picked`, `moved`, `dropped`, `cancelled` |
+| The menu button | "Done column menu" | `columnMenu` |
+| Collapse and expand buttons | "Collapse Done", "Expand Done, 2 cards" | `collapse`, `expand` |
+| Menu entries | "Collapse column", "Move left", "Move right" | `collapseItem`, `moveLeft`, `moveRight` |
+| A movable header's tooltip | "Drag to move the column" | `columnHandle` |
+| Announcements for columns | "Done moved to position 2 of 3.", "Done collapsed." | `columnMoved`, `collapsed`, `expanded` |
+
+## Theming [#theming]
+
+Kanban reads these theme tokens. Set one on the board, or on anything around it. The lifted card's
+liquid body takes the card's own fill and corners, so a card you restyle stays itself in the air.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-bg` with a little `--ow-fg` | The columns |
+| `--ow-raised-bg`, `--ow-surface-shadow` | The cards, and the menu's fill |
+| `--ow-fg`, `--ow-muted` | Text, tints, and dashed edges |
+| `--ow-accent` | The strip filling as it is about to open |
+| `--ow-popup-shadow` | A dragged column, the menu |
+| `--ow-radius` | The corners: columns 2px more, cards 2px less |
+| `--ow-focus`, `--ow-edge`, `--ow-hover` | The focus ring, edges with more contrast, buttons |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each board's root, so set yours on the board itself.
+
+</ForMode>
+
+## Motion [#motion]
+
+The board is made of small springs. A card follows at a little over half the pull until it tears at
+76px; then the neck snaps, the leftover drains, and the card squashes and stretches once. While
+carried, its body is liquid: the part you hold leads and the far ends lag, so its edges bow. The gap
+opens and closes on a spring, and the gaps always add up to one card, so a column never changes
+height as you move over it. On release the card overshoots its place, lands squashed along the way it
+came, and a swell runs along its edges.
+
+A collapsing column morphs to its strip; a dragged column lifts, leans with its speed, and wobbles
+into place while the others slide. The menu pours out of its button and runs back into it.
+
+The liquid is drawn only while something moves, and nothing runs at rest. With
+`prefers-reduced-motion`, there is no liquid, taffy, bend, or plop: the card lifts with a shadow and
+follows the pointer, the gap opens at once, and columns move without the lean.

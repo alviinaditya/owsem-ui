@@ -254,6 +254,8 @@ export const en = {
       "A field of free-text tags: Enter, a comma, or a paste turns text into chips you can remove from the keyboard.",
     textarea: "Multi-line text that looks like Input and grows with its content.",
     "password-input": "A password field with a show/hide toggle and a strength meter.",
+    kanban:
+      "A board of columns whose cards pull off like taffy and land with a plop, by pointer, touch, or keyboard.",
     "search-input":
       "A search field with a search icon, a clear button, Escape to clear, and a shortcut hint.",
   },

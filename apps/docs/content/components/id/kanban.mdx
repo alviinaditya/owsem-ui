@@ -1,0 +1,195 @@
+---
+title: Kanban
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin sumbernya ke proyek Anda, pakai item `kanban` di
+registry; Button dan Menu ikut tersalin.
+
+## Pemakaian [#usage]
+
+```tsx
+import { Kanban } from "owsem-ui/owsem";
+
+export function Board({ columns, setColumns }) {
+  return (
+    <Kanban.Root
+      aria-label="Papan sprint"
+      columns={columns}
+      getLabel={(task) => task.title}
+      renderCard={(task) => task.title}
+      onMove={(move) => setColumns((all) => moveCard(all, move))}
+    />
+  );
+}
+```
+
+`columns` adalah daftar `{ id, title, items }`, dan tiap item cukup punya `id`. Papan yang memegang
+seretan, jadi ia menggambar kolom dan kartunya: `renderCard` menggambar isi kartu, dan `onMove`
+memberi tahu ke mana kartu pergi. Perbarui `columns` di state Anda sendiri; perpindahan yang tidak
+Anda terapkan akan kembali.
+
+Kartu yang ditarik mouse, atau ditahan sebentar di layar sentuh, meregang dari tempatnya seperti
+taffy sampai putus. Di atas kolom, satu celah terbuka di tempat ia akan masuk, berisi salinannya
+yang pudar; lepaskan, dan ia terbang masuk lalu mendarat.
+
+Tambahkan `onColumnMove` agar kolom bisa diseret dari kepalanya dan dipindah dari menunya. Tiap
+kolom sudah punya menu (Lipat kolom, dan perpindahan); `columnMenu` menambah entri Anda, misalnya
+pengurutan.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Papan menggambar semua bagiannya sendiri. Gaya tiap bagian bisa diubah lewat `data-slot` atau
+kelasnya.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-kanban` | Berisi papan, live region, dan yang digambar selama ada yang diseret |
+| <Part name="Column" /> | `section.ow-kanban__column` | Section bernama; `data-collapsed`, `data-lifted`, `data-armed` |
+| <Part name="Header" /> | `header.ow-kanban__header` | Judul, jumlah, tombol lipat, dan tombol menu |
+| <Part name="Count" /> | `span.ow-kanban__count` | Banyaknya kartu |
+| <Part name="Card" /> | `li.ow-kanban__card` | Permukaan di sekeliling `renderCard`; salinan yang terangkat punya `data-dragging` |
+| <Part name="Empty" /> | `li.ow-kanban__empty` | Di kolom tanpa kartu |
+| <Part name="Strip" /> | `button.ow-kanban__strip` | Kolom yang terlipat |
+
+## Referensi API [#api]
+
+### Root
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `columns` | `{ id, title, items }[]` | | Kolom dan kartunya, berurutan |
+| `renderCard` | `(item, state) => ReactNode` | | Isi kartu. `state` adalah `{ dragging, ghost }`: salinan yang terangkat, atau salinan pudar di tempat ia akan mendarat |
+| `onMove` | `({ id, from, to, index }) => void` | | Kartu dipindah. `index` adalah tempatnya di `to`, setelah ia keluar dari `from` |
+| `onColumnMove` | `({ id, from, to }) => void` | | Membuat kolom bisa diseret dan dipindah. `from` dan `to` dihitung sebelum pindah |
+| `collapsed` | `string[]` | | Id kolom yang terlipat, terkendali |
+| `defaultCollapsed` | `string[]` | `[]` | Kolom yang terlipat di awal |
+| `onCollapsedChange` | `(ids: string[]) => void` | | Dipanggil saat kolom dilipat atau dibuka |
+| `columnMenu` | `(column) => KanbanMenuItem[]` | | Entri setelah yang bawaan |
+| `getLabel` | `(item) => string` | `id` | Nama kartu di pengumuman dan salinan terangkat |
+| `labels` | `Partial<KanbanLabels>` | Inggris | Semua teks bawaan, di daftar di bawah |
+| `aria-label`, `aria-labelledby` | `string` | `"Board"` | Nama papan |
+
+Root juga menerima `className`, `render`, `ref`, dan props `div`-nya.
+
+`KanbanMenuItem` adalah `{ id, label, onSelect, disabled?, checked?, section?, icon? }`. Entri dengan
+`section` yang sama menjadi satu grup bernama itu. Dengan `checked`, entri adalah pilihan: dua atau
+lebih dalam satu section menjadi radio item, satu saja menjadi checkbox item. Kartu yang dipindah
+oleh entri bergeser ke tempat barunya.
+
+Tombol, tautan, atau field di dalam kartu tidak memulai seretan; `data-no-drag` menandai hal lain
+yang juga tidak.
+
+### Atribut data
+
+| Atribut data | Ada ketika |
+| --- | --- |
+| `data-dragging` | Di Root: `card` atau `column` sedang diseret. Di kartu yang terangkat |
+| `data-collapsed`, `data-lifted`, `data-armed` | Di kolom: terlipat, sedang diseret, akan terbuka untuk kartu yang ditahan |
+| `data-movable` | Di kepala yang menyeret kolomnya |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-kanban` | Root |
+| `ow-kanban__board`, `ow-kanban__row` | Penggulir dan deretan kolom |
+| `ow-kanban__column`, `ow-kanban__content`, `ow-kanban__list` | Kolom, isinya, kartunya |
+| `ow-kanban__header`, `ow-kanban__title`, `ow-kanban__count`, `ow-kanban__tools`, `ow-kanban__tool` | Kepala dan tombolnya |
+| `ow-kanban__strip`, `ow-kanban__strip-title`, `ow-kanban__strip-count`, `ow-kanban__strip-icon` | Kolom terlipat |
+| `ow-kanban__card`, `ow-kanban__card--lifted`, `ow-kanban__card--ghost` | Kartu, salinan terangkat, salinan pudar |
+| `ow-kanban__gap`, `ow-kanban__ghost-content`, `ow-kanban__empty` | Celah tujuan kartu, tempat kosong |
+| `ow-kanban__placeholder` | Tempat kolom yang diseret akan mendarat |
+| `ow-kanban__goo`, `ow-kanban__blob` | Badan cair selama kartu dibawa |
+| `ow-kanban__menu`, `ow-kanban__menu-positioner`, `ow-kanban__menu-icon` | Menu kolom |
+| `ow-kanban__pour`, `ow-kanban__pour-goo`, `ow-kanban__pour-drop`, `ow-kanban__pour-bud`, `ow-kanban__pour-dots` | Menu yang tertuang dari tombolnya |
+| `ow-kanban__anchor`, `ow-kanban__sr-only` | Penanda posisi, dan teks untuk pembaca layar |
+
+## Aksesibilitas [#accessibility]
+
+Papan adalah region dengan `aria-label` Anda, dan tiap kolom sebuah section bernama. Setiap kartu
+bisa dicapai dengan Tab, disebut kartu yang bisa dipindah, dengan tombolnya sebagai keterangan.
+Mengangkat, memindahkan, meletakkan, membatalkan, melipat, dan memindah kolom diumumkan beserta
+kartu, kolom, dan posisinya.
+
+| Tombol | Aksi |
+| --- | --- |
+| Spasi atau Enter pada kartu | Mengangkatnya; sekali lagi, meletakkannya |
+| Panah Atas dan Bawah | Memindahkannya di dalam kolom |
+| Panah Kiri dan Kanan | Memindahkannya ke kolom di sisi itu, membuka yang terlipat |
+| Escape | Mengembalikannya |
+| Tab | Ditahan selama kartu dibawa |
+| Enter atau Panah Bawah pada tombol menu | Membuka menu; panah bergerak, Escape kembali ke tombol |
+
+Kolom dipindah dari menunya, jadi menyeret bukan satu-satunya cara. Sentuhan menyeret setelah tahan
+sebentar, jadi geseran tetap menggulir. Pada forced colors cairannya ditiadakan dan kartu yang
+terangkat diberi garis tepi.
+
+### Label dan terjemahan
+
+Kirim `labels` ke Root; fungsinya menerima kata-kata sesuai urutan yang tampak.
+
+| Teks | Bawaan | Label |
+| --- | --- | --- |
+| Nama papan, tanpa `aria-label` | "Board" | `board` |
+| Keterangan kartu | "Press Space or Enter to pick up a card. ..." | `instructions` |
+| Peran kartu | "movable card" | `cardRole` |
+| Kolom kosong | "Drop cards here" | `empty` |
+| Diangkat, dipindah, diletakkan, dibatalkan | "Picked up ... position 1 of 3." | `picked`, `moved`, `dropped`, `cancelled` |
+| Tombol menu | "Done column menu" | `columnMenu` |
+| Tombol lipat dan buka | "Collapse Done", "Expand Done, 2 cards" | `collapse`, `expand` |
+| Entri menu | "Collapse column", "Move left", "Move right" | `collapseItem`, `moveLeft`, `moveRight` |
+| Tooltip kepala yang bisa diseret | "Drag to move the column" | `columnHandle` |
+| Pengumuman kolom | "Done moved to position 2 of 3.", "Done collapsed." | `columnMoved`, `collapsed`, `expanded` |
+
+## Tema [#theming]
+
+Kanban membaca token tema berikut. Pasang pada papan, atau pada apa pun di sekitarnya. Badan cair
+kartu yang terangkat mengambil warna dan sudut kartunya sendiri, jadi kartu yang Anda ubah tetap
+sama di udara.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-bg` dengan sedikit `--ow-fg` | Kolom |
+| `--ow-raised-bg`, `--ow-surface-shadow` | Kartu, dan warna menu |
+| `--ow-fg`, `--ow-muted` | Teks, warna tipis, dan garis putus-putus |
+| `--ow-accent` | Bilah yang terisi saat akan terbuka |
+| `--ow-popup-shadow` | Kolom yang diseret, menu |
+| `--ow-radius` | Sudut: kolom 2px lebih besar, kartu 2px lebih kecil |
+| `--ow-focus`, `--ow-edge`, `--ow-hover` | Cincin fokus, garis saat kontras tinggi, tombol |
+
+<ForMode mode="isolated">
+
+Dalam mode isolated nilainya ada di root tiap papan, jadi pasang nilai Anda pada papan itu sendiri.
+
+</ForMode>
+
+## Gerak [#motion]
+
+Papan ini tersusun dari pegas-pegas kecil. Kartu mengikuti sedikit lebih dari separuh tarikan
+sampai putus pada 76px; lalu lehernya putus, sisanya surut, dan kartu gepeng lalu meregang sekali.
+Selama dibawa, badannya cair: bagian yang Anda pegang memimpin dan ujung jauhnya tertinggal,
+sehingga tepinya melengkung. Celah membuka dan menutup dengan pegas, dan jumlah celah selalu satu
+kartu, jadi tinggi kolom tidak berubah saat Anda bergerak di atasnya. Saat dilepas, kartu melewati
+tempatnya sedikit, mendarat gepeng searah datangnya, dan gelombang kecil menjalar di tepinya.
+
+Kolom yang dilipat berubah jadi bilah; kolom yang diseret terangkat, miring mengikuti kecepatan, lalu
+bergoyang ke tempatnya sementara yang lain bergeser. Menu tertuang dari tombolnya dan kembali lagi.
+
+Cairan hanya digambar selama ada yang bergerak, dan tidak ada yang berjalan saat diam. Dengan
+`prefers-reduced-motion`, tidak ada cairan, taffy, lengkungan, atau pluk: kartu terangkat dengan
+bayangan dan mengikuti pointer, celah langsung terbuka, dan kolom pindah tanpa miring.

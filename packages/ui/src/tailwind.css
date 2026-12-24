@@ -261,6 +261,19 @@
 }
 
 /* Calendar: the month that arrives slides in, and fades with reduced motion. */
+/* Kanban's strip filling before it opens, and what fades in: a ghost, a column taking its place. */
+@keyframes ow-kanban-arm {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes ow-kanban-fresh {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes ow-calendar-slide {
   from {
     opacity: 0;

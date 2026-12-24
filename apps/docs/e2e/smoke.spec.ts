@@ -135,6 +135,8 @@ for (const path of [
   "/id/password-input",
   "/en/search-input",
   "/id/search-input",
+  "/en/kanban",
+  "/id/kanban",
   "/en/numpad",
   "/id/numpad",
   "/en/accordion",

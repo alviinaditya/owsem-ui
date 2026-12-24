@@ -857,6 +857,275 @@ body {
   font-size: var(--docs-text-small);
 }
 
+/* A small board: two columns of blank cards. */
+.component-preview-kanban {
+  inline-size: 200px;
+  font-size: var(--docs-text-small);
+}
+
+.component-preview-kanban [data-slot="kanban-row"] {
+  gap: 8px;
+}
+
+.component-preview-kanban [data-slot="kanban-column"] {
+  inline-size: 96px;
+  padding: 6px;
+}
+
+.component-preview-kanban [data-slot="kanban-header"] {
+  min-block-size: 0;
+  padding-block-end: 4px;
+}
+
+.component-preview-kanban [data-slot="kanban-header"] > :not([data-slot="kanban-title"]) {
+  display: none;
+}
+
+.component-preview-kanban [data-slot="kanban-list"] {
+  min-block-size: 0;
+}
+
+.component-preview-kanban [data-slot="kanban-card"] {
+  margin-block-end: 4px;
+  padding: 8px;
+}
+
+.component-preview-kanban-bar {
+  display: block;
+  inline-size: 70%;
+  block-size: 4px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--ow-fg) 16%, transparent);
+}
+
+.component-preview-kanban-bar[data-card="2"] {
+  inline-size: 45%;
+}
+
+/*
+ * Kanban's demos, and the sprint's story cards. A demo is as wide as its board, so a narrow board
+ * sits in the middle of the stage; a wide one fills it and scrolls from its start.
+ */
+.demo-kanban {
+  display: grid;
+  gap: 12px;
+  inline-size: fit-content;
+  max-inline-size: min(1160px, calc(100cqw - 32px));
+  min-inline-size: 0;
+  margin-inline: auto;
+  text-align: start;
+}
+
+.demo-kanban-plain {
+  max-inline-size: min(852px, calc(100cqw - 32px));
+}
+
+.demo-kanban-specimen {
+  max-inline-size: min(560px, calc(100cqw - 32px));
+}
+
+.demo-kanban-specimen [data-slot="kanban-column"]:not([data-collapsed]) {
+  /* Two columns and the strip fit a phone too. */
+  inline-size: min(13rem, (100cqw - 32px - 66px) / 2);
+  padding-inline: 8px;
+}
+
+.demo-kanban-specimen [data-slot="kanban-row"] {
+  gap: 6px;
+}
+
+/* On a phone the narrow columns keep their titles whole: the buttons go under them. */
+@container (max-width: 480px) {
+  .demo-kanban-specimen [data-slot="kanban-header"] {
+    flex-wrap: wrap;
+    gap: 3px;
+    padding-inline-start: 0;
+  }
+
+  .demo-kanban-specimen [data-slot="kanban-count"] {
+    padding-inline: 5px;
+  }
+}
+
+.demo-kanban-head,
+.demo-kanban-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 0.8125rem;
+}
+
+.demo-kanban-head > span {
+  color: var(--ow-muted);
+}
+
+.demo-kanban-head b {
+  color: var(--ow-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-kanban-controls {
+  gap: 8px;
+}
+
+.demo-kanban-last {
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}
+
+.demo-kanban-story {
+  display: grid;
+  gap: 9px;
+}
+
+.demo-kanban-story p {
+  margin: 0;
+}
+
+.demo-kanban-top,
+.demo-kanban-meta,
+.demo-kanban-foot,
+.demo-kanban-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-kanban-meta {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.demo-kanban-epic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  margin-inline-end: auto;
+  color: color-mix(in oklab, var(--tone) 75%, var(--ow-fg));
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.demo-kanban-epic::before {
+  content: "";
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.demo-kanban-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.demo-kanban-priority {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0;
+  color: var(--ow-fg);
+}
+
+.demo-kanban-priority path {
+  fill: none;
+  stroke: var(--demo-mark, currentColor);
+  stroke-linecap: round;
+  stroke-width: var(--demo-mark-width, 1.6);
+}
+
+.demo-kanban-priority[data-level="urgent"] {
+  --demo-mark: var(--ow-raised-bg);
+  --demo-mark-width: 1.9;
+  color: var(--ow-critical);
+}
+
+.demo-kanban-priority[data-level="none"] {
+  color: var(--ow-muted);
+}
+
+.demo-kanban-progress {
+  gap: 10px;
+  color: var(--ow-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-kanban-progress > [data-slot="progress"] {
+  flex: 1;
+}
+
+.demo-kanban-progress [data-slot="progress-indicator"] {
+  background: var(--tone);
+}
+
+.demo-kanban-progress[data-done] {
+  color: var(--ow-good);
+}
+
+.demo-kanban-progress[data-done] [data-slot="progress-indicator"] {
+  background: var(--ow-good);
+}
+
+.demo-kanban-progress > span {
+  min-inline-size: 4ch;
+  text-align: end;
+}
+
+.demo-kanban-glyph {
+  inline-size: 13px;
+  block-size: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.demo-kanban-foot {
+  min-block-size: 24px;
+}
+
+.demo-kanban-people {
+  display: inline-flex;
+}
+
+.demo-kanban-people .ow-avatar {
+  --_size: 24px;
+  font-size: 0.6rem;
+  background-color: color-mix(in oklab, var(--tone, var(--ow-fg)) 18%, var(--ow-raised-bg));
+}
+
+.demo-kanban-spark {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+.demo-kanban-key {
+  margin-inline-start: auto;
+  color: var(--ow-muted);
+  font-size: 0.71875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.demo-kanban-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Popups portal here: out of the layout, in the preview's own box. */
 .component-preview-portal {
   position: absolute;

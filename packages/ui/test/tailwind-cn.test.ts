@@ -63,6 +63,7 @@ import {
   inputVariants,
   inputWrapperVariants,
 } from "../src/tailwind/input/input-variants";
+import { kanbanSlots } from "../src/tailwind/kanban/kanban-variants";
 import { kbdSlots } from "../src/tailwind/kbd/kbd-variants";
 import { cn } from "../src/tailwind/lib/cn";
 import { glideSlots } from "../src/tailwind/lib/glide/glide-variants";
@@ -222,6 +223,7 @@ const all = classNames(
     tagInputSlots,
     textareaSlots,
     lumenRailNavSlots,
+    kanbanSlots,
   ].flatMap((slots) => Object.values(slots)),
   ...Object.values(toggleSlots),
   ...(["accent", "good", "warning", "critical"] as const).flatMap((tone) => [
@@ -745,5 +747,12 @@ describe("a user's className wins over Calendar and the date pickers", () => {
       "bg-(color:--_bg)",
     ]);
     gone(cn(datePickerSlots.popup, "p-0"), ["p-[12px]"]);
+  });
+});
+
+describe("a user's className wins over Kanban", () => {
+  test("on the root", () => {
+    const value = cn(kanbanSlots.root, "text-lg min-w-[20rem]").split(" ");
+    for (const name of ["text-[0.875rem]", "min-w-0"]) expect(value, name).not.toContain(name);
   });
 });

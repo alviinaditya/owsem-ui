@@ -104,4 +104,7 @@ export default [
   entry("search-input", "dist/components/search-input/index.js", "8 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.
   entry("tree-rail-nav", "dist/components/tree-rail-nav/index.js", "8 kB"),
+  // Two pointer drags with their physics (taffy, goo body, plop), the column menu's pour, FLIP
+  // and morph, and keyboard moves, with no drag or motion library behind it.
+  entry("kanban", "dist/components/kanban/index.js", "17.6 kB"),
 ];

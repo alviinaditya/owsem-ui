@@ -120,7 +120,7 @@ describe("Event Calendar geometry", () => {
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
     for (const row of all(slot("event-calendar-week"))) expect(rect(row).height).toBe(137);
     expect(rect(chip("g")).height).toBe(24);
-    expect(rect(chip("b")).top - rect(chip("c")).bottom).toBeCloseTo(3, 2);
+    expect(Math.abs(rect(chip("b")).top - rect(chip("c")).bottom - 3)).toBeLessThanOrEqual(0.5);
   });
 
   test("maxPerDay sets the weeks' height", async () => {
@@ -170,10 +170,14 @@ describe("Event Calendar geometry", () => {
     expect(rect(first as Element).left).toBeGreaterThan(rect(second as Element).left);
     const marker = q(slot("event-calendar-marker"));
     const [month] = all(slot("event-calendar-view"));
-    await expect
-      .poll(() => Math.abs(rect(marker).left - rect(month as Element).left))
-      .toBeLessThan(0.05);
-    expect(rect(marker).width).toBeCloseTo(rect(month as Element).width, 1);
+    // Within half a pixel: wider fonts put the edges between pixels, which each engine rounds.
+    const off = () => {
+      for (const animation of marker.getAnimations()) animation.finish();
+      const at = rect(marker);
+      const item = rect(month as Element);
+      return Math.max(Math.abs(at.left - item.left), Math.abs(at.width - item.width));
+    };
+    await expect.poll(off).toBeLessThanOrEqual(0.5);
   });
 
   test("the list opens over its day, at least 236px wide", async () => {
@@ -520,6 +524,8 @@ describe("Event Calendar geometry", () => {
     await render(<Demo width={340} />);
     const views = rect(q(slot("event-calendar-views")));
     expect(views.top).toBeGreaterThanOrEqual(rect(q(slot("event-calendar-title"))).bottom);
-    expect(views.right).toBeCloseTo(rect(q(slot("event-calendar-header"))).right, 0);
+    expect(
+      Math.abs(views.right - rect(q(slot("event-calendar-header"))).right),
+    ).toBeLessThanOrEqual(0.5);
   });
 });

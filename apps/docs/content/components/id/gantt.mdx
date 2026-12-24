@@ -1,0 +1,220 @@
+---
+title: Gantt
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Kalau ingin menyalin sumbernya ke proyek Anda, pakai item `gantt` di
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { Gantt } from "owsem-ui/owsem";
+
+const tasks = [
+  { id: "design", title: "Desain", start: new Date(2027, 0, 4), end: new Date(2027, 0, 8) },
+  {
+    id: "build",
+    title: "Bangun",
+    start: new Date(2027, 0, 11),
+    end: new Date(2027, 0, 20),
+    dependsOn: ["design"],
+  },
+];
+
+export function Roadmap() {
+  return <Gantt.Root items={tasks} locale="id-ID" aria-label="Peta jalan" />;
+}
+```
+
+Gantt adalah linimasa pekerjaan: kolom baris yang diam di awal, dan hari-hari yang bergeser di
+sampingnya, dengan satu batang per item dari `start` sampai `end` (hari utuh, keduanya dihitung).
+Tanpa children ia menggambar Toolbar (Minggu, Bulan, Hari ini) dan Chart-nya. Beri tinggi, misalnya
+`style={{ blockSize: 480 }}`, maka baris bergulir di bawah header.
+
+Item dikelompokkan lewat `group` dan `groups` di Root; baris grup bisa dilipat. `dependsOn`
+menggambar garis penghubung dari akhir tiap pendahulu ke awal item. `progress` (0 sampai 1) mengisi
+sebagian batang, dan `milestone: true` membuat belah ketupat pada `start`.
+
+Ia hanya bisa dibaca sampai Anda memberi `onItemChange`; setelah itu batang bisa digeser dan diubah
+panjangnya. Tanggalnya milik Anda: masukkan perubahannya ke `items`, atau batang kembali ke tempat
+semula.
+
+```tsx
+<Gantt.Root
+  items={items}
+  onItemChange={({ id, start, end }) =>
+    setItems((now) => now.map((item) => (item.id === id ? { ...item, start, end } : item)))
+  }
+  aria-label="Peta jalan"
+/>
+```
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Root adalah satu kolom: Toolbar, lalu Chart, satu-satunya wadah gulir, ke dua arah. Di dalamnya,
+dari paling belakang: akhir pekan dan garis hari ini, garis penghubung, treegrid berisi baris (grid
+biasa tanpa grup), dan tabel tersembunyi.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-gantt` | Memegang state; menggambar Toolbar dan Chart bila tanpa children |
+| <Part name="Toolbar" /> | `div.ow-gantt__toolbar` | Menggambar ScaleToggle dan TodayButton bila tanpa children |
+| ScaleToggle | [Toggle Group](toggle-group) | Minggu atau bulan |
+| TodayButton | [Button](button) | Menggulir ke hari ini |
+| <Part name="Chart" /> | `div.ow-gantt__chart` | Header, baris, dan grid di belakangnya |
+| <Part name="Bar" /> | `button.ow-gantt__bar` | Hari-hari sebuah item |
+| <Part name="Milestone" /> | `button.ow-gantt__milestone` | Belah ketupat milestone dan labelnya |
+| <Part name="Link" /> | `g.ow-gantt__link` | Satu garis penghubung |
+| <Part name="Today" /> | `span.ow-gantt__now` | Garis tegak pada hari ini |
+
+## Referensi API [#api]
+
+### Root
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `items` | `readonly GanttItem[]` | | `{ id, start, end, title?, group?, progress?, dependsOn?, milestone? }` |
+| `groups` | `readonly { id, title }[]` | `[]` | Berurutan. Item tanpa grup, atau dengan grup tak dikenal, tampil lebih dulu |
+| `getLabel` | `(item) => string` | `title` | Nama item, di baris, batang, dan untuk pembaca layar |
+| `renderRow` | `(item) => ReactNode` | label | Isi sel pertama sebuah baris |
+| `renderBar` | `(item) => ReactNode` | label | Isi batang. Bila lebih lebar dari batangnya, ditaruh tepat sesudahnya |
+| `renderGroup` | `(group, items) => ReactNode` | judul dan jumlah | Isi tombol lipat grup |
+| `getTone` | `(item) => string \| undefined` | aksen | Warna batang, warna CSS apa pun |
+| `onItemChange` | `({ id, start, end }) => void` | | Membuat batang bisa digeser dan diubah panjangnya; dipanggil saat dilepas dan tiap tombol |
+| `onItemActivate` | `(item) => void` | | Klik, Enter, atau Spasi pada batang |
+| `scale` | `"week" \| "month"` | | Satu kolom per hari, atau per minggu. Controlled |
+| `defaultScale` | `"week" \| "month"` | `"week"` | |
+| `onScaleChange` | `(scale) => void` | | |
+| `range` | `{ start: Date; end: Date }` | dari item | Hari pertama dan terakhir yang tampil. Pada skala bulan melebar ke minggu utuh. Bawaannya item dan hari ini, seminggu sebelum dan dua atau delapan minggu sesudah, sekurangnya selebar kotak |
+| `today` | `Date \| null` | hari di klien | Garis hari ini; `null` berarti tidak ada. Server tidak menggambarnya |
+| `weekStartsOn` | `0` to `6` | sesuai locale | |
+| `locale` | `string` | `"en-US"` | Nama bulan dan tanggal |
+| `collapsedGroups` | `readonly string[]` | | Grup yang dilipat, controlled |
+| `defaultCollapsedGroups` | `readonly string[]` | `[]` | |
+| `onCollapsedGroupsChange` | `(ids: string[]) => void` | | |
+| `rowHeight` | `number` | 2.5rem | Dalam px |
+| `columnWidth` | `number` | 2rem, 3.5rem | Dalam px: satu hari, atau satu minggu pada skala bulan |
+| `labels` | `Partial<GanttLabels>` | Inggris | Semua teks yang ditulis chart |
+| `table` | `boolean` | `true` | Tabel yang tersembunyi secara visual |
+| `aria-label`, `aria-labelledby` | `string` | | Nama chart; berikan satu |
+
+Dari sebuah tanggal hanya tahun, bulan, dan hari yang dibaca, jadi zona waktu tidak menggeser batang.
+Tiap bagian menerima `className`, `style`, `ref`, dan `render` bila ia elemen, serta prop elemennya.
+ScaleToggle menerima prop [Toggle Group](toggle-group), dan TodayButton prop [Button](button).
+
+### Atribut data
+
+| Atribut data | Ada saat |
+| --- | --- |
+| `data-scale` | Di Root: `week` atau `month` |
+| `data-dragging` | Di Chart dan batang yang dibawa |
+| `data-editable` | Di batang yang bisa digeser |
+| `data-linked` | Di batang yang di-hover atau difokus dan yang tersambung dengannya |
+| `data-active` | Di garis penghubung batang itu |
+| `data-outside` | Di batang yang isinya ditaruh sesudahnya |
+| `data-milestone` | Di milestone dan bayangannya |
+| `data-today` | Di hari, atau minggu, pada header yang berisi hari ini |
+| `data-folding` | Di baris grup selagi membuka atau menutup |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-gantt`, `ow-gantt__toolbar`, `ow-gantt__scale`, `ow-gantt__today` | Root, Toolbar, ScaleToggle, TodayButton |
+| `ow-gantt__chart`, `ow-gantt__content`, `ow-gantt__grid` | Wadah gulir, isinya, treegrid |
+| `ow-gantt__head`, `ow-gantt__corner`, `ow-gantt__axis`, `ow-gantt__month`, `ow-gantt__month-label`, `ow-gantt__tick` | Header |
+| `ow-gantt__backdrop`, `ow-gantt__weekend`, `ow-gantt__rule`, `ow-gantt__now` | Grid di belakang: akhir pekan, garis bulan, hari ini |
+| `ow-gantt__links`, `ow-gantt__link` | Garis penghubung |
+| `ow-gantt__group`, `ow-gantt__group-row`, `ow-gantt__group-toggle`, `ow-gantt__chevron`, `ow-gantt__group-count`, `ow-gantt__rows` | Grup |
+| `ow-gantt__row`, `ow-gantt__row-header`, `ow-gantt__cell` | Baris, sel pertamanya, sel waktunya |
+| `ow-gantt__bar`, `ow-gantt__progress`, `ow-gantt__bar-content`, `ow-gantt__handle` | Batang, progres, isi, dan tepinya |
+| `ow-gantt__milestone`, `ow-gantt__diamond` | Milestone |
+| `ow-gantt__ghost`, `ow-gantt__tip` | Selagi digeser: tempat asal batang, dan tanggalnya |
+| `ow-gantt__empty`, `ow-gantt__probe`, `ow-gantt__probe-box`, `ow-gantt__sr-only` | Pesan kosong, penggaris tak terlihat, teks tersembunyi |
+
+## Aksesibilitas [#accessibility]
+
+Baris-baris membentuk `treegrid` yang dinamai `aria-label` Anda (`grid` tanpa grup): item di sel
+pertama, batangnya di sel kedua. Tiap batang adalah tombol dan satu perhentian Tab, dengan deskripsi
+tanggal dan lamanya, atau progresnya, dan apa yang ditunggunya: "4–8 Jan 2027, 4 dari 5 hari, setelah
+Desain". Hal yang sama ada di tabel yang tersembunyi secara visual.
+
+| Tombol | Aksi |
+| --- | --- |
+| Panah Kanan dan Kiri | Geser batang satu hari, maju atau mundur (dicerminkan pada kanan ke kiri) |
+| Shift dengan Kanan atau Kiri | Geser akhirnya satu hari; panjangnya minimal satu |
+| Home, End | Gulir ke hari pertama atau terakhirnya |
+| Enter, Space | `onItemActivate` |
+| Escape | Selagi digeser dengan pointer, kembalikan |
+
+Tiap geseran dengan tombol diumumkan bersama tanggal barunya. Dengan pointer, seret batang untuk
+menggesernya, atau tepinya untuk mengubah panjangnya; ia mengikuti bebas lalu mendarat di hari utuh.
+Dengan sentuhan, tahan batang sebentar dulu, supaya usapan tetap menggulir. Grid bergulir selagi
+batang ditahan dekat tepinya.
+
+Pada forced colors, batang menjadi kotak bergaris tepi dan garis penghubung digambar dengan warna
+teks sistem.
+
+### Label dan terjemahan
+
+`labels` di Root menggantikan yang mana pun. Tanggal ditulis `Intl` sesuai `locale`.
+
+| Kunci | Bawaan |
+| --- | --- |
+| `items`, `timeline` | "Item", "Timeline" |
+| `today`, `weeks`, `months`, `scale` | "Today", "Weeks", "Months", "Time scale" |
+| `empty`, `milestone` | "No items yet", "Milestone" |
+| `days(n)` | "5 days" |
+| `progress(done, n)` | "4 of 5 days" |
+| `after(names)` | "after Design review" |
+| `moved(label, dates)` | "Design: Jan 5 – 9, 2027" |
+| `keys` | "Left and Right move it a day, Shift with Left or Right moves its end, Home and End show its start or end." |
+| `start`, `end`, `group`, `dependencies` | "Start", "End", "Group", "After" |
+
+## Tema [#theming]
+
+Gantt membaca token tema ini. Atur salah satunya di sebuah Gantt, atau di apa pun yang membungkusnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-accent` | Batang tanpa tone, garis dan angka hari ini, garis penghubung yang menyala |
+| `--ow-panel`, `--ow-surface-shadow` | Kartu chart |
+| `--ow-fg`, `--ow-muted` | Teks, tint akhir pekan dan grup, garis penghubung |
+| `--ow-line`, `--ow-edge` | Garis tipis, dan tepi saat kontras lebih diminta |
+| `--ow-on-accent` | Angka hari ini |
+| `--ow-tooltip-bg`, `--ow-tooltip-fg`, `--ow-popup-shadow` | Tanggal batang yang dibawa, dan angkatannya |
+| `--ow-hover`, `--ow-focus`, `--ow-radius` | Baris grup, cincin fokus, sudut |
+
+<ForMode mode="isolated">
+
+Pada mode terisolasi nilainya ada di root tiap Gantt, jadi atur milik Anda di Gantt itu sendiri.
+
+</ForMode>
+
+Warna batang datang dari `getTone`, misalnya `"var(--ow-good)"`.
+
+## Gerak [#motion]
+
+Gambar pertama tidak beranimasi. Saat `items` berubah, batang meluncur ke tanggal barunya dengan
+spring, dan garis penghubungnya mengikuti; batang yang dilepas mendarat di hari utuh, atau kembali
+bila perubahannya tidak diterapkan. Baris grup membuka dan menutup bersama tingginya. Skala baru
+muncul memudar, dan Hari ini menggulir halus. Selagi dibawa, batang terangkat sedikit. Tidak ada
+yang berjalan saat diam.
+
+Dengan `prefers-reduced-motion`, batang dan grup langsung di tempatnya, Hari ini melompat, dan hanya
+pudaran yang tersisa.

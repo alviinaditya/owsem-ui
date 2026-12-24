@@ -5550,3 +5550,96 @@ body {
 .demo-report-bar > .ow-date-picker {
   flex: 1 1 15em;
 }
+
+/* Gantt's demos: as wide as the stage allows, and short enough to leave the rest in view. */
+.demo-gantt {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  inline-size: min(880px, calc(100cqw - 32px));
+}
+
+.demo-gantt > .ow-gantt {
+  justify-self: stretch;
+  max-block-size: min(480px, 70cqh);
+}
+
+.demo-gantt-note {
+  min-block-size: 1.5em;
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: 13px;
+}
+
+.demo-gantt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-gantt-title {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+
+.demo-gantt-count {
+  color: var(--ow-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A ring that fills with the task's state. */
+.demo-gantt-status {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--ow-muted);
+  border-radius: 50%;
+}
+
+.demo-gantt-status[data-state="doing"] {
+  border-color: var(--ow-accent);
+  background: linear-gradient(90deg, var(--ow-accent) 50%, transparent 0);
+}
+
+.demo-gantt-status[data-state="done"] {
+  border-color: var(--ow-good);
+  background: var(--ow-good);
+}
+
+.demo-gantt-avatar {
+  font-size: 10px;
+}
+
+.demo-gantt-list {
+  display: grid;
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-gantt-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.demo-gantt-list button:hover {
+  background: var(--ow-hover);
+}
+
+/* The index preview: the grid alone, its rows' column narrow. */
+.demo-gantt-preview .ow-gantt__chart {
+  --_side: 3rem;
+}

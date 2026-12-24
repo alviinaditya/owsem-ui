@@ -30,6 +30,7 @@ import FieldPage from "./field";
 import FieldsetPage from "./fieldset";
 import FileUploadPage from "./file-upload";
 import FormPage from "./form";
+import GanttPage from "./gantt";
 import IconMorphPage from "./icon-morph";
 import InputPage from "./input";
 import KbdPage from "./kbd";
@@ -138,6 +139,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   spinner: SpinnerPage,
   card: CardPage,
   chart: ChartPage,
+  gantt: GanttPage,
   "pie-chart": PieChartPage,
   "empty-state": EmptyStatePage,
   alert: AlertPage,

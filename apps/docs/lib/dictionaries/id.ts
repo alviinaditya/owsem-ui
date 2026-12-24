@@ -220,6 +220,8 @@ export const id = {
     "lumen-rail-nav": "Navigasi sidebar dengan cahaya yang berjalan di sepanjang rail.",
     sidebar:
       "Navigasi situs berkelompok, dengan pil di samping halaman yang dibuka; laci modal di seluler.",
+    gantt:
+      "Linimasa pekerjaan: baris di samping hari, dengan batang yang bisa digeser, milestone, dan garis penghubung untuk yang saling menunggu.",
     "tree-rail-nav":
       "Navigasi sidebar tiga tingkat, dengan jejak di sepanjang rail menuju halaman yang dibuka.",
     "command-menu":

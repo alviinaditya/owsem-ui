@@ -1,0 +1,216 @@
+---
+title: Gantt
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the `gantt` item
+of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { Gantt } from "owsem-ui/owsem";
+
+const tasks = [
+  { id: "design", title: "Design", start: new Date(2027, 0, 4), end: new Date(2027, 0, 8) },
+  {
+    id: "build",
+    title: "Build",
+    start: new Date(2027, 0, 11),
+    end: new Date(2027, 0, 20),
+    dependsOn: ["design"],
+  },
+];
+
+export function Roadmap() {
+  return <Gantt.Root items={tasks} aria-label="Roadmap" />;
+}
+```
+
+Gantt is a timeline of work: a column of rows that stays at the start, and the days that scroll
+beside it, with a bar for each item from `start` to `end` (whole days, both counted). With no
+children it draws its Toolbar, with Weeks, Months, and Today, and its Chart. Give it a height, such
+as `style={{ blockSize: 480 }}`, and the rows scroll under the header.
+
+Items go in groups with `group` and the Root's `groups`; a group row folds. `dependsOn` draws a
+connector from the end of each predecessor to the start of the item. `progress` (0 to 1) fills part
+of a bar, and `milestone: true` makes a diamond on `start`.
+
+It is read only until you give `onItemChange`; then bars move and resize. The dates are yours: put
+the change in `items`, or the bar springs back.
+
+```tsx
+<Gantt.Root
+  items={items}
+  onItemChange={({ id, start, end }) =>
+    setItems((now) => now.map((item) => (item.id === id ? { ...item, start, end } : item)))
+  }
+  aria-label="Roadmap"
+/>
+```
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+The Root is a column: the Toolbar, then the Chart, which is the one scroller, both ways. Inside it,
+from the back: the weekends and today's line, the connectors, a treegrid of rows (a plain grid
+without groups), and a hidden table.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-gantt` | Holds the state; draws the Toolbar and the Chart when given no children |
+| <Part name="Toolbar" /> | `div.ow-gantt__toolbar` | Draws the ScaleToggle and the TodayButton when given no children |
+| ScaleToggle | [Toggle Group](toggle-group) | Weeks or months |
+| TodayButton | [Button](button) | Scrolls to today |
+| <Part name="Chart" /> | `div.ow-gantt__chart` | The header, the rows, and the grid behind them |
+| <Part name="Bar" /> | `button.ow-gantt__bar` | An item's days |
+| <Part name="Milestone" /> | `button.ow-gantt__milestone` | A milestone's diamond and label |
+| <Part name="Link" /> | `g.ow-gantt__link` | A connector |
+| <Part name="Today" /> | `span.ow-gantt__now` | The line down today |
+
+## API reference [#api]
+
+### Root
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | `readonly GanttItem[]` | | `{ id, start, end, title?, group?, progress?, dependsOn?, milestone? }` |
+| `groups` | `readonly { id, title }[]` | `[]` | In order. Items without one, or with an unknown one, come first |
+| `getLabel` | `(item) => string` | `title` | An item's name, in its row, its bar, and to screen readers |
+| `renderRow` | `(item) => ReactNode` | the label | The content of a row's first cell |
+| `renderBar` | `(item) => ReactNode` | the label | The content of a bar. Wider than its bar, it goes just after it |
+| `renderGroup` | `(group, items) => ReactNode` | title and count | The content of a group's fold button |
+| `getTone` | `(item) => string \| undefined` | the accent | A bar's color, any CSS color |
+| `onItemChange` | `({ id, start, end }) => void` | | Makes bars movable and resizable; called on release and per key |
+| `onItemActivate` | `(item) => void` | | A click, Enter, or Space on a bar |
+| `scale` | `"week" \| "month"` | | A column per day, or per week. Controlled |
+| `defaultScale` | `"week" \| "month"` | `"week"` | |
+| `onScaleChange` | `(scale) => void` | | |
+| `range` | `{ start: Date; end: Date }` | from the items | The first and last day shown. In the month scale it widens to whole weeks. By default the items and today, a week before and two or eight weeks after, and at least the box's width |
+| `today` | `Date \| null` | the client's day | The today line; `null` for none. The server draws none |
+| `weekStartsOn` | `0` to `6` | the locale's | |
+| `locale` | `string` | `"en-US"` | Month names and dates |
+| `collapsedGroups` | `readonly string[]` | | The folded groups, controlled |
+| `defaultCollapsedGroups` | `readonly string[]` | `[]` | |
+| `onCollapsedGroupsChange` | `(ids: string[]) => void` | | |
+| `rowHeight` | `number` | 2.5rem | In px |
+| `columnWidth` | `number` | 2rem, 3.5rem | In px: a day, or a week in the month scale |
+| `labels` | `Partial<GanttLabels>` | English | Every text the chart writes |
+| `table` | `boolean` | `true` | The visually hidden table |
+| `aria-label`, `aria-labelledby` | `string` | | The chart's name; give one |
+
+Only the year, month, and day of a date are read, so time zones never shift a bar. Every part takes
+`className`, `style`, `ref`, and `render` where it is an element, and the props of its element.
+ScaleToggle takes a [Toggle Group](toggle-group)'s, and TodayButton a [Button](button)'s.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-scale` | On the Root: `week` or `month` |
+| `data-dragging` | On the Chart and the carried bar |
+| `data-editable` | On a bar that can be moved |
+| `data-linked` | On the hovered or focused bar and those joined to it |
+| `data-active` | On a connector of that bar |
+| `data-outside` | On a bar whose content stands after it |
+| `data-milestone` | On a milestone and its ghost |
+| `data-today` | On the header's day, or week, that is today |
+| `data-folding` | On a group's rows while they open or close |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-gantt`, `ow-gantt__toolbar`, `ow-gantt__scale`, `ow-gantt__today` | Root, Toolbar, ScaleToggle, TodayButton |
+| `ow-gantt__chart`, `ow-gantt__content`, `ow-gantt__grid` | The scroller, its content, the treegrid |
+| `ow-gantt__head`, `ow-gantt__corner`, `ow-gantt__axis`, `ow-gantt__month`, `ow-gantt__month-label`, `ow-gantt__tick` | The header |
+| `ow-gantt__backdrop`, `ow-gantt__weekend`, `ow-gantt__rule`, `ow-gantt__now` | The grid behind: weekends, month lines, today |
+| `ow-gantt__links`, `ow-gantt__link` | Connectors |
+| `ow-gantt__group`, `ow-gantt__group-row`, `ow-gantt__group-toggle`, `ow-gantt__chevron`, `ow-gantt__group-count`, `ow-gantt__rows` | Groups |
+| `ow-gantt__row`, `ow-gantt__row-header`, `ow-gantt__cell` | A row, its first cell, its time cell |
+| `ow-gantt__bar`, `ow-gantt__progress`, `ow-gantt__bar-content`, `ow-gantt__handle` | A bar, its progress, content, and edges |
+| `ow-gantt__milestone`, `ow-gantt__diamond` | A milestone |
+| `ow-gantt__ghost`, `ow-gantt__tip` | While dragging: where the bar was, and its dates |
+| `ow-gantt__empty`, `ow-gantt__probe`, `ow-gantt__probe-box`, `ow-gantt__sr-only` | Empty message, the unseen ruler, hidden text |
+
+## Accessibility [#accessibility]
+
+The rows are a `treegrid` named by your `aria-label` (a `grid` without groups): the item in the
+first cell, its bar in the second. Every bar is a button and a stop for Tab, described with its
+dates and length, or its progress, and what it waits for: "Jan 4 – 8, 2027, 4 of 5 days, after
+Design review". The same is in a visually hidden table.
+
+| Keys | Action |
+| --- | --- |
+| Right and Left arrows | Move the bar a day, later or earlier (mirrored right to left) |
+| Shift with Right or Left | Move its end a day; it keeps at least one |
+| Home, End | Scroll its first or last day into view |
+| Enter, Space | `onItemActivate` |
+| Escape | While dragging with the pointer, put it back |
+
+Each move by key is announced with the new dates. By pointer, drag a bar to move it, or an edge to
+resize it; it follows freely and lands on whole days. By touch, hold a bar for a moment first, so a
+swipe still scrolls. The grid scrolls while a bar is held near its edge.
+
+In forced colors, bars are outlined boxes and connectors are drawn in the system's text color.
+
+### Labels and translation
+
+`labels` on the Root replaces any of these. Dates are written by `Intl` for `locale`.
+
+| Key | Default |
+| --- | --- |
+| `items`, `timeline` | "Item", "Timeline" |
+| `today`, `weeks`, `months`, `scale` | "Today", "Weeks", "Months", "Time scale" |
+| `empty`, `milestone` | "No items yet", "Milestone" |
+| `days(n)` | "5 days" |
+| `progress(done, n)` | "4 of 5 days" |
+| `after(names)` | "after Design review" |
+| `moved(label, dates)` | "Design: Jan 5 – 9, 2027" |
+| `keys` | "Left and Right move it a day, Shift with Left or Right moves its end, Home and End show its start or end." |
+| `start`, `end`, `group`, `dependencies` | "Start", "End", "Group", "After" |
+
+## Theming [#theming]
+
+Gantt reads these theme tokens. Set one on a Gantt, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-accent` | Bars without a tone, the today line and day, a lit connector |
+| `--ow-panel`, `--ow-surface-shadow` | The chart's card |
+| `--ow-fg`, `--ow-muted` | Text, tints of weekends and groups, connectors |
+| `--ow-line`, `--ow-edge` | Hairlines, and edges with more contrast asked for |
+| `--ow-on-accent` | Today's number |
+| `--ow-tooltip-bg`, `--ow-tooltip-fg`, `--ow-popup-shadow` | The dates of a carried bar, and its lift |
+| `--ow-hover`, `--ow-focus`, `--ow-radius` | Group rows, the focus ring, corners |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each Gantt's root, so set yours on the Gantt itself.
+
+</ForMode>
+
+A bar's color comes from `getTone`, such as `"var(--ow-good)"`.
+
+## Motion [#motion]
+
+Nothing animates on the first draw. When `items` change, bars slide to their new dates on a spring,
+and their connectors follow; a dropped bar springs onto whole days, or back when the change is not
+applied. A group's rows open and close with the height. A new scale fades in, and Today scrolls
+smoothly. While carried, a bar lifts a little. Nothing runs at rest.
+
+With `prefers-reduced-motion`, bars and groups take their places at once, Today jumps, and only
+fades stay.

@@ -848,7 +848,7 @@ export const kanbanDefinition = defineComponent({
             aria-label={TEXT[lang].board}
             columns={[
               { ...columns[0], items: columns[0]?.items.slice(0, 1) ?? [] } as KanbanColumn<Task>,
-              { id: "empty", title: TEXT[lang].review, items: [] },
+              { id: "empty", title: TEXT[lang].ideas, items: [] },
               columns[2] as KanbanColumn<Task>,
             ]}
             defaultCollapsed={["done"]}

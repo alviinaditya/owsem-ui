@@ -140,6 +140,8 @@ const TEXT = {
     storage: "Penyimpanan",
     sales: "Penjualan",
     note: "Catatan",
+    boardTodo: "Antrean",
+    boardDone: "Selesai",
     password: "Kata sandi",
     showPassword: "Tampilkan kata sandi",
     photoFile: "foto-produk.jpg",
@@ -240,6 +242,8 @@ const TEXT = {
     storage: "Storage",
     sales: "Sales",
     note: "Note",
+    boardTodo: "To do",
+    boardDone: "Done",
     password: "Password",
     showPassword: "Show password",
     photoFile: "product-photo.jpg",
@@ -1421,10 +1425,10 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
         columns={[
           {
             id: "a",
-            title: t.note,
+            title: t.boardTodo,
             items: [{ id: "1" }, { id: "2" }],
           },
-          { id: "b", title: t.live, items: [{ id: "3" }] },
+          { id: "b", title: t.boardDone, items: [{ id: "3" }] },
         ]}
         renderCard={(card) => <span className="component-preview-kanban-bar" data-card={card.id} />}
         onMove={() => {}}

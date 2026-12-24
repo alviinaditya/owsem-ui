@@ -920,7 +920,25 @@ body {
 }
 
 .demo-kanban-specimen [data-slot="kanban-column"]:not([data-collapsed]) {
-  inline-size: 13rem;
+  /* Two columns and the strip fit a phone too. */
+  inline-size: min(13rem, (100cqw - 32px - 64px) / 2);
+  padding-inline: 8px;
+}
+
+.demo-kanban-specimen [data-slot="kanban-row"] {
+  gap: 6px;
+}
+
+/* On a phone the narrow columns keep their titles whole. */
+@container (max-width: 480px) {
+  .demo-kanban-specimen [data-slot="kanban-header"] {
+    gap: 3px;
+    padding-inline-start: 0;
+  }
+
+  .demo-kanban-specimen [data-slot="kanban-count"] {
+    padding-inline: 5px;
+  }
 }
 
 .demo-kanban-head,

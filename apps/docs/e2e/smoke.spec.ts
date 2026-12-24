@@ -125,6 +125,8 @@ for (const path of [
   "/id/date-range-picker",
   "/en/progress-steps",
   "/id/progress-steps",
+  "/en/mention-input",
+  "/id/mention-input",
   "/en/tag-input",
   "/id/tag-input",
   "/en/textarea",

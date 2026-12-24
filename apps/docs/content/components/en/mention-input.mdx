@@ -1,0 +1,216 @@
+---
+title: Mention Input
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the
+`mention-input` item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { MentionInput } from "owsem-ui/owsem";
+import { useState } from "react";
+
+const people = [{ id: "nadia", name: "Nadia Kusuma" }];
+
+export function CommentBox({ send }: { send: (text: string) => void }) {
+  const [value, setValue] = useState("");
+  return (
+    <MentionInput.Root
+      value={value}
+      onValueChange={setValue}
+      items={people}
+      onSubmit={send}
+      aria-label="Comment"
+      placeholder="Leave a comment… type @ to mention"
+    />
+  );
+}
+```
+
+Mention Input is a textarea where `@` opens a list at the caret. Picking an item inserts a mention
+that reads as a chip and is deleted as one unit: the caret never lands inside it.
+
+The value is a plain string. The text shows `@Nadia Kusuma`; the string stores
+`@[Nadia Kusuma](nadia)`, with `\` before a `]` in a label or a `)` in an id. Store that string as it
+is. `parseMentions(value)` gives each mention's trigger, id, label, and range, and
+`<MentionInput.Text value={value} />` shows it read only, for a list of comments. To store mentions
+another way, pass the same `markup` (`serialize` and `parse`) to the Root, to `Text`, and to
+`parseMentions`.
+
+An item is a string, or an object with a `label` or a `name`, and an `id`; `getLabel` and `getId`
+read anything else. For more than one kind of mention, pass `triggers`, each with its own items:
+
+```tsx
+<MentionInput.Root
+  triggers={[
+    { char: "@", items: people },
+    { char: "#", items: tasks, getLabel: (task) => task.title },
+  ]}
+  aria-label="Comment"
+/>
+```
+
+Inside `Field.Root`, the label and description reach the textarea, `disabled` turns the whole box
+off, and the Field's `name` (or the Mention Input's) submits the stored string in a hidden input. A
+Field's `validate` gets the text as shown.
+
+The Root reads `@` mentions, or those of its `triggers`. `MentionInput.Text` and `parseMentions` read
+`@` and `#` unless told otherwise, so stored text shows the same wherever it was written.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+```tsx
+<MentionInput.Root>
+  <MentionInput.Field>
+    <MentionInput.Textarea>
+      <MentionInput.Highlight />
+    </MentionInput.Textarea>
+    <MentionInput.Footer>
+      <MentionInput.Trigger />
+      <MentionInput.Submit />
+    </MentionInput.Footer>
+  </MentionInput.Field>
+  <MentionInput.Popup>
+    <MentionInput.List>{(item) => <MentionInput.Item item={item} />}</MentionInput.List>
+    <MentionInput.Empty />
+  </MentionInput.Popup>
+</MentionInput.Root>
+```
+
+Every part left out draws itself: `<MentionInput.Root />` alone is the field and the list. The
+Footer, Trigger, and Submit show only when you place them.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-mention-input` | Holds the value and the list. It also holds the hidden hint, the status region, and the hidden input |
+| <Part name="Field" /> | `div.ow-mention-input__field` | The box around the text and the Footer |
+| <Part name="Textarea" /> | `textarea.ow-mention-input__textarea` | With its mirror, in `div.ow-mention-input__area`. Native props, `ref`, and `render` reach the textarea; `areaProps` reach the box |
+| <Part name="Highlight" /> | `div.ow-mention-input__highlight` | The mirror behind the textarea; its chips are `span.ow-mention-input__mention` |
+| <Part name="Footer" /> | `div.ow-mention-input__footer` | A row for buttons |
+| Trigger | `button.ow-mention-input__trigger` | Types a trigger at the caret |
+| Submit | `button.ow-mention-input__submit` | A Button that sends the value to `onSubmit`; off while there is no text |
+| <Part name="Popup" /> | `div.ow-mention-input__popup` | Portalled and placed at the trigger character |
+| List | `div.ow-mention-input__list` | `role="listbox"`; its children draw each match |
+| <Part name="Item" /> | `div.ow-mention-input__item` | `role="option"`; `item` is what it picks |
+| Empty | `div.ow-mention-input__empty` | When nothing matches, or while `loading` |
+| Text | `span.ow-mention-input__text` | Stored text, read only. Also exported as `MentionText` |
+
+## API reference [#api]
+
+### Root props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | | The stored string, controlled |
+| `defaultValue` | `string` | `""` | The stored string at first, uncontrolled |
+| `onValueChange` | `(value: string) => void` | | On every change |
+| `onSubmit` | `(value: string) => void` | | Cmd or Ctrl with Enter, and Submit |
+| `items` | `Item[]` | | What `@` lists |
+| `getLabel` | `(item) => string` | the item, its `label`, or its `name` | The text a mention shows |
+| `getId` | `(item) => string` | `item.id`, or the label | The id a mention stores |
+| `renderItem` | `(item) => ReactNode` | the label | The content of a row |
+| `filter` | `((item, query, label) => boolean) \| null` | contains, ignoring case and accents | `null` shows every item, for filtering done elsewhere |
+| `onQueryChange` | `(query: string) => void` | | The text after the trigger, as it changes |
+| `loading` | `boolean` | | The empty row says items are on their way |
+| `triggers` | `MentionTrigger[]` | `@` with the props above | Each: `char` and the seven props above |
+| `markup` | `{ serialize, parse }` | `@[Label](id)` | How mentions are stored |
+| `minRows`, `maxRows` | `number` | `2`, `8` | It grows with its text between them |
+| `placeholder`, `required`, `autoFocus`, `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-invalid` | | | Given to the textarea |
+| `name` | `string` | | Submits the stored string in a hidden input |
+| `disabled`, `readOnly` | `boolean` | `false` | No typing and no list |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | 13, 14, or 16px text |
+| `labels` | `MentionInputLabels` | English | `hint`, `suggestions`, `empty`, `loading`, `results`, `trigger` |
+
+`Popup` takes `side`, `align`, `sideOffset`, and `container`; `Trigger` takes `char`; `Text` takes
+`value`, `triggers`, `markup`, and `renderMention(mention, text)`, to draw a mention as a link. Every
+part takes `className`, `style`, `ref`, and `render`; `Textarea` also takes `areaProps`
+(`className`, `style`, `ref`) for the box around it.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-size` | On the root and the popup |
+| `data-highlighted` | On the item the keyboard or the pointer is at |
+| `data-trigger`, `data-id` | On a mention chip |
+| `data-slot` | Always: `mention-input`, and `mention-input-` with `field`, `area`, `textarea`, `highlight`, `mention`, `footer`, `trigger`, `submit`, `popup`, `list`, `item`, `item-text`, `empty`, `text`, `hint`, or `status` |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-mention-input`, `ow-mention-input--sm`, `--md`, `--lg` | Root, and its size |
+| `ow-mention-input__field`, `ow-mention-input__area` | Field, and the textarea's box |
+| `ow-mention-input__textarea`, `ow-mention-input__highlight`, `ow-mention-input__mention` | Textarea, Highlight, and a chip |
+| `ow-mention-input__footer`, `ow-mention-input__trigger`, `ow-mention-input__submit` | Footer, Trigger, and Submit |
+| `ow-mention-input__positioner`, `ow-mention-input__popup`, `ow-mention-input__list` | The popup's parts |
+| `ow-mention-input__item`, `ow-mention-input__item-text`, `ow-mention-input__empty` | An item, its text, and Empty |
+| `ow-mention-input__text`, `ow-mention-input__status` | Text, and Status |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| A trigger | Opens its list at the caret |
+| Up Arrow, Down Arrow | Moves through the list |
+| Enter, Tab | Picks the highlighted item |
+| Escape | Shuts the list and keeps the text |
+| Cmd or Ctrl + Enter | Sends the value |
+| Left Arrow, Right Arrow | Steps over a mention as one character |
+| Backspace, Delete | At a mention's edge, deletes it whole |
+
+- Name it with `aria-label`, `aria-labelledby`, or a `Field.Label`; a placeholder is not a name.
+- The textarea is a `combobox` with `aria-autocomplete="list"`; `aria-expanded`, `aria-controls`, and
+  `aria-activedescendant` follow the list. A hidden hint names the triggers, and the number of
+  matches is announced.
+- A mention is read as its trigger and label. The mirror is hidden from screen readers.
+- A read only box can still be selected and copied, mentions and all.
+- In forced colors and with `prefers-contrast: more`, chips are underlined.
+- On a phone, the list takes a tap, and a keyboard that sends no key events still deletes a mention
+  whole.
+
+## Theming [#theming]
+
+Mention Input reads these theme tokens. Set one on the root, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The field's tint (6%, 9% on hover), the text, and the caret |
+| `--ow-muted` | The placeholder, Trigger, and Empty |
+| `--ow-accent` | The chips and the selection |
+| `--ow-critical` | The invalid tint |
+| `--ow-focus` | The focus rings |
+| `--ow-radius` | The field's and the popup's corners |
+| `--ow-raised-bg`, `--ow-popup-shadow` | The popup |
+| `--ow-hover` | Trigger and the highlighted item |
+| `--ow-edge` | The edges under `prefers-contrast: more` |
+| `--ow-ease-out`, `--ow-motion-scale` | The popup and the shake |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each component's root, so set yours on the root itself.
+
+</ForMode>
+
+## Motion [#motion]
+
+The popup grows from the caret as Select's does, and leaves faster than it came; used from the
+keyboard with Escape, it goes at once. A field that turns invalid shakes once, and blinks instead
+with `prefers-reduced-motion`. A mention appears where it is typed, with no motion. Nothing runs
+while it is idle.

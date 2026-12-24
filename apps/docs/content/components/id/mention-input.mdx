@@ -1,0 +1,228 @@
+---
+title: Mention Input
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin kodenya ke proyek Anda, pakai item `mention-input` di
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { MentionInput } from "owsem-ui/owsem";
+import { useState } from "react";
+
+const people = [{ id: "nadia", name: "Nadia Kusuma" }];
+
+const labels = {
+  hint: (chars: readonly string[]) => `Ketik ${chars.join(" atau ")} untuk menyebut`,
+  suggestions: "Saran",
+  empty: "Tidak ada yang cocok",
+  loading: "Mencari…",
+  results: (count: number) => `${count} saran`,
+  trigger: (char: string) => `Ketik ${char} untuk menyebut`,
+};
+
+export function CommentBox({ send }: { send: (text: string) => void }) {
+  const [value, setValue] = useState("");
+  return (
+    <MentionInput.Root
+      value={value}
+      onValueChange={setValue}
+      items={people}
+      onSubmit={send}
+      aria-label="Komentar"
+      placeholder="Tulis komentar… ketik @ untuk menyebut"
+      labels={labels}
+    />
+  );
+}
+```
+
+Mention Input adalah textarea tempat `@` membuka daftar di posisi kursor. Memilih item menyisipkan
+sebutan yang tampil sebagai chip dan dihapus sebagai satu kesatuan: kursor tidak pernah masuk ke
+dalamnya.
+
+Nilainya string biasa. Teksnya menampilkan `@Nadia Kusuma`; string-nya menyimpan
+`@[Nadia Kusuma](nadia)`, dengan `\` sebelum `]` di label atau `)` di id. Simpan string itu apa
+adanya. `parseMentions(value)` memberi pemicu, id, label, dan rentang setiap sebutan, dan
+`<MentionInput.Text value={value} />` menampilkannya hanya baca, untuk daftar komentar. Untuk
+menyimpan sebutan dengan cara lain, berikan `markup` (`serialize` dan `parse`) yang sama ke Root, ke
+`Text`, dan ke `parseMentions`.
+
+Item berupa string, atau objek dengan `label` atau `name`, dan `id`; `getLabel` dan `getId` membaca
+bentuk lain. Untuk lebih dari satu jenis sebutan, berikan `triggers`, masing-masing dengan itemnya:
+
+```tsx
+<MentionInput.Root
+  triggers={[
+    { char: "@", items: people },
+    { char: "#", items: tasks, getLabel: (task) => task.title },
+  ]}
+  aria-label="Komentar"
+  labels={labels}
+/>
+```
+
+Di dalam `Field.Root`, label dan deskripsi sampai ke textarea, `disabled` mematikan seluruh kotak,
+dan `name` milik Field (atau milik Mention Input) mengirim string tersimpan lewat input tersembunyi.
+`validate` milik Field menerima teks seperti yang tampil.
+
+Root membaca sebutan `@`, atau sebutan dari `triggers`-nya. `MentionInput.Text` dan `parseMentions`
+membaca `@` dan `#` kecuali diatur lain, jadi teks tersimpan tampil sama di mana pun ia ditulis.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+```tsx
+<MentionInput.Root>
+  <MentionInput.Field>
+    <MentionInput.Textarea>
+      <MentionInput.Highlight />
+    </MentionInput.Textarea>
+    <MentionInput.Footer>
+      <MentionInput.Trigger />
+      <MentionInput.Submit />
+    </MentionInput.Footer>
+  </MentionInput.Field>
+  <MentionInput.Popup>
+    <MentionInput.List>{(item) => <MentionInput.Item item={item} />}</MentionInput.List>
+    <MentionInput.Empty />
+  </MentionInput.Popup>
+</MentionInput.Root>
+```
+
+Setiap bagian yang tidak ditulis menggambar dirinya: `<MentionInput.Root />` saja sudah berupa
+bidang dan daftar. Footer, Trigger, dan Submit hanya tampil bila Anda memasangnya.
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-mention-input` | Memegang nilai dan daftar, juga petunjuk tersembunyi, region status, dan input tersembunyi |
+| <Part name="Field" /> | `div.ow-mention-input__field` | Kotak di sekitar teks dan Footer |
+| <Part name="Textarea" /> | `textarea.ow-mention-input__textarea` | Bersama cerminnya, di `div.ow-mention-input__area`. Props asli, `ref`, dan `render` sampai ke textarea; `areaProps` sampai ke kotaknya |
+| <Part name="Highlight" /> | `div.ow-mention-input__highlight` | Cermin di belakang textarea; chip-nya `span.ow-mention-input__mention` |
+| <Part name="Footer" /> | `div.ow-mention-input__footer` | Baris untuk tombol |
+| Trigger | `button.ow-mention-input__trigger` | Mengetik pemicu di posisi kursor |
+| Submit | `button.ow-mention-input__submit` | Sebuah Button yang mengirim nilai ke `onSubmit`; mati selama tidak ada teks |
+| <Part name="Popup" /> | `div.ow-mention-input__popup` | Di-portal dan ditempatkan di karakter pemicu |
+| List | `div.ow-mention-input__list` | `role="listbox"`; children-nya menggambar setiap hasil |
+| <Part name="Item" /> | `div.ow-mention-input__item` | `role="option"`; `item` adalah yang dipilihnya |
+| Empty | `div.ow-mention-input__empty` | Saat tidak ada yang cocok, atau selama `loading` |
+| Text | `span.ow-mention-input__text` | Teks tersimpan, hanya baca. Juga diekspor sebagai `MentionText` |
+
+## Referensi API [#api]
+
+### Props Root
+
+| Prop | Tipe | Default | Keterangan |
+| --- | --- | --- | --- |
+| `value` | `string` | | String tersimpan, terkontrol |
+| `defaultValue` | `string` | `""` | String tersimpan awal, tak terkontrol |
+| `onValueChange` | `(value: string) => void` | | Setiap perubahan |
+| `onSubmit` | `(value: string) => void` | | Cmd atau Ctrl dengan Enter, dan Submit |
+| `items` | `Item[]` | | Yang didaftar oleh `@` |
+| `getLabel` | `(item) => string` | item itu, `label`, atau `name` | Teks yang ditampilkan sebutan |
+| `getId` | `(item) => string` | `item.id`, atau label | Id yang disimpan sebutan |
+| `renderItem` | `(item) => ReactNode` | label | Isi satu baris |
+| `filter` | `((item, query, label) => boolean) \| null` | mengandung, tanpa membedakan huruf besar dan aksen | `null` menampilkan semua item, untuk penyaringan di tempat lain |
+| `onQueryChange` | `(query: string) => void` | | Teks setelah pemicu, saat berubah |
+| `loading` | `boolean` | | Baris kosong menyatakan item sedang dimuat |
+| `triggers` | `MentionTrigger[]` | `@` dengan props di atas | Masing-masing: `char` dan tujuh prop di atas |
+| `markup` | `{ serialize, parse }` | `@[Label](id)` | Cara sebutan disimpan |
+| `minRows`, `maxRows` | `number` | `2`, `8` | Tumbuh mengikuti teks di antara keduanya |
+| `placeholder`, `required`, `autoFocus`, `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-invalid` | | | Diteruskan ke textarea |
+| `name` | `string` | | Mengirim string tersimpan lewat input tersembunyi |
+| `disabled`, `readOnly` | `boolean` | `false` | Tanpa mengetik dan tanpa daftar |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Teks 13, 14, atau 16px |
+| `labels` | `MentionInputLabels` | Inggris | `hint`, `suggestions`, `empty`, `loading`, `results`, `trigger` |
+
+`Popup` menerima `side`, `align`, `sideOffset`, dan `container`; `Trigger` menerima `char`; `Text`
+menerima `value`, `triggers`, `markup`, dan `renderMention(mention, text)`, untuk menggambar sebutan
+sebagai tautan. Setiap bagian menerima `className`, `style`, `ref`, dan `render`; `Textarea` juga
+menerima `areaProps` (`className`, `style`, `ref`) untuk kotak di sekelilingnya.
+
+### Atribut data
+
+| Atribut data | Ada ketika |
+| --- | --- |
+| `data-size` | Di root dan popup |
+| `data-highlighted` | Di item yang dituju keyboard atau penunjuk |
+| `data-trigger`, `data-id` | Di chip sebutan |
+| `data-slot` | Selalu: `mention-input`, dan `mention-input-` dengan `field`, `area`, `textarea`, `highlight`, `mention`, `footer`, `trigger`, `submit`, `popup`, `list`, `item`, `item-text`, `empty`, `text`, `hint`, atau `status` |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-mention-input`, `ow-mention-input--sm`, `--md`, `--lg` | Root, dan ukurannya |
+| `ow-mention-input__field`, `ow-mention-input__area` | Field, dan kotak textarea |
+| `ow-mention-input__textarea`, `ow-mention-input__highlight`, `ow-mention-input__mention` | Textarea, Highlight, dan satu chip |
+| `ow-mention-input__footer`, `ow-mention-input__trigger`, `ow-mention-input__submit` | Footer, Trigger, dan Submit |
+| `ow-mention-input__positioner`, `ow-mention-input__popup`, `ow-mention-input__list` | Bagian-bagian popup |
+| `ow-mention-input__item`, `ow-mention-input__item-text`, `ow-mention-input__empty` | Item, teksnya, dan Empty |
+| `ow-mention-input__text`, `ow-mention-input__status` | Text, dan Status |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Pemicu | Membuka daftarnya di posisi kursor |
+| Panah Atas, Panah Bawah | Bergerak di daftar |
+| Enter, Tab | Memilih item yang disorot |
+| Escape | Menutup daftar dan mempertahankan teks |
+| Cmd atau Ctrl + Enter | Mengirim nilai |
+| Panah Kiri, Panah Kanan | Melangkahi sebutan seperti satu karakter |
+| Backspace, Delete | Di tepi sebutan, menghapusnya utuh |
+
+- Beri nama dengan `aria-label`, `aria-labelledby`, atau `Field.Label`; placeholder bukan nama.
+- Textarea-nya `combobox` dengan `aria-autocomplete="list"`; `aria-expanded`, `aria-controls`, dan
+  `aria-activedescendant` mengikuti daftar. Petunjuk tersembunyi menyebut pemicunya, dan jumlah
+  hasil diumumkan.
+- Sebutan dibaca sebagai pemicu dan labelnya. Cerminnya disembunyikan dari pembaca layar.
+- Kotak hanya baca tetap bisa dipilih dan disalin, beserta sebutannya.
+- Di forced colors dan dengan `prefers-contrast: more`, chip diberi garis bawah.
+- Di ponsel, daftar menerima ketukan, dan keyboard yang tidak mengirim peristiwa tombol tetap
+  menghapus sebutan utuh.
+
+## Tema [#theming]
+
+Mention Input membaca token tema berikut. Pasang di root, atau di elemen mana pun di sekitarnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Isian bidang (6%, 9% saat hover), teks, dan kursor |
+| `--ow-muted` | Placeholder, Trigger, dan Empty |
+| `--ow-accent` | Chip dan seleksi |
+| `--ow-critical` | Warna tidak valid |
+| `--ow-focus` | Cincin fokus |
+| `--ow-radius` | Sudut bidang dan popup |
+| `--ow-raised-bg`, `--ow-popup-shadow` | Popup |
+| `--ow-hover` | Trigger dan item yang disorot |
+| `--ow-edge` | Tepi pada `prefers-contrast: more` |
+| `--ow-ease-out`, `--ow-motion-scale` | Popup dan getaran |
+
+<ForMode mode="isolated">
+
+Dalam mode terisolasi nilainya ada di root tiap komponen, jadi pasang milik Anda di root itu.
+
+</ForMode>
+
+## Gerak [#motion]
+
+Popup tumbuh dari kursor seperti milik Select, dan pergi lebih cepat daripada datang; dengan Escape
+dari keyboard ia langsung hilang. Bidang yang menjadi tidak valid bergetar sekali, dan berkedip saja
+dengan `prefers-reduced-motion`. Sebutan muncul di tempat diketik, tanpa gerak. Tidak ada yang
+berjalan saat diam.

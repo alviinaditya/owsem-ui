@@ -5,6 +5,7 @@ export * from "./components/command-menu";
 export * from "./components/copy-button";
 export * from "./components/icon-morph";
 export * from "./components/lumen-rail-nav";
+export * from "./components/mention-input";
 export * from "./components/number-ticker";
 export * from "./components/password-input";
 export * from "./components/progress-steps";

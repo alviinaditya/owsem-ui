@@ -177,7 +177,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
 **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
-**Sidebar**, **Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**,
+**Sidebar**, **Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**, **Mention Input**,
 and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
 components are Base UI components with OwsemUI's styling, and small primitives without a Base UI
@@ -2627,6 +2627,43 @@ import { TagInput } from "owsem-ui/owsem"; // or "@/components/owsem/tag-input"
 - Reads `--ow-fg`, `--ow-muted`, `--ow-critical`, `--ow-focus`, `--ow-radius`, `--ow-raised-bg`,
   `--ow-surface-shadow`, `--ow-accent`, `--ow-hover`, `--ow-pressed-bg`, `--ow-edge`, `--ow-ease-out`,
   `--ow-motion-scale`.
+
+### Mention Input
+
+A comment box: a textarea where `@` opens a list at the caret and a pick is a mention, drawn as a
+chip and deleted whole. Registry item: `mention-input`.
+
+```tsx
+import { MentionInput, parseMentions } from "owsem-ui/owsem"; // or "@/components/owsem/mention-input"
+<MentionInput.Root value={value} onValueChange={setValue} items={people} aria-label="Comment"
+  onSubmit={(text) => send(text, parseMentions(text))} placeholder="Type @ to mention" />
+<MentionInput.Root aria-label="Comment" triggers={[{ char: "@", items: people },
+  { char: "#", items: tasks, getLabel: (task) => task.title }]} />
+<MentionInput.Root aria-label="Comment" items={people} onSubmit={send}>
+  <MentionInput.Field>
+    <MentionInput.Textarea />
+    <MentionInput.Footer>
+      <MentionInput.Trigger />
+      <MentionInput.Submit>Send</MentionInput.Submit>
+    </MentionInput.Footer>
+  </MentionInput.Field>
+</MentionInput.Root>
+<MentionInput.Text value={comment.text} />
+```
+
+- Inside `Field.Root`, `name` and `disabled` of the Field apply to the stored string.
+- The value is a plain string, a mention stored as `@[Label](id)`; `markup={{ serialize, parse }}`
+  changes that (give it to `Text` and `parseMentions` too).
+- Items: strings, or objects with `id` and `label` or `name`; `getLabel`, `getId`, `renderItem`
+  otherwise. `filter={null}` with `onQueryChange` and `loading` for items loaded elsewhere.
+- Root props: `value`/`defaultValue`/`onValueChange`, `onSubmit` (Cmd or Ctrl + Enter, and Submit),
+  `minRows` 2, `maxRows` 8, `name`, `placeholder`, `disabled`, `readOnly`, `required`, `size`,
+  `labels` (`hint`, `suggestions`, `empty`, `loading`, `results`, `trigger`).
+- Parts: Root, Field, Textarea, Highlight, Footer, Trigger, Submit, Popup, List, Item, Empty, Text.
+  Field, Textarea, Highlight, and the popup draw themselves when left out.
+- Put `name` on the Root, not on `Field.Root`: the textarea holds the text as shown, and a hidden
+  input submits the stored string.
+- The textarea is a `combobox`; Escape shuts the list and keeps the text.
 
 ### Password Input
 

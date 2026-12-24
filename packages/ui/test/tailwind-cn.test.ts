@@ -67,6 +67,11 @@ import { kbdSlots } from "../src/tailwind/kbd/kbd-variants";
 import { cn } from "../src/tailwind/lib/cn";
 import { glideSlots } from "../src/tailwind/lib/glide/glide-variants";
 import { lumenRailNavSlots } from "../src/tailwind/lumen-rail-nav/lumen-rail-nav-variants";
+import {
+  mentionInputPopupVariants,
+  mentionInputSlots,
+  mentionInputVariants,
+} from "../src/tailwind/mention-input/mention-input-variants";
 import { menuPopupVariants, menuSlots } from "../src/tailwind/menu/menu-variants";
 import { menubarTriggerVariants, menubarVariants } from "../src/tailwind/menubar/menubar-variants";
 import {
@@ -178,6 +183,7 @@ const all = classNames(
     inputSlots,
     kbdSlots,
     menuSlots,
+    mentionInputSlots,
     meterSlots,
     navigationMenuSlots,
     numberFieldSlots,
@@ -261,6 +267,8 @@ const all = classNames(
       paginationLinkVariants({ size, part }),
     ),
     tagInputVariants({ size }),
+    mentionInputVariants({ size }),
+    mentionInputPopupVariants({ size }),
     passwordInputVariants({ size }),
     numpadVariants({ size }),
     searchInputVariants({ size }),
@@ -356,6 +364,7 @@ const BUILT_IN: Record<string, string> = {
   "scroll-p": "scroll-p-1",
   "scroll-px": "scroll-px-1",
   "scroll-py": "scroll-py-1",
+  caret: "caret-red-500",
   shadow: "shadow-none",
   size: "size-4",
   stroke: "stroke-red-500",

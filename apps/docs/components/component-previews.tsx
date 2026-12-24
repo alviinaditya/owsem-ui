@@ -61,6 +61,7 @@ import {
   CommandMenu,
   CopyButton,
   LumenRailNav,
+  MentionInput,
   NumberTicker,
   PasswordInput,
   ProgressSteps,
@@ -1396,6 +1397,16 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
     </div>
   ),
   textarea: (t) => <Textarea size="sm" minRows={2} aria-label={t.note} placeholder={t.note} />,
+  "mention-input": (t) => (
+    <div className="component-preview-tags">
+      <MentionInput.Root
+        size="sm"
+        aria-label={t.note}
+        defaultValue={"@[Nadia](nadia) "}
+        minRows={1}
+      />
+    </div>
+  ),
   "password-input": (t) => (
     <PasswordInput
       size="sm"

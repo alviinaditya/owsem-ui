@@ -5313,6 +5313,47 @@ body {
   gap: 8px;
 }
 
+/* Mention Input's demos. */
+.demo-mention {
+  inline-size: min(420px, calc(100cqw - 64px));
+}
+
+.demo-mention-thread {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-mention-thread li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.demo-mention-thread .ow-mention-input__text {
+  grid-column: 2;
+}
+
+.demo-mention-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.demo-mention-sent {
+  overflow-wrap: anywhere;
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}
+
+/* The popup drawn open under the field, for Inspect. */
+.demo-mention-specimen .ow-mention-input__popup {
+  align-self: flex-start;
+  margin-block-start: 8px;
+}
+
 /* Tag Input's demos. */
 .demo-tag-input {
   inline-size: min(360px, calc(100cqw - 64px));

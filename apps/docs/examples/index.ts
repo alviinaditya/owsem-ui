@@ -34,6 +34,7 @@ import IconMorphPage from "./icon-morph";
 import InputPage from "./input";
 import KbdPage from "./kbd";
 import LumenRailNavPage from "./lumen-rail-nav";
+import MentionInputPage from "./mention-input";
 import MenuPage from "./menu";
 import MenubarPage from "./menubar";
 import MeterPage from "./meter";
@@ -146,6 +147,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "progress-steps": ProgressStepsPage,
   "tag-input": TagInputPage,
   textarea: TextareaPage,
+  "mention-input": MentionInputPage,
   "password-input": PasswordInputPage,
   calendar: CalendarPage,
   "date-picker": DatePickerPage,

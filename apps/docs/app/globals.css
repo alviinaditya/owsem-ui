@@ -5363,6 +5363,8 @@ body {
 /* Event Calendar's demos: the calendar at the column's width, and a team's chips. */
 .demo-planner {
   display: grid;
+  /* A wide child, such as the filters' one row, scrolls inside this width. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: stretch;
   gap: 12px;
   inline-size: min(880px, calc(100cqw - 32px));
@@ -5372,8 +5374,11 @@ body {
   justify-self: center;
 }
 
+/* Its own row between the header and the grid; on a phone it scrolls. */
 .demo-planner-legend {
-  flex-wrap: wrap;
+  display: flex;
+  inline-size: fit-content;
+  margin-block-end: 14px;
 }
 
 .demo-planner-dot {

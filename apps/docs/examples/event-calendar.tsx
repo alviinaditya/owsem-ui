@@ -258,7 +258,7 @@ function Chip({ event, lang }: { event: Item; lang: Lang }) {
       <>
         <span className="demo-planner-time">
           {new Intl.DateTimeFormat(TEXT[lang].locale, {
-            hour: "2-digit",
+            hour: "numeric",
             minute: "2-digit",
           }).format(event.date)}
         </span>
@@ -322,34 +322,26 @@ function Planner({ lang }: { lang: Lang }) {
         labels={LABELS[lang]}
         aria-label={t.name}
       >
-        <EventCalendar.Header>
-          <EventCalendar.Today />
-          <EventCalendar.Previous />
-          <EventCalendar.Next />
-          <EventCalendar.Title />
-          <ToggleGroup.Root
-            multiple
-            size="sm"
-            className="demo-planner-legend"
-            aria-label={t.legend}
-            value={shown}
-            onValueChange={setShown}
-          >
-            {SHOWN.map((key) => (
-              <ToggleGroup.Item
-                key={key}
-                value={key}
-                style={
-                  { "--demo-tone": EPICS[key as EpicId] ?? "var(--ow-muted)" } as CSSProperties
-                }
-              >
-                <span className="demo-planner-dot" aria-hidden="true" />
-                {key === "meetings" ? t.meetings : t.epics[key as EpicId]}
-              </ToggleGroup.Item>
-            ))}
-          </ToggleGroup.Root>
-          <EventCalendar.Views />
-        </EventCalendar.Header>
+        <EventCalendar.Header />
+        <ToggleGroup.Root
+          multiple
+          size="sm"
+          className="demo-planner-legend"
+          aria-label={t.legend}
+          value={shown}
+          onValueChange={setShown}
+        >
+          {SHOWN.map((key) => (
+            <ToggleGroup.Item
+              key={key}
+              value={key}
+              style={{ "--demo-tone": EPICS[key as EpicId] ?? "var(--ow-muted)" } as CSSProperties}
+            >
+              <span className="demo-planner-dot" aria-hidden="true" />
+              {key === "meetings" ? t.meetings : t.epics[key as EpicId]}
+            </ToggleGroup.Item>
+          ))}
+        </ToggleGroup.Root>
         <EventCalendar.Grid />
       </EventCalendar.Root>
       <p className="demo-planner-moved">
@@ -675,7 +667,7 @@ const teamCode = (lang: Lang) => {
     "    : e.title;",
     "const getTone = (e: Item) => e.epic && epics[e.epic].color;",
     "",
-    `const time = new Intl.DateTimeFormat("${t.locale}", { hour: "2-digit", minute: "2-digit" });`,
+    `const time = new Intl.DateTimeFormat("${t.locale}", { hour: "numeric", minute: "2-digit" });`,
     "",
     "// One bar for low, two for medium, three for high, and a mark for urgent.",
     `function PriorityMark({ priority }: { priority: NonNullable<Item["priority"]> }) {`,
@@ -737,7 +729,7 @@ const teamCss = (setup: TokenSetup, legend: boolean) => {
     code: [
       ...(legend
         ? [
-            ".team-legend { flex-wrap: wrap; }",
+            ".team-legend { display: flex; inline-size: fit-content; margin-block-end: 14px; }",
             ".team-dot {",
             "  inline-size: 8px;",
             "  block-size: 8px;",
@@ -836,28 +828,22 @@ const plannerFiles = (setup: TokenSetup, lang: Lang): CodeFile[] => {
             : line,
         ),
         ">",
-        "  <EventCalendar.Header>",
-        "    <EventCalendar.Today />",
-        "    <EventCalendar.Previous />",
-        "    <EventCalendar.Next />",
-        "    <EventCalendar.Title />",
-        "    <ToggleGroup.Root",
-        "      multiple",
+        "  <EventCalendar.Header />",
+        "  <ToggleGroup.Root",
+        "    multiple",
         `      size="sm"`,
         `      className="team-legend"`,
         `      aria-label="${t.legend}"`,
-        "      value={shown}",
-        "      onValueChange={setShown}",
-        "    >",
-        "      {legend.map(({ key, label, color }) => (",
+        "    value={shown}",
+        "    onValueChange={setShown}",
+        "  >",
+        "    {legend.map(({ key, label, color }) => (",
         `        <ToggleGroup.Item key={key} value={key} style={{ "--team-tone": color } as CSSProperties}>`,
         `          <span className="team-dot" aria-hidden="true" />`,
-        "          {label}",
-        "        </ToggleGroup.Item>",
-        "      ))}",
-        "    </ToggleGroup.Root>",
-        "    <EventCalendar.Views />",
-        "  </EventCalendar.Header>",
+        "        {label}",
+        "      </ToggleGroup.Item>",
+        "    ))}",
+        "  </ToggleGroup.Root>",
         "  <EventCalendar.Grid />",
         "</EventCalendar.Root>",
         `<p className="team-moved">`,

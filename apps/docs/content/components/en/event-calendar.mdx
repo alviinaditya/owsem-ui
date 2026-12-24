@@ -101,6 +101,7 @@ Header, Title, and Grid take `className`, `render`, `ref`, and the props of thei
 | `data-view` | On the Root: `month` or `week` |
 | `data-carrying`, `data-readonly` | On the Root: an event is carried; nothing can move |
 | `data-today`, `data-outside`, `data-over` | On a day: today; of the month before or after; under the carried event |
+| `data-pending` | On the Root while today is unknown, on the server and as it hydrates: the month keeps its room, unseen. Pass `today` or `date` to draw it at once |
 | `data-hidden` | On a week the week view has folded away |
 | `data-lifted`, `data-gone`, `data-landing` | On a chip: picked up; torn off, its place closing; about to land |
 | `data-leaving` | On a chip removed from `events`, while it drips away |
@@ -113,7 +114,7 @@ Header, Title, and Grid take `className`, `render`, `ref`, and the props of thei
 | `ow-event-calendar__header`, `__today`, `__previous`, `__next`, `__title` | Header, Today, Previous, Next, Title |
 | `__views`, `__view`, `__marker` | Views, its two buttons, the marker |
 | `__grid`, `__weekdays`, `__weekday`, `__week` | Grid and its rows |
-| `__day`, `__date`, `__number`, `__list` | A day, its number line, and its events |
+| `__day`, `__date`, `__number`, `__digit`, `__list` | A day, its number line, the number, and its events |
 | `__event`, `__label`, `__more` | A chip, its label, "+N more" |
 | `__positioner`, `__popover`, `__popover-header`, `__popover-weekday`, `__popover-day`, `__popover-close`, `__popover-list` | The day’s list |
 | `__goo`, `__blob`, `__drag` | The liquid under a carried event, and its face |

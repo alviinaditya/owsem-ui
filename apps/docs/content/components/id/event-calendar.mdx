@@ -102,6 +102,7 @@ props [Button](button), sedangkan Previous dan Next menerima props [Icon Button]
 | `data-view` | Pada Root: `month` atau `week` |
 | `data-carrying`, `data-readonly` | Pada Root: sebuah acara sedang dibawa; tidak ada yang bisa dipindah |
 | `data-today`, `data-outside`, `data-over` | Pada hari: hari ini; milik bulan sebelum atau sesudah; di bawah acara yang dibawa |
+| `data-pending` | Pada Root selagi hari ini belum diketahui, di server dan saat hydrate: ruang bulannya tetap ada tanpa terlihat. Beri `today` atau `date` agar langsung digambar |
 | `data-hidden` | Pada minggu yang dilipat oleh tampilan minggu |
 | `data-lifted`, `data-gone`, `data-landing` | Pada chip: diangkat; sudah lepas, tempatnya menutup; akan mendarat |
 | `data-leaving` | Pada chip yang dihapus dari `events`, selagi menetes hilang |
@@ -114,7 +115,7 @@ props [Button](button), sedangkan Previous dan Next menerima props [Icon Button]
 | `ow-event-calendar__header`, `__today`, `__previous`, `__next`, `__title` | Header, Today, Previous, Next, Title |
 | `__views`, `__view`, `__marker` | Views, dua tombolnya, penandanya |
 | `__grid`, `__weekdays`, `__weekday`, `__week` | Grid dan barisnya |
-| `__day`, `__date`, `__number`, `__list` | Satu hari, baris angkanya, dan acaranya |
+| `__day`, `__date`, `__number`, `__digit`, `__list` | Satu hari, baris angkanya, angkanya, dan acaranya |
 | `__event`, `__label`, `__more` | Chip, labelnya, "+N lagi" |
 | `__positioner`, `__popover`, `__popover-header`, `__popover-weekday`, `__popover-day`, `__popover-close`, `__popover-list` | Daftar satu hari |
 | `__goo`, `__blob`, `__drag` | Cairan di bawah acara yang dibawa, dan wajahnya |

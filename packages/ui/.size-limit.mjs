@@ -104,6 +104,8 @@ export default [
   entry("search-input", "dist/components/search-input/index.js", "8 kB"),
   // Select Panel builds on Button and Combobox (with its Input and Select), which count here too.
   entry("select-panel", "dist/components/select-panel/index.js", "5 kB"),
+  // Filter Bar builds on Select Panel, Calendar, Menu, and Popover, which count here too.
+  entry("filter-bar", "dist/components/filter-bar/index.js", "14 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.
   entry("tree-rail-nav", "dist/components/tree-rail-nav/index.js", "8 kB"),
 ];

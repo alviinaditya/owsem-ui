@@ -1,0 +1,203 @@
+---
+title: Filter Bar
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the
+`filter-bar` item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { type Filter, FilterBar, type FilterField, filterItems } from "owsem-ui/owsem";
+import { useState } from "react";
+
+interface Task {
+  title: string;
+  status: string;
+  due: string;
+}
+
+const fields: FilterField<Task>[] = [
+  { id: "status", label: "Status", type: "options", options: ["To do", "Done"], getValue: (t) => t.status },
+  { id: "due", label: "Due date", type: "date", getValue: (t) => t.due },
+];
+
+export function Tasks({ tasks }: { tasks: Task[] }) {
+  const [filters, setFilters] = useState<Filter[]>([]);
+  return (
+    <>
+      <FilterBar.Root fields={fields} value={filters} onValueChange={setFilters} />
+      <ul>
+        {filterItems(tasks, filters, fields).map((task) => (
+          <li key={task.title}>{task.title}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+```
+
+Filter Bar is the Filter button of a task list. Pick a field, then its values; each filter becomes a
+chip of segments: the field, as text; the operator and the values, which are buttons; and a remove
+button.
+
+A field has an `id`, a `label`, an optional `icon`, and a `type`:
+
+- `"options"`: `options`, any values, and `getValue(item)`, which returns a value or several. An
+  option's text is its `label` (or the option itself), and a filter stores its `value` or `id`. Give
+  `getLabel`, `getOptionValue`, or `renderOption` for anything else. Operators: `is` and `is not`,
+  worded `is any of` and `is none of` with several values.
+- `"date"`: `getValue(item)`, which returns a `Date`, a timestamp, or `"YYYY-MM-DD"`. Operators:
+  `on`, `before`, and `after`, by local day.
+
+A filter is plain data, `{ id, field, operator, value }`, with `value` a list of strings (for a date,
+one `"YYYY-MM-DD"`), so a view can be saved as JSON.
+
+`filterItems(items, filters, fields)` keeps the items every filter matches. A filter with no value,
+with a date that is no day (such as `"2026-02-30"`), or for a field that is not there, keeps
+everything; its chip shows the text as written, and Filter's count leaves it out. An item without a
+date matches no date filter. It is a pure function, usable on a server too; to filter in a database,
+send the filters there instead.
+
+`null` is no option. To filter for tasks with no assignee, add an option for them and have
+`getValue` return its value:
+
+```ts
+const assignee = {
+  id: "assignee",
+  label: "Assignee",
+  type: "options",
+  options: [{ id: "none", label: "Unassigned" }, { id: "nadia", label: "Nadia" }],
+  getValue: (task: { assignee: string | null }) => task.assignee ?? "none",
+};
+```
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Without children the Root draws Add, Chips, and Clear. Compose them to change one:
+
+```tsx
+<FilterBar.Root fields={fields}>
+  <FilterBar.Add variant="outline" />
+  <FilterBar.Chips>
+    {(filter) => (
+      <FilterBar.Chip filter={filter}>
+        <FilterBar.Field />
+        <FilterBar.Operator />
+        <FilterBar.Value />
+        <FilterBar.Remove />
+      </FilterBar.Chip>
+    )}
+  </FilterBar.Chips>
+  <FilterBar.Clear />
+</FilterBar.Root>
+```
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-filter-bar` | One wrapping row; holds the fields and the filters. `data-empty` with none |
+| <Part name="Add" /> | `button.ow-filter-bar__add` | A Button: it takes `variant`, `size`, and `startIcon`. Its panel lists the fields, then the field's values |
+| Chips | `div.ow-filter-bar__chips` | A Chip for each filter; its box does not lay out, so chips wrap with Add |
+| <Part name="Chip" /> | `div.ow-filter-bar__chip` | One filter, a `group` named by its field. `data-field` |
+| <Part name="Field" /> | `span.ow-filter-bar__field` | The field's icon and label, as text |
+| <Part name="Operator" /> | `button.ow-filter-bar__operator` | A menu of the field type's operators |
+| <Part name="Value" /> | `button.ow-filter-bar__value` | Opens the options or the calendar |
+| <Part name="Remove" /> | `button.ow-filter-bar__remove` | Removes the filter |
+| <Part name="Clear" /> | `button.ow-filter-bar__clear` | A Button that removes every filter; drawn while there is one |
+
+## API reference [#api]
+
+<BaseUiReference />
+
+### Root
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `fields` | `FilterField<Item>[]` | | What can be filtered |
+| `value`, `defaultValue` | `Filter[]` | `[]` | The filters, controlled or not |
+| `onValueChange` | `(value) => void` | | After every change |
+| `locale` | `string` | `"en-US"` | For the dates, the count, and the calendar |
+| `labels` | `FilterBarLabels` | English | `filter`, `searchFields`, `search`, `empty`, `clear`, `remove(field)`, `select`, `operator(operator)`, `values(values)`, `more(count)`, `is`, `isNot`, `isAnyOf`, `isNoneOf`, `before`, `after`, `on` |
+
+An options field keeps one filter: picking it again under Filter edits it. A date field can be
+filtered twice, such as after one day and before another.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-empty` | On the root, with no filter |
+| `data-field` | On a chip: its field's `id` |
+| `data-popup-open` | On a segment or Add, while its panel is open |
+| `data-slot` | Always: `filter-bar`, and `filter-bar-` with `add`, `count`, `chips`, `chip`, `field`, `operator`, `value`, `more`, `remove`, `clear`, `panel` |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-filter-bar` | Root |
+| `ow-filter-bar__add`, `ow-filter-bar__count` | Add, and its count |
+| `ow-filter-bar__chips`, `ow-filter-bar__chip` | Chips, and a Chip |
+| `ow-filter-bar__field`, `ow-filter-bar__operator`, `ow-filter-bar__value`, `ow-filter-bar__remove` | A chip's segments |
+| `ow-filter-bar__label` | A label cut with an ellipsis |
+| `ow-filter-bar__clear` | Clear |
+| `ow-filter-bar__popup`, `ow-filter-bar__panel`, `ow-filter-bar__calendar` | The popover, its list panel, and its calendar |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Tab, Shift+Tab | Move between Filter, the operators, values, and remove buttons, and Clear |
+| Enter, Space | Opens a segment's menu or panel, or removes the filter |
+| Typing | In a panel, filters the fields or the options |
+| Arrow keys, Enter | Move and pick in a list, a menu, or the calendar |
+| Escape | Closes the panel and returns focus to what opened it |
+
+- Each chip is a `group` named by its field, so a screen reader says which filter a segment belongs
+  to. Its buttons are named `Operator: <operator>`, `Values: <values>`, and
+  `Remove <field> filter`.
+- After a remove, focus moves to the next chip, or to Filter. After Clear, it moves to Filter.
+- A filter left without a value goes when its panel closes.
+- Every word can be replaced with `labels`; dates and the count follow `locale`.
+- In forced colors the chips keep their borders and focus its outline.
+
+## Theming [#theming]
+
+Filter Bar reads these theme tokens, besides those of Button, Select Panel, Menu, Popover, and
+Calendar. Set one on the root, or on anything around it.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The text, and the tint of a hovered or open segment |
+| `--ow-muted` | The operator, the remove button, and the count |
+| `--ow-line` | The chip's border and the lines between segments |
+| `--ow-edge` | The chip's border with more contrast |
+| `--ow-focus` | A segment's focus ring |
+| `--ow-radius` | The chip's corners |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each component's root, so set yours on the root and the panels.
+
+</ForMode>
+
+## Motion [#motion]
+
+A new chip scales and fades in, a removed one fades out, and the others slide to their places.
+Nothing moves on the first render. With `prefers-reduced-motion` chips only fade. Panels and menus
+move as Popover's and Menu's do, and nothing runs while it is idle.

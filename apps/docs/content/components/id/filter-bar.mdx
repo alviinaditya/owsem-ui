@@ -1,0 +1,202 @@
+---
+title: Filter Bar
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin sumbernya ke proyek Anda, pakai item `filter-bar` di
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { type Filter, FilterBar, type FilterField, filterItems } from "owsem-ui/owsem";
+import { useState } from "react";
+
+interface Task {
+  title: string;
+  status: string;
+  due: string;
+}
+
+const fields: FilterField<Task>[] = [
+  { id: "status", label: "Status", type: "options", options: ["Akan", "Selesai"], getValue: (t) => t.status },
+  { id: "due", label: "Tenggat", type: "date", getValue: (t) => t.due },
+];
+
+export function Tasks({ tasks }: { tasks: Task[] }) {
+  const [filters, setFilters] = useState<Filter[]>([]);
+  return (
+    <>
+      <FilterBar.Root fields={fields} value={filters} onValueChange={setFilters} locale="id-ID" />
+      <ul>
+        {filterItems(tasks, filters, fields).map((task) => (
+          <li key={task.title}>{task.title}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+```
+
+Filter Bar adalah tombol Saring pada daftar tugas. Pilih bidang, lalu nilainya; tiap saringan menjadi
+chip bersegmen: bidang, sebagai teks; operator dan nilai, yang berupa tombol; dan tombol buang.
+
+Sebuah bidang punya `id`, `label`, `icon` opsional, dan `type`:
+
+- `"options"`: `options`, nilai apa saja, dan `getValue(item)` yang mengembalikan satu nilai atau
+  beberapa. Teks sebuah opsi adalah `label`-nya (atau opsinya sendiri), dan saringan menyimpan
+  `value` atau `id`-nya. Beri `getLabel`, `getOptionValue`, atau `renderOption` untuk selain itu.
+  Operatornya `is` dan `is not`, ditulis `is any of` dan `is none of` bila nilainya beberapa.
+- `"date"`: `getValue(item)` yang mengembalikan `Date`, timestamp, atau `"YYYY-MM-DD"`. Operatornya
+  `on`, `before`, dan `after`, menurut hari lokal.
+
+Saringan adalah data biasa, `{ id, field, operator, value }`, dengan `value` berupa daftar string
+(untuk tanggal, satu `"YYYY-MM-DD"`), sehingga sebuah tampilan bisa disimpan sebagai JSON.
+
+`filterItems(items, filters, fields)` menyisakan item yang cocok dengan semua saringan. Saringan
+tanpa nilai, dengan tanggal yang bukan hari (misalnya `"2026-02-30"`), atau untuk bidang yang
+tidak ada, menyisakan semuanya; chipnya menampilkan teksnya apa adanya, dan hitungan di Filter tidak
+menghitungnya. Item tanpa tanggal tidak cocok dengan saringan tanggal mana pun. Ini fungsi murni,
+bisa dipakai di server; untuk menyaring di basis data, kirim saringannya ke sana.
+
+`null` bukan sebuah opsi. Untuk menyaring tugas tanpa penanggung jawab, tambahkan opsi untuknya dan
+buat `getValue` mengembalikan nilai opsi itu:
+
+```ts
+const assignee = {
+  id: "assignee",
+  label: "Penanggung jawab",
+  type: "options",
+  options: [{ id: "none", label: "Belum ditugaskan" }, { id: "nadia", label: "Nadia" }],
+  getValue: (task: { assignee: string | null }) => task.assignee ?? "none",
+};
+```
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tanpa children, Root menggambar Add, Chips, dan Clear. Susun sendiri untuk mengubah salah satunya:
+
+```tsx
+<FilterBar.Root fields={fields}>
+  <FilterBar.Add variant="outline" />
+  <FilterBar.Chips>
+    {(filter) => (
+      <FilterBar.Chip filter={filter}>
+        <FilterBar.Field />
+        <FilterBar.Operator />
+        <FilterBar.Value />
+        <FilterBar.Remove />
+      </FilterBar.Chip>
+    )}
+  </FilterBar.Chips>
+  <FilterBar.Clear />
+</FilterBar.Root>
+```
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-filter-bar` | Satu baris yang membungkus; menyimpan bidang dan saringan. `data-empty` bila kosong |
+| <Part name="Add" /> | `button.ow-filter-bar__add` | Sebuah Button: menerima `variant`, `size`, dan `startIcon`. Panelnya memuat bidang, lalu nilai bidang itu |
+| Chips | `div.ow-filter-bar__chips` | Satu Chip per saringan; kotaknya tidak ikut tata letak, sehingga chip membungkus bersama Add |
+| <Part name="Chip" /> | `div.ow-filter-bar__chip` | Satu saringan, `group` yang dinamai bidangnya. `data-field` |
+| <Part name="Field" /> | `span.ow-filter-bar__field` | Ikon dan label bidang, sebagai teks |
+| <Part name="Operator" /> | `button.ow-filter-bar__operator` | Menu operator sesuai jenis bidang |
+| <Part name="Value" /> | `button.ow-filter-bar__value` | Membuka opsi atau kalender |
+| <Part name="Remove" /> | `button.ow-filter-bar__remove` | Membuang saringan |
+| <Part name="Clear" /> | `button.ow-filter-bar__clear` | Button yang membuang semua saringan; tampil selama ada saringan |
+
+## Referensi API [#api]
+
+<BaseUiReference />
+
+### Root
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `fields` | `FilterField<Item>[]` | | Yang bisa disaring |
+| `value`, `defaultValue` | `Filter[]` | `[]` | Saringan, terkontrol atau tidak |
+| `onValueChange` | `(value) => void` | | Setelah tiap perubahan |
+| `locale` | `string` | `"en-US"` | Untuk tanggal, jumlah, dan kalender |
+| `labels` | `FilterBarLabels` | Inggris | `filter`, `searchFields`, `search`, `empty`, `clear`, `remove(field)`, `select`, `operator(operator)`, `values(values)`, `more(count)`, `is`, `isNot`, `isAnyOf`, `isNoneOf`, `before`, `after`, `on` |
+
+Bidang opsi menyimpan satu saringan: memilihnya lagi lewat Filter mengubahnya. Bidang tanggal bisa
+disaring dua kali, misalnya sesudah satu hari dan sebelum hari lain.
+
+### Atribut data
+
+| Atribut data | Ada ketika |
+| --- | --- |
+| `data-empty` | Di root, tanpa saringan |
+| `data-field` | Di chip: `id` bidangnya |
+| `data-popup-open` | Di segmen atau Add, selama panelnya terbuka |
+| `data-slot` | Selalu: `filter-bar`, dan `filter-bar-` dengan `add`, `count`, `chips`, `chip`, `field`, `operator`, `value`, `more`, `remove`, `clear`, `panel` |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-filter-bar` | Root |
+| `ow-filter-bar__add`, `ow-filter-bar__count` | Add, dan jumlahnya |
+| `ow-filter-bar__chips`, `ow-filter-bar__chip` | Chips, dan sebuah Chip |
+| `ow-filter-bar__field`, `ow-filter-bar__operator`, `ow-filter-bar__value`, `ow-filter-bar__remove` | Segmen chip |
+| `ow-filter-bar__label` | Label yang dipotong dengan elipsis |
+| `ow-filter-bar__clear` | Clear |
+| `ow-filter-bar__popup`, `ow-filter-bar__panel`, `ow-filter-bar__calendar` | Popover, panel daftarnya, dan kalendernya |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Tab, Shift+Tab | Berpindah di antara Filter, operator, nilai, dan tombol buang, serta Clear |
+| Enter, Spasi | Membuka menu atau panel segmen, atau membuang saringan |
+| Mengetik | Di panel, menyaring bidang atau opsi |
+| Tombol panah, Enter | Berpindah dan memilih di daftar, menu, atau kalender |
+| Escape | Menutup panel dan mengembalikan fokus ke pembukanya |
+
+- Tiap chip adalah `group` yang dinamai bidangnya, sehingga pembaca layar menyebut saringan mana
+  yang memiliki sebuah segmen. Tombolnya bernama `Operator: <operator>`, `Values: <nilai>`, dan `Remove <bidang> filter`.
+- Setelah membuang, fokus pindah ke chip berikutnya, atau ke Filter. Setelah Clear, ke Filter.
+- Saringan yang tidak punya nilai hilang ketika panelnya ditutup.
+- Semua kata bisa diganti lewat `labels`; tanggal dan jumlah mengikuti `locale`.
+- Dalam forced colors, chip tetap bergaris tepi dan fokus tetap bergaris luar.
+
+## Tema [#theming]
+
+Filter Bar membaca token tema berikut, selain milik Button, Select Panel, Menu, Popover, dan
+Calendar. Pasang di root, atau di elemen mana pun yang membungkusnya.
+
+<Tokens />
+
+| Token tema | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Teks, dan rona segmen yang disorot atau terbuka |
+| `--ow-muted` | Operator, tombol buang, dan jumlah |
+| `--ow-line` | Garis tepi chip dan garis antarsegmen |
+| `--ow-edge` | Garis tepi chip saat kontras lebih tinggi |
+| `--ow-focus` | Cincin fokus segmen |
+| `--ow-radius` | Sudut chip |
+
+<ForMode mode="isolated">
+
+Dalam mode terisolasi, nilainya ada di root tiap komponen, jadi pasang milik Anda di root dan panel.
+
+</ForMode>
+
+## Gerak [#motion]
+
+Chip baru membesar dan memudar masuk, chip yang dibuang memudar keluar, dan yang lain bergeser ke
+tempatnya. Tidak ada yang bergerak pada render pertama. Dengan `prefers-reduced-motion`, chip hanya
+memudar. Panel dan menu bergerak seperti milik Popover dan Menu, dan tidak ada yang berjalan saat
+diam.

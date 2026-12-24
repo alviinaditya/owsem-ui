@@ -29,6 +29,7 @@ import EmptyStatePage from "./empty-state";
 import FieldPage from "./field";
 import FieldsetPage from "./fieldset";
 import FileUploadPage from "./file-upload";
+import FilterBarPage from "./filter-bar";
 import FormPage from "./form";
 import IconMorphPage from "./icon-morph";
 import InputPage from "./input";
@@ -147,6 +148,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "progress-steps": ProgressStepsPage,
   "tag-input": TagInputPage,
   "select-panel": SelectPanelPage,
+  "filter-bar": FilterBarPage,
   textarea: TextareaPage,
   "password-input": PasswordInputPage,
   calendar: CalendarPage,

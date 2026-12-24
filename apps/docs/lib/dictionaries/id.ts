@@ -263,6 +263,8 @@ export const id = {
     textarea: "Kolom teks beberapa baris yang tampil seperti Input dan memanjang mengikuti isinya.",
     "password-input":
       "Kolom kata sandi dengan tombol tampilkan/sembunyikan dan meter kekuatan sandi.",
+    "filter-bar":
+      "Tombol Saring dan chip yang bisa dibuang untuk menyaring daftar menurut bidang, operator, dan nilai.",
     "select-panel":
       "Tombol yang membuka daftar berpencarian untuk memilih satu nilai atau beberapa, seperti properti tugas.",
     "search-input":

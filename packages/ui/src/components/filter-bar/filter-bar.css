@@ -1,0 +1,158 @@
+@import "../button/button.css";
+@import "../calendar/calendar.css";
+@import "../combobox/combobox.css";
+@import "../menu/menu.css";
+@import "../popover/popover.css";
+@import "../select-panel/select-panel.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * A Filter button, a chip per filter in segments ([field][operator][values][x]), and Clear, in one
+ * wrapping row. The panels are Popovers holding Select Panel's search and list, or a Calendar.
+ */
+@layer owsem.components {
+  /* It places the chips that are leaving, too. */
+  .ow-filter-bar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .ow-filter-bar__count {
+    --_muted: var(--ow-muted);
+    color: var(--_muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ow-filter-bar__chips {
+    /* biome-ignore lint/nursery/useBaseline: its box is not needed, only its chips */
+    display: contents;
+  }
+
+  .ow-filter-bar__chip {
+    display: inline-flex;
+    align-items: stretch;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    block-size: 2rem;
+    border: 1px solid var(--ow-line);
+    border-radius: min(var(--ow-radius), 1rem);
+    overflow: clip;
+  }
+
+  .ow-filter-bar__field,
+  .ow-filter-bar__operator,
+  .ow-filter-bar__value,
+  .ow-filter-bar__remove {
+    --_focus: var(--ow-focus);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4em;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0 10px;
+    border: 0 solid var(--ow-line);
+    border-inline-start-width: 1px;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+  }
+
+  .ow-filter-bar__chip > :where(button) {
+    cursor: pointer;
+  }
+
+  .ow-filter-bar__chip > :first-child {
+    border-inline-start-width: 0;
+  }
+
+  .ow-filter-bar__value {
+    flex: 0 1 auto;
+  }
+
+  .ow-filter-bar__remove {
+    padding-inline: 8px;
+  }
+
+  .ow-filter-bar__operator,
+  .ow-filter-bar__remove {
+    --_muted: var(--ow-muted);
+    color: var(--_muted);
+  }
+
+  .ow-filter-bar__chip > * > :where(svg) {
+    flex: none;
+    inline-size: calc(1em + 2px);
+    block-size: calc(1em + 2px);
+  }
+
+  .ow-filter-bar__chip > button:where([data-popup-open]) {
+    background-color: color-mix(in oklab, var(--ow-fg) 6%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-filter-bar__chip > button:where(:hover) {
+      background-color: color-mix(in oklab, var(--ow-fg) 6%, transparent);
+    }
+  }
+
+  /* Inside the chip, which clips what leaves it. */
+  .ow-filter-bar__chip > button:focus-visible {
+    outline: 2px solid var(--_focus);
+    outline-offset: -2px;
+  }
+
+  .ow-filter-bar__label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The popover is only the surface; the panel inside lays out as Combobox's popup does. */
+  .ow-popover__popup.ow-filter-bar__popup {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .ow-select__popup.ow-filter-bar__panel {
+    /* literal: room to type and to read a short list */
+    inline-size: 16rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    /* literal: about eight items, as Select Panel */
+    max-block-size: min(24rem, var(--available-height));
+    border-radius: 0;
+    outline: 0;
+    background: none;
+    box-shadow: none;
+    transition: none;
+  }
+
+  .ow-filter-bar__calendar {
+    padding: 8px;
+  }
+
+  @media (prefers-contrast: more) {
+    .ow-filter-bar__chip {
+      border-color: var(--ow-edge);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ow-filter-bar__count {
+      color: inherit;
+    }
+  }
+}

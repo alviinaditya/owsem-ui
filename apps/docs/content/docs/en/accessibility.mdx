@@ -132,6 +132,7 @@ translate the rest of the page.
 | Number Field | `Decrease`, `Increase` (the steppers, from Base UI) | `aria-label` on each stepper |
 | Pagination | `Pagination` (Root's `nav`), `Previous`, `Next` | `aria-label` on the Root, `label` on Previous and Next |
 | Password Input | `Show password` (the toggle), `Password strength`, `Very weak`, `Weak`, `Fair`, `Good`, `Strong` (PasswordStrength), `Password requirements`, `met`, `not met` (PasswordRequirements) | `labels={{ show }}`, and `labels` on PasswordStrength (`name`, `veryWeak`, `weak`, `fair`, `good`, `strong`) and PasswordRequirements (`name`, `met`, `unmet`) |
+| Filter Bar | `Filter`, `Search fields…`, `Search…`, `No results`, `Clear`, `Remove <field> filter`, `Operator: <operator>`, `Values: <values>`, `Select`, `+<count>`, `is`, `is not`, `is any of`, `is none of`, `before`, `after`, `on` | `labels` on the Root, and `locale` for the dates and the count |
 | Pie Chart | `Slices` (the legend's group), `Category`, `Value`, `Share` (the hidden table's headings), `No data yet`, `Loading chart` | `aria-label` on the Legend, and `nameLabel`, `valueLabel`, `shareLabel`, `emptyLabel`, `loadingLabel` on the Root |
 | Progress Steps | `Pending`, `In progress`, `Done`, `Failed`, `Skipped` (read after each step's label, and shown by Status) | `statusLabels` on the Root, an object with any of those keys |
 | Search Input | `Clear search` (the clear button) | `labels={{ clear }}` |

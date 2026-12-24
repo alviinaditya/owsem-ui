@@ -60,6 +60,7 @@ import {
   ColorPicker,
   CommandMenu,
   CopyButton,
+  Kanban,
   LumenRailNav,
   NumberTicker,
   PasswordInput,
@@ -1412,6 +1413,23 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       shortcut="⌘K"
       labels={{ clear: t.clearSearch }}
     />
+  ),
+  kanban: (t) => (
+    <div className="component-preview-kanban">
+      <Kanban.Root
+        aria-label={t.tags}
+        columns={[
+          {
+            id: "a",
+            title: t.note,
+            items: [{ id: "1" }, { id: "2" }],
+          },
+          { id: "b", title: t.live, items: [{ id: "3" }] },
+        ]}
+        renderCard={(card) => <span className="component-preview-kanban-bar" data-card={card.id} />}
+        onMove={() => {}}
+      />
+    </div>
   ),
 };
 

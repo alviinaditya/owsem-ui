@@ -32,6 +32,7 @@ import FileUploadPage from "./file-upload";
 import FormPage from "./form";
 import IconMorphPage from "./icon-morph";
 import InputPage from "./input";
+import KanbanPage from "./kanban";
 import KbdPage from "./kbd";
 import LumenRailNavPage from "./lumen-rail-nav";
 import MenuPage from "./menu";
@@ -93,6 +94,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   "command-menu": CommandMenuPage,
   "copy-button": CopyButtonPage,
   dialog: DialogPage,
+  kanban: KanbanPage,
   kbd: KbdPage,
   menu: MenuPage,
   menubar: MenubarPage,

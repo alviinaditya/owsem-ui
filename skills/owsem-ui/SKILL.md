@@ -176,7 +176,7 @@ Read the registry index or the docs, not a hard-coded list. As of this version o
 **Empty State**, **Field**, **Fieldset**, **File Upload**, **Form**, **Input**, **Kbd**, **Menu**, **Menubar**, **Meter**, **Navigation Menu**, **Number Field**, **Numpad**, **OTP Field**, **Pagination**, **Pie Chart**, **Popover**, **Preview Card**, **Progress**, **Radio Group**, **Scroll Area**,
 **Select**, **Separator**, **Skeleton**, **Slider**, **Spinner**, **Status Dot**, **Switch**, **Tabs**, **Textarea**, **Toast**, **Toggle**, **Toggle Group**, **Toolbar**, and **Tooltip** (Base, from `owsem-ui/base`)
 and **Code Block**, **Color Picker**, **Command Menu**, **Copy Button**, **Icon Morph**,
-**Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
+**Kanban**, **Lumen Rail Nav**, **Number Ticker**, **Password Input**, **Progress Steps**, **Search Input**,
 **Sidebar**, **Spotlight Card**, **Table**, **Table of Contents**, **Tag Input**,
 and **Tree Rail Nav** (Owsem, from
 `owsem-ui/owsem`) are built. Base
@@ -2149,6 +2149,36 @@ import { TreeRailNav } from "owsem-ui/owsem"; // or "@/components/owsem/tree-rai
 - `Root`: arrow keys, Home, and End move between rows; do not add your own.
 - Reads `--ow-accent` (the trail), `--ow-line` (rails), `--ow-fg`, `--ow-muted`, `--ow-bg` (behind
   the dots; match the nav's background), `--ow-hover`, and `--ow-radius`.
+
+### Kanban
+
+A board of columns of cards: a card pulls off like taffy and lands with a plop, columns collapse,
+have menus, and can be dragged. Registry item: `kanban` (installs Button and Menu).
+
+```tsx
+import { Kanban } from "owsem-ui/owsem"; // or "@/components/owsem/kanban"
+<Kanban.Root
+  aria-label="Sprint board"
+  columns={columns} // [{ id, title, items: [{ id, ... }] }]
+  renderCard={(task, { dragging, ghost }) => <TaskCard {...task} />}
+  getLabel={(task) => task.title}
+  onMove={({ id, from, to, index }) => setColumns(/* move it; index counts without it */)}
+  onColumnMove={({ from, to }) => setColumns(/* optional: columns can then be reordered */)}
+  columnMenu={(column) => [{ id: "sort", label: "Priority", section: "Sort", onSelect }]}
+/>
+```
+
+- Data driven: the board owns the drag, so it draws the columns and cards. Keep `columns` in your
+  state and update it in `onMove` and `onColumnMove`; a move you do not apply goes back.
+- `collapsed`, `defaultCollapsed`, `onCollapsedChange`: the collapsed columns' ids.
+- Menu entries: `checked` makes choices (two or more in a `section` are radio items); the board
+  adds Collapse and, with `onColumnMove`, Move left and Move right.
+- `labels` replaces every built-in string; pass `aria-label` to name the board.
+- Style the parts by `data-slot` (`kanban-column`, `kanban-card`, `kanban-header`, `kanban-strip`,
+  and more): the lifted card and its ghost are cards too, so one rule covers them. A button or link
+  inside a card, or an element with `data-no-drag`, does not start a drag.
+- Reads `--ow-well-bg` (columns), `--ow-raised-bg` and `--ow-surface-shadow` (cards), `--ow-fg`,
+  `--ow-muted`, `--ow-accent`, `--ow-focus`, `--ow-popup-shadow`, and `--ow-radius`.
 
 ### Lumen Rail Nav
 

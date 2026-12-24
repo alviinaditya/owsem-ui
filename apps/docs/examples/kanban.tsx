@@ -109,6 +109,7 @@ const LABELS = {
     dropped: (c: string, col: string, at: number, of: number) =>
       `${c} diletakkan di ${col}, posisi ${at} dari ${of}.`,
     cancelled: (c: string) => `${c} kembali ke tempatnya.`,
+    removed: (c: string) => `${c} sudah tidak ada di papan.`,
     columnMenu: (col: string) => `Menu kolom ${col}`,
     collapse: (col: string) => `Lipat ${col}`,
     expand: (col: string, n: number) => `Buka ${col}, ${n} kartu`,
@@ -847,7 +848,12 @@ export const kanbanDefinition = defineComponent({
           <Kanban.Root
             aria-label={TEXT[lang].board}
             columns={[
-              { ...columns[0], items: columns[0]?.items.slice(0, 1) ?? [] } as KanbanColumn<Task>,
+              {
+                ...columns[0],
+                // A phone leaves this title little room.
+                title: lang === "id" ? "Baru" : TEXT[lang].todo,
+                items: columns[0]?.items.slice(0, 1) ?? [],
+              } as KanbanColumn<Task>,
               { id: "empty", title: TEXT[lang].ideas, items: [] },
               columns[2] as KanbanColumn<Task>,
             ]}

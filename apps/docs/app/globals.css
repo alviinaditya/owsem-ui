@@ -902,26 +902,31 @@ body {
   inline-size: 45%;
 }
 
-/* Kanban's demos: a board as wide as the stage lets it, and the sprint's story cards. */
+/*
+ * Kanban's demos, and the sprint's story cards. A demo is as wide as its board, so a narrow board
+ * sits in the middle of the stage; a wide one fills it and scrolls from its start.
+ */
 .demo-kanban {
   display: grid;
   gap: 12px;
-  inline-size: min(1160px, calc(100cqw - 32px));
+  inline-size: fit-content;
+  max-inline-size: min(1160px, calc(100cqw - 32px));
   min-inline-size: 0;
+  margin-inline: auto;
   text-align: start;
 }
 
 .demo-kanban-plain {
-  inline-size: min(852px, calc(100cqw - 32px));
+  max-inline-size: min(852px, calc(100cqw - 32px));
 }
 
 .demo-kanban-specimen {
-  inline-size: min(560px, calc(100cqw - 32px));
+  max-inline-size: min(560px, calc(100cqw - 32px));
 }
 
 .demo-kanban-specimen [data-slot="kanban-column"]:not([data-collapsed]) {
   /* Two columns and the strip fit a phone too. */
-  inline-size: min(13rem, (100cqw - 32px - 64px) / 2);
+  inline-size: min(13rem, (100cqw - 32px - 66px) / 2);
   padding-inline: 8px;
 }
 

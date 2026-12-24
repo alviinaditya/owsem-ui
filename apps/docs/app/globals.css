@@ -934,9 +934,10 @@ body {
   gap: 6px;
 }
 
-/* On a phone the narrow columns keep their titles whole. */
+/* On a phone the narrow columns keep their titles whole: the buttons go under them. */
 @container (max-width: 480px) {
   .demo-kanban-specimen [data-slot="kanban-header"] {
+    flex-wrap: wrap;
     gap: 3px;
     padding-inline-start: 0;
   }

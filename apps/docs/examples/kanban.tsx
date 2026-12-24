@@ -49,6 +49,7 @@ const TEXT = {
     expandAll: "Buka semua",
     last: "Terakhir dipindah:",
     nothing: "Belum ada yang dipindah.",
+    newTask: "Tugas baru",
     into: "ke",
   },
   en: {
@@ -90,6 +91,7 @@ const TEXT = {
     expandAll: "Expand all",
     last: "Last moved:",
     nothing: "Nothing moved yet.",
+    newTask: "New task",
     into: "to",
   },
 } satisfies Record<Lang, Record<string, string>>;
@@ -109,6 +111,8 @@ const LABELS = {
     dropped: (c: string, col: string, at: number, of: number) =>
       `${c} diletakkan di ${col}, posisi ${at} dari ${of}.`,
     cancelled: (c: string) => `${c} kembali ke tempatnya.`,
+    addCard: "Tambah kartu",
+    addCardTo: (col: string) => `Tambah kartu ke ${col}`,
     removed: (c: string) => `${c} sudah tidak ada di papan.`,
     columnMenu: (col: string) => `Menu kolom ${col}`,
     collapse: (col: string) => `Lipat ${col}`,
@@ -300,6 +304,22 @@ function reorder<T>(list: T[], from: number, to: number): T[] {
   return next;
 }
 
+/** A story nobody has taken up yet, numbered after the last one. */
+function newStory(columns: KanbanColumn<Story>[]): Story {
+  const last = Math.max(
+    0,
+    ...columns.flatMap((column) => column.items.map((item) => Number(item.id.slice(4)) || 0)),
+  );
+  return story(`LAN-${last + 1}`, "onboarding", same(TEXT.id.newTask, TEXT.en.newTask), {
+    points: 1,
+    priority: "none",
+    people: [],
+    tasks: [0, 0],
+    comments: 0,
+    touched: 0,
+  });
+}
+
 /* ------------------------------------------------------------------ a story card */
 
 const DATES = { id: "id-ID", en: "en-US" } as const;
@@ -410,7 +430,7 @@ function People({ lang, ids }: { lang: Lang; ids: string[] }) {
 function StoryCard({ lang, story }: { lang: Lang; story: Story }) {
   const t = TEXT[lang];
   const [done, total] = story.tasks;
-  const percent = Math.round((done / total) * 100);
+  const percent = total ? Math.round((done / total) * 100) : 0;
   const due = story.due === undefined ? null : dueOf(lang, story.due);
   const tone = { "--tone": `var(--ow-${story.tone})` } as CSSProperties;
   const request = story.request;
@@ -422,14 +442,16 @@ function StoryCard({ lang, story }: { lang: Lang; story: Story }) {
         <Badge size="sm">{story.points} SP</Badge>
       </div>
       <p className="demo-kanban-title">{story.title[lang]}</p>
-      <div className="demo-kanban-progress" data-done={percent === 100 || undefined}>
-        <Progress.Root value={percent} aria-label={`${t.subtasks}: ${done}/${total}`}>
-          <Progress.Track>
-            <Progress.Indicator />
-          </Progress.Track>
-        </Progress.Root>
-        <span aria-hidden="true">{percent}%</span>
-      </div>
+      {total > 0 ? (
+        <div className="demo-kanban-progress" data-done={percent === 100 || undefined}>
+          <Progress.Root value={percent} aria-label={`${t.subtasks}: ${done}/${total}`}>
+            <Progress.Track>
+              <Progress.Indicator />
+            </Progress.Track>
+          </Progress.Root>
+          <span aria-hidden="true">{percent}%</span>
+        </div>
+      ) : null}
       <div className="demo-kanban-meta">
         {due ? (
           <Badge size="sm" tone={due.tone}>
@@ -460,7 +482,7 @@ function StoryCard({ lang, story }: { lang: Lang; story: Story }) {
         ) : null}
       </div>
       <div className="demo-kanban-foot">
-        <People lang={lang} ids={story.people} />
+        {story.people.length ? <People lang={lang} ids={story.people} /> : null}
         <span className="demo-kanban-key">
           {story.id} · {ago(lang, story.touched)}
         </span>
@@ -515,6 +537,14 @@ function Sprint({ lang }: { lang: Lang }) {
         getLabel={(story) => `${story.id}, ${story.title[lang]}`}
         renderCard={(story) => <StoryCard lang={lang} story={story} />}
         columnMenu={menu}
+        onAddCard={(column) =>
+          setColumns((all) => {
+            const added = newStory(all);
+            return all.map((other) =>
+              other.id === column.id ? { ...other, items: [...other.items, added] } : other,
+            );
+          })
+        }
         onMove={(move) => {
           setSorted((all) => ({ ...all, [move.from]: undefined, [move.to]: undefined }));
           // A drop counts as activity.
@@ -670,6 +700,21 @@ const SORT_BY_POINTS = [
   "  );",
 ].join("\n  ");
 
+const ADD_CARD = [
+  "// Append a card, or open your own dialog here and append it when the form is sent.",
+  "const addCard = (id: string) =>",
+  "  setColumns((all) =>",
+  "    all.map((column) =>",
+  "      column.id === id",
+  "        ? {",
+  "            ...column,",
+  `            items: [...column.items, { id: crypto.randomUUID(), title: "New task", points: 1 }],`,
+  "          }",
+  "        : column,",
+  "    ),",
+  "  );",
+].join("\n  ");
+
 /** The types, the data, and the helpers a sample's component reads. */
 const data = (lang: Lang, { movable = false, points = false } = {}) => {
   const columns = tasks(lang).map(
@@ -737,8 +782,8 @@ export const kanbanDefinition = defineComponent({
       id: "default",
       title: { id: "Sprint", en: "Sprint" },
       description: {
-        id: "Papan sprint: kartu cerita buatan aplikasi, menu kolom dengan urutan, dan kolom yang bisa dipindah.",
-        en: "A sprint board: story cards of the app's own, a column menu with sorting, and columns that move.",
+        id: "Papan sprint: kartu cerita buatan aplikasi, menu kolom dengan urutan, kolom yang bisa dipindah, dan onAddCard: tombol + di kepala kolom dan Tambah kartu di bawahnya. Di sini kartu langsung ditambahkan; untuk formulir sendiri, buka dialog di onAddCard dan tambahkan saat dikirim. Fokus pindah ke kartu baru hanya bila perubahan berikutnya menambah tepat satu kartu ke kolom itu selagi fokus tetap di tombol.",
+        en: "A sprint board: story cards of the app's own, a column menu with sorting, columns that move, and onAddCard: a + in each header and Add card under each column. Here a card is appended at once; for your own form, open a dialog in onAddCard and add the card when it is sent. Focus moves to the new card only if your next change adds exactly one card to that column while focus is still on the button.",
       },
       uses: ["Kanban"],
       demo: (lang) => <Sprint lang={lang} />,
@@ -756,9 +801,10 @@ export const kanbanDefinition = defineComponent({
             "    onSelect: () => sortByPoints(column.id),",
             "  },",
             "]}",
+            "onAddCard={(column) => addCard(column.id)}",
             MOVABLE,
           ]),
-          { state: [SORT_BY_POINTS], movable: true, points: true },
+          { state: [SORT_BY_POINTS, ADD_CARD], movable: true, points: true },
         ),
       ],
     },
@@ -859,6 +905,7 @@ export const kanbanDefinition = defineComponent({
             ]}
             defaultCollapsed={["done"]}
             renderCard={(task) => task.title}
+            onAddCard={() => {}}
             onMove={() => {}}
           />
         </div>
@@ -885,6 +932,14 @@ export const kanbanDefinition = defineComponent({
       },
     },
     {
+      name: "Add",
+      selector: ".ow-kanban__add",
+      note: {
+        id: "Tombol + di kepala kolom, dengan onAddCard.",
+        en: "The + in the header, with onAddCard.",
+      },
+    },
+    {
       name: "Count",
       selector: ".ow-kanban__count",
       note: { id: "Jumlah kartu.", en: "The number of cards." },
@@ -901,6 +956,14 @@ export const kanbanDefinition = defineComponent({
       name: "Empty",
       selector: ".ow-kanban__empty",
       note: { id: "Tempat di kolom kosong.", en: "The slot of a column with no cards." },
+    },
+    {
+      name: "AddFooter",
+      selector: ".ow-kanban__add-footer",
+      note: {
+        id: "Tombol Tambah kartu di bawah kolom, dengan onAddCard.",
+        en: "Add card, under the column, with onAddCard.",
+      },
     },
     {
       name: "Strip",

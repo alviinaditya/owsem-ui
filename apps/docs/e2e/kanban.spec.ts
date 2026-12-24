@@ -38,7 +38,8 @@ test("a card pulled by the mouse tears off and drops where the gap opens", async
   await page.mouse.move(from.x + 30, from.y + 10);
   await page.mouse.down();
   await page.mouse.move(to.x + 60, to.y + 100, { steps: 12 });
-  await expect(demo(page).locator('[data-slot="kanban-ghost"]')).toBeVisible();
+  // The gaps it passed are still closing; the one under the pointer holds the card's copy.
+  await expect(column(page, "Done").locator('[data-slot="kanban-ghost"]')).toBeVisible();
   await page.mouse.up();
   await expect(cards(page, "Done")).toHaveCount(2);
   await expect(demo(page).locator('[data-slot="kanban-goo"]')).toHaveCount(0);

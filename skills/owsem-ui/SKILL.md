@@ -2177,7 +2177,7 @@ import { Kanban } from "owsem-ui/owsem"; // or "@/components/owsem/kanban"
 - Style the parts by `data-slot` (`kanban-column`, `kanban-card`, `kanban-header`, `kanban-strip`,
   and more): the lifted card and its ghost are cards too, so one rule covers them. A button or link
   inside a card, or an element with `data-no-drag`, does not start a drag.
-- Reads `--ow-well-bg` (columns), `--ow-raised-bg` and `--ow-surface-shadow` (cards), `--ow-fg`,
+- Reads `--ow-bg` and a little `--ow-fg` (columns), `--ow-raised-bg` and `--ow-surface-shadow` (cards), `--ow-fg`,
   `--ow-muted`, `--ow-accent`, `--ow-focus`, `--ow-popup-shadow`, and `--ow-radius`.
 
 ### Lumen Rail Nav

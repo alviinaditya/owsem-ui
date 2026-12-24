@@ -55,6 +55,12 @@
     padding: 3px 3px 8px;
   }
 
+  /* A dragged column rises and casts a wide shadow: more room while it does, moving nothing. */
+  .ow-kanban[data-dragging="column"] .ow-kanban__board {
+    margin-block: -28px -52px;
+    padding-block: 31px 60px;
+  }
+
   .ow-kanban__row {
     position: relative;
     display: flex;
@@ -89,7 +95,9 @@
     /* Invisible until forced colors draw it as the edge (DP-8). */
     outline: 1px solid transparent;
     outline-offset: -1px;
-    background: var(--ow-well-bg);
+    /* A tint of the page, so a column shows on the page and on a well, in light and dark; opaque,
+       since a dragged column passes over others. */
+    background: color-mix(in oklab, var(--ow-fg) 5%, var(--ow-bg));
     transition: box-shadow 220ms var(--ow-ease-out);
   }
 

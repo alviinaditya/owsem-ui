@@ -22,6 +22,9 @@ const hidden = ["absolute w-px h-px m-0 overflow-hidden [clip-path:inset(50%)] w
 // The padding leaves room for a focus ring and a lifted column's shadow.
 const board = [
   "overflow-x-auto overscroll-x-contain [scrollbar-width:thin] pt-[3px] px-[3px] pb-[8px]",
+  // A dragged column rises and casts a wide shadow: more room while it does, moving nothing.
+  "in-data-[dragging=column]:mt-[-28px] in-data-[dragging=column]:mb-[-52px]",
+  "in-data-[dragging=column]:pt-[31px] in-data-[dragging=column]:pb-[60px]",
 ];
 
 const row = ["relative flex items-start gap-[14px] w-max min-w-full"];
@@ -36,7 +39,7 @@ const placeholder = [
 
 const column = [
   "group/ow-kanban-column relative flex-none box-border w-[17rem] pt-[10px] px-[10px] pb-[6px]",
-  "rounded-(--_column-radius) bg-(color:--ow-well-bg)",
+  "rounded-(--_column-radius) bg-[color-mix(in_oklab,var(--ow-fg)_5%,var(--ow-bg))]",
   // Invisible until forced colors draw it as the edge.
   "outline-1 -outline-offset-1 outline-transparent contrast-more:outline-(color:--ow-edge)",
   "transition-[box-shadow] duration-220 ease-(--ow-ease-out)",

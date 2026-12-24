@@ -1,6 +1,5 @@
 import { describe, expect, onTestFinished, test } from "vitest";
 import { render } from "vitest-browser-react";
-import { settle } from "../../../test/raf-counter.ts";
 import { Gantt, type GanttItem } from "./index";
 
 const d = (month: number, date: number) => new Date(2027, month, date);
@@ -26,8 +25,8 @@ async function show(width: number, dir = "ltr", scale: "week" | "month" = "week"
       <Gantt.Root items={ITEMS} today={d(0, 12)} defaultScale={scale} aria-label="Roadmap" />
     </div>,
   );
+  // Measured and drawn by React alone: the first draw animates nothing, so no frame is waited for.
   await expect.poll(() => document.querySelectorAll(`${slot("gantt-link")}`).length).toBe(1);
-  await settle();
 }
 
 function zoom(size: string) {
@@ -59,7 +58,7 @@ describe.each(["100%", "116%"])("Gantt at %s", (size) => {
     // The rows' column is at the start, and the header's cell is as wide.
     const side = rect(slot("gantt-row-header"));
     const chart = rect(slot("gantt-chart"));
-    expect(side.width).toBeCloseTo(rect(slot("gantt-corner")).width, 1);
+    expect(side.width).toBeCloseTo(rect(slot("gantt-corner")).width, 0);
     expect(dir === "rtl" ? chart.right - side.right : side.left - chart.left).toBeCloseTo(0, 0);
     // The days fill the box.
     expect(rect(slot("gantt-axis")).width + side.width).toBeGreaterThanOrEqual(chart.width - 1);

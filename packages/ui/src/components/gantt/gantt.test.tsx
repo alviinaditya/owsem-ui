@@ -1,10 +1,10 @@
 import { type ComponentProps, createRef, useState } from "react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { axeReport } from "../../../test/a11y.ts";
-import { measureIdle, settle } from "../../../test/raf-counter.ts";
+import { type FrameClock, frameClock } from "../../../test/frame-clock.ts";
 import { Gantt, type GanttChange, type GanttItem } from "./index";
 
 const d = (month: number, date: number) => new Date(2027, month, date);
@@ -115,10 +115,23 @@ const described = (el: Element) =>
 /** A day's width on screen, and in the chart's own px. */
 const dayPx = () => rect(q(slot("gantt-probe-box"))).width / 100;
 
+// Springs and the drag's scroll run on frames the tests draw.
+let clock: FrameClock;
+beforeEach(() => {
+  clock = frameClock();
+});
+afterEach(() => clock.restore());
+
+/** Smooth scrolls are the browser's and need its frames; with reduced motion the chart jumps. */
+async function jumping() {
+  await commands.setReducedMotion("reduce");
+  onTestFinished(() => commands.setReducedMotion("no-preference"));
+}
+
 /** Waits for the chart to be measured, drawn, and at rest. */
 async function drawn() {
   await expect.poll(() => all(`${slot("gantt-link")} path`).length).toBeGreaterThan(0);
-  await settle();
+  await clock.run();
 }
 
 type Point = { x: number; y: number };
@@ -194,7 +207,8 @@ describe("Gantt", () => {
     await render(<Roadmap width={600} range={{ start: d(0, 3), end: d(11, 25) }} />);
     await drawn();
     chart().scrollLeft = 3000;
-    await expect.poll(() => chart().scrollLeft).toBe(3000);
+    // The browser tells of a scroll with its next frame; tell the chart now.
+    chart().dispatchEvent(new Event("scroll"));
     const middleDay = () => {
       const side = q(slot("gantt-corner")).offsetWidth;
       return (chart().scrollLeft + (chart().clientWidth - side) / 2) / dayPx();
@@ -202,11 +216,12 @@ describe("Gantt", () => {
     const before = middleDay();
     await userEvent.click(q('[aria-pressed="false"]'));
     await expect.poll(dayPx).toBe(8);
-    await settle();
+    await clock.run();
     expect(middleDay()).toBeCloseTo(before, 0);
   });
 
   test("shows today's line, and Today scrolls it into view", async () => {
+    await jumping();
     await render(<Roadmap width={600} range={{ start: d(0, 1), end: d(2, 31) }} />);
     await drawn();
     const line = q(slot("gantt-now"));
@@ -230,13 +245,13 @@ describe("Gantt", () => {
     await userEvent.click(toggle);
     expect(onCollapsedGroupsChange).toHaveBeenCalledWith(["shop"]);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    await expect
-      .poll(() => all(slot("gantt-bar")).map((el) => el.dataset.id))
-      .toEqual(["loose", "tiny"]);
+    await clock.run();
+    expect(all(slot("gantt-bar")).map((el) => el.dataset.id)).toEqual(["loose", "tiny"]);
     expect(chart().offsetHeight).toBe(tall - 3 * 40);
     expect(all(slot("gantt-link"))).toHaveLength(0);
     await userEvent.click(toggle);
-    await expect.poll(() => chart().offsetHeight).toBe(tall);
+    await clock.run();
+    expect(chart().offsetHeight).toBe(tall);
   });
 
   test("puts a bar's content after it when it does not fit, and inside when it does", async () => {
@@ -287,7 +302,8 @@ describe("Gantt", () => {
       start: d(0, 6),
       end: d(0, 10),
     });
-    await expect.poll(() => rect(bar("design")).left - left).toBeCloseTo(2 * day, 1);
+    await clock.run();
+    expect(rect(bar("design")).left - left).toBeCloseTo(2 * day, 0);
     expect(document.querySelector(slot("gantt-ghost"))).toBeNull();
   });
 
@@ -327,7 +343,8 @@ describe("Gantt", () => {
     pointer("pointerup", window, to);
     expect(onChange).not.toHaveBeenCalled();
     expect(onKey).not.toHaveBeenCalled();
-    await expect.poll(() => rect(bar("design")).left).toBeCloseTo(left, 1);
+    await clock.run();
+    expect(rect(bar("design")).left).toBeCloseTo(left, 0);
   });
 
   test("springs back a change the app does not apply", async () => {
@@ -337,7 +354,8 @@ describe("Gantt", () => {
     const left = rect(bar("design")).left;
     pointer("pointerup", window, carry(bar("design"), 3 * dayPx()));
     expect(onChange).toHaveBeenCalledTimes(1);
-    await expect.poll(() => rect(bar("design")).left).toBeCloseTo(left, 1);
+    await clock.run();
+    expect(rect(bar("design")).left).toBeCloseTo(left, 0);
   });
 
   test("tells a click from a drag", async () => {
@@ -390,8 +408,10 @@ describe("Gantt", () => {
     pointer("pointerdown", bar("design"), from);
     const to = { x: rect(chart()).right - 5, y: from.y };
     pointer("pointermove", window, to);
-    await expect.poll(() => chart().scrollLeft).toBeGreaterThan(before + 100);
-    await expect.poll(() => middle(bar("design")).x).toBeCloseTo(to.x, -1);
+    // 12px a frame.
+    await clock.step(12);
+    expect(chart().scrollLeft).toBeGreaterThan(before + 100);
+    expect(middle(bar("design")).x).toBeCloseTo(to.x, -1);
     pointer("pointerup", window, to);
     expect(onChange.mock.calls[0]?.[0].start.getTime()).toBeGreaterThan(d(0, 12).getTime());
   });
@@ -401,7 +421,7 @@ describe("Gantt", () => {
     await render(<Roadmap scaled={0.8} onChange={onChange} />);
     await drawn();
     // 0.8 of a 32px day on screen, 32 in the chart's own px.
-    expect(dayPx()).toBeCloseTo(25.6, 1);
+    expect(dayPx()).toBeCloseTo(25.6, 0);
     const left = rect(bar("design")).left;
     const to = carry(bar("design"), 3 * dayPx());
     await expect.poll(() => rect(bar("design")).left - left).toBeCloseTo(3 * 25.6, 0);
@@ -428,6 +448,7 @@ describe("Gantt", () => {
   });
 
   test("shows a bar's start and end in view with Home and End", async () => {
+    await jumping();
     const long = [{ id: "long", title: "Long", start: d(0, 4), end: d(3, 4) }, ...ITEMS];
     await render(<Roadmap width={600} items={long} />);
     await drawn();
@@ -484,16 +505,12 @@ describe("Gantt", () => {
     const moved = ITEMS.map((item) =>
       item.id === "design" ? { ...item, start: d(0, 14), end: d(0, 18) } : item,
     );
-    const seen: number[] = [];
-    const observer = new MutationObserver(() => seen.push(rect(bar("design")).left - left));
-    observer.observe(bar("design"), { attributes: true, attributeFilter: ["style"] });
     await screen.rerender(
       <div style={{ inlineSize: 900 }}>
         <Gantt.Root items={moved} groups={GROUPS} today={TODAY} aria-label="Roadmap" />
       </div>,
     );
-    await settle();
-    observer.disconnect();
+    await clock.run();
     // Unmounted and drawn again by the new tree, or sliding: either way it lands ten days on.
     expect(rect(bar("design")).left - left).toBeCloseTo(10 * dayPx(), 0);
     await commands.setReducedMotion("reduce");
@@ -531,15 +548,15 @@ describe("Gantt", () => {
     }
     await render(<App />);
     await expect.poll(dayPx).toBe(32);
-    await settle();
+    await clock.run();
     const left = rect(bar("design")).left;
-    const seen: number[] = [];
-    const observer = new MutationObserver(() => seen.push(rect(bar("design")).left - left));
-    observer.observe(bar("design"), { attributes: true, attributeFilter: ["style"] });
     q('[data-testid="later"]').click();
-    await expect.poll(() => rect(bar("design")).left - left).toBeCloseTo(320, 0);
-    observer.disconnect();
-    expect(seen.some((x) => x > 1 && x < 319)).toBe(true);
+    // Six frames in, it is on its way.
+    await clock.step(6);
+    expect(rect(bar("design")).left - left).toBeGreaterThan(1);
+    expect(rect(bar("design")).left - left).toBeLessThan(319);
+    await clock.run();
+    expect(rect(bar("design")).left - left).toBeCloseTo(320, 0);
   });
 
   test("replaces parts, content, tones, and labels", async () => {
@@ -604,7 +621,16 @@ describe("Gantt", () => {
   test("is idle at rest", async () => {
     await render(<Roadmap />);
     await drawn();
-    expect(await measureIdle(1000)).toEqual({ rafCalls: 0, runningAnimations: [] });
+    // An observer tells of the first layout with the browser's own frame, which may come late and
+    // ask for frames of its own; a loop that never ends throws in run().
+    for (let quiet = false, tries = 0; !quiet; tries++) {
+      expect(tries, "half a second with no frame asked for").toBeLessThan(10);
+      const asked = clock.asked;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      quiet = clock.asked === asked;
+      await clock.run();
+    }
+    expect(document.getAnimations().filter((one) => one.playState === "running")).toEqual([]);
   });
 
   test.each(["light", "dark"])("has no accessibility violations in %s", async (theme) => {

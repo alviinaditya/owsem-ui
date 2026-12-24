@@ -1,8 +1,9 @@
 import { type ComponentProps, useState } from "react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { type FrameClock, frameClock } from "../../../test/frame-clock.ts";
 import { Gantt, type GanttChange, type GanttItem } from "./index";
 
 const d = (month: number, date: number) => new Date(2027, month, date);
@@ -68,13 +69,17 @@ const bar = (id: string) => q<HTMLButtonElement>(`${slot("gantt-bar")}[data-id="
 const chart = () => q(slot("gantt-chart"));
 const rect = (el: Element) => el.getBoundingClientRect();
 const dayPx = () => rect(q(slot("gantt-probe-box"))).width / 100;
-const frames = async (count = 3) => {
-  for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame);
-};
+// Springs and the drag's scroll run on frames the tests draw.
+let clock: FrameClock;
+beforeEach(() => {
+  clock = frameClock();
+});
+afterEach(() => clock.restore());
+
 async function drawn() {
   await expect.poll(dayPx).toBeGreaterThan(0);
   await expect.poll(() => all(slot("gantt-link")).length).toBeGreaterThan(0);
-  await frames();
+  await clock.run();
 }
 
 type Point = { x: number; y: number };
@@ -190,28 +195,13 @@ describe("Gantt layout", () => {
   test("keeps a connector on its bar while its group folds", async () => {
     await render(<Roadmap />);
     await drawn();
-    const queued: FrameRequestCallback[] = [];
-    const spy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((callback) => queued.push(callback));
-    let now = performance.now();
-    try {
-      q(`${slot("gantt-group-toggle")}`).click();
-      for (let i = 0; i < 5; i++) {
-        await expect.poll(() => queued.length).toBeGreaterThan(0);
-        now += 16;
-        for (const callback of queued.splice(0)) callback(now);
-      }
-      await expect.poll(() => document.querySelector("[data-folding]")).not.toBeNull();
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      // The second row of the group, partway shut.
-      const path = q<SVGPathElement>(`${slot("gantt-link")}[data-from="build"] path`);
-      const top = rect(q(slot("gantt-links"))).top;
-      expect(path.getPointAtLength(0).y + top).toBeCloseTo(middle(bar("build")).y, 0);
-    } finally {
-      spy.mockRestore();
-      for (const callback of queued.splice(0)) requestAnimationFrame(callback);
-    }
+    q(`${slot("gantt-group-toggle")}`).click();
+    await clock.step(5);
+    expect(document.querySelector("[data-folding]")).not.toBeNull();
+    // The second row of the group, partway shut.
+    const path = q<SVGPathElement>(`${slot("gantt-link")}[data-from="build"] path`);
+    const top = rect(q(slot("gantt-links"))).top;
+    expect(path.getPointAtLength(0).y + top).toBeCloseTo(middle(bar("build")).y, 0);
   });
 });
 
@@ -236,9 +226,11 @@ describe("Gantt dragging", () => {
       await moveTo({ x: from.x + 60, y: from.y });
       await expect.poll(() => bar("design").hasAttribute("data-dragging")).toBe(true);
       await userEvent.keyboard("{Escape}");
-      await expect.poll(() => middle(bar("design")).x).toBeCloseTo(from.x, 0);
+      await clock.run();
+      expect(middle(bar("design")).x).toBeCloseTo(from.x, 0);
       await moveTo(from);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      // A turn for whatever Escape left on a timer, well before the release.
+      await new Promise((resolve) => setTimeout(resolve));
     } finally {
       await commands.mouse("up");
     }
@@ -262,7 +254,8 @@ describe("Gantt dragging", () => {
     const box = rect(chart());
     const to = { x: box.right - 5, y: box.bottom - 5 };
     pointer("pointermove", window, to);
-    await expect.poll(() => chart().scrollLeft).toBeGreaterThan(200);
+    await clock.step(12);
+    expect(chart().scrollLeft).toBeGreaterThan(200);
     expect(chart().scrollTop).toBe(0);
     pointer("pointercancel", window, to);
   });
@@ -273,15 +266,15 @@ describe("Gantt dragging", () => {
     // The bar's middle just past the rows' column.
     const column = rect(q(slot("gantt-corner"))).right;
     chart().scrollLeft += middle(bar("design")).x - column - 12;
-    await frames();
     const before = chart().scrollLeft;
     // A nudge away from that edge.
     const to = carry(bar("design"), 6);
-    await frames(8);
+    await clock.step(8);
     expect(chart().scrollLeft).toBe(before);
     // Carried on towards it, the days scroll.
     pointer("pointermove", window, { x: column + 4, y: to.y });
-    await expect.poll(() => chart().scrollLeft).toBeLessThan(before);
+    await clock.step(3);
+    expect(chart().scrollLeft).toBeLessThan(before);
     pointer("pointercancel", window, to);
   });
 
@@ -330,7 +323,6 @@ describe("Gantt dragging", () => {
     await drawn();
     // Nothing changes size, so nothing is measured again.
     q('[data-testid="side"]').dir = "rtl";
-    await frames();
     pointer("pointerup", window, carry(bar("design"), -2 * dayPx()));
     expect(onChange).toHaveBeenLastCalledWith({ id: "design", start: d(0, 6), end: d(0, 10) });
     bar("design").focus();
@@ -360,14 +352,14 @@ describe("Gantt dragging", () => {
     await render(<Roadmap renderBar={renderBar} />);
     await drawn();
     const to = carry(bar("design"), 40);
-    await frames();
+    await clock.step();
     renderBar.mockClear();
     const range = vi.spyOn(Intl.DateTimeFormat.prototype, "formatRange");
     const box = vi.spyOn(chart(), "getBoundingClientRect");
     try {
       for (let i = 1; i <= 5; i++) {
         pointer("pointermove", window, { x: to.x + 9 * i, y: to.y });
-        await frames(2);
+        await clock.step(2);
       }
       expect([...new Set(renderBar.mock.calls.map(([item]) => item.id))]).toEqual(["design"]);
       // The carried bar's dates, and no one else's.

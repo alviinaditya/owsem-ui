@@ -22,6 +22,20 @@ export function draggedDays(drag: GanttDrag, snap = false): { start: number; end
   };
 }
 
+/** How far a bar may go, in days, among the days shown. One already sticking out of them may
+ * stay there: it never jumps in when grabbed. */
+export function dragLimits(
+  mode: DragMode,
+  start: number,
+  end: number,
+  { first, count }: { first: number; count: number },
+): [low: number, high: number] {
+  const before = Math.min(0, first - start);
+  const after = Math.max(0, first + count - 1 - end);
+  if (mode === "start") return [before, end - start];
+  return mode === "end" ? [start - end, after] : [before, after];
+}
+
 // Before a press is a drag: how far a mouse goes, how far a finger may stray, and how long it rests.
 const SLOP = 3;
 const TOUCH_SLOP = 8;
@@ -37,8 +51,6 @@ export interface DragHost {
   /** Layout px. */
   dayPx: number;
   sidePx: number;
-  headPx: number;
-  rtl: boolean;
   /** The days shown, read when the pointer moves. */
   days: RefObject<{ first: number; count: number }>;
   onEnd: (id: string, start: number, end: number) => void;
@@ -63,59 +75,96 @@ export function useGanttDrag(host: DragHost): {
   const latest = useRef(host);
   const swallow = useRef(false);
   const stop = useRef<(() => void) | null>(null);
+  // Waits for the release that follows a cancelled drag.
+  const waiting = useRef<AbortController | null>(null);
 
   const cancel = () => stop.current?.();
   useBeforePaint(() => {
     latest.current = host;
   });
-  useBeforePaint(() => () => stop.current?.(), []);
+  useBeforePaint(
+    () => () => {
+      stop.current?.();
+      waiting.current?.abort();
+    },
+    [],
+  );
+
+  /** Ignores the click of the release at hand. */
+  const rest = () =>
+    setTimeout(() => {
+      swallow.current = false;
+    });
+  /** The same, for a button still held: its release may come much later. */
+  const restOnRelease = (pointerId: number) => {
+    const watch = new AbortController();
+    waiting.current = watch;
+    const released = (next: PointerEvent) => {
+      if (next.pointerId !== pointerId) return;
+      watch.abort();
+      rest();
+    };
+    const options = { capture: true, signal: watch.signal };
+    window.addEventListener("pointerup", released, options);
+    window.addEventListener("pointercancel", released, options);
+  };
 
   const press = (event: ReactPointerEvent<HTMLElement>, held: Omit<GanttDrag, "delta">) => {
     const chart = latest.current.chart.current;
     if (event.button !== 0 || !chart || stop.current) return;
+    waiting.current?.abort();
+    swallow.current = false;
     const el = event.currentTarget;
+    const rtl = getComputedStyle(chart).direction === "rtl";
     const touch = event.pointerType === "touch";
     const { pointerId } = event;
     const from = { x: event.clientX, y: event.clientY, scroll: chart.scrollLeft };
     const at = { x: from.x, y: from.y };
     let live: GanttDrag | null = null;
+    // The ancestor's scale and the chart's box, read once the bar is up.
+    let k = 1;
+    let box: DOMRect | null = null;
     let frame = 0;
     let timer = 0;
     const select = document.documentElement.style.userSelect;
 
     const update = () => {
       if (!live) return;
-      const { probe, dayPx, rtl, days } = latest.current;
-      const { first, count } = days.current;
-      const px = (at.x - from.x) / scaleOf(probe.current) + (chart.scrollLeft - from.scroll);
-      const last = first + count - 1;
-      const low = live.mode === "end" ? live.start - live.end : first - live.start;
-      const high = live.mode === "start" ? live.end - live.start : last - live.end;
+      const { dayPx, days } = latest.current;
+      const px = (at.x - from.x) / k + (chart.scrollLeft - from.scroll);
+      const [low, high] = dragLimits(live.mode, live.start, live.end, days.current);
       const delta = Math.min(high, Math.max(low, (rtl ? -px : px) / (dayPx || 1)));
+      if (delta === live.delta) return;
       live = { ...live, delta };
       setDrag(live);
     };
 
-    // Scrolls the grid while the pointer is near or past one of its edges.
+    // Scrolls along the days while the pointer is near or past an end; rows cannot change.
     const scroll = () => {
-      const { probe, sidePx, headPx, rtl } = latest.current;
-      const k = scaleOf(probe.current);
-      const box = chart.getBoundingClientRect();
-      const left = box.left + (rtl ? 0 : sidePx * k);
-      const right = box.right - (rtl ? sidePx * k : 0);
-      const push = (value: number, min: number, max: number) =>
-        value < min + EDGE * k ? -1 : value > max - EDGE * k ? 1 : 0;
-      const x = chart.scrollLeft;
-      const y = chart.scrollTop;
-      chart.scrollLeft += push(at.x, left, right) * SPEED;
-      chart.scrollTop += push(at.y, box.top + headPx * k, box.bottom) * SPEED;
-      if (chart.scrollLeft !== x || chart.scrollTop !== y) update();
+      box ??= chart.getBoundingClientRect();
+      const side = latest.current.sidePx * k;
+      const left = box.left + (rtl ? 0 : side);
+      const right = box.right - (rtl ? side : 0);
+      const push = at.x < left + EDGE * k ? -1 : at.x > right - EDGE * k ? 1 : 0;
+      if (push) {
+        const x = chart.scrollLeft;
+        chart.scrollLeft += push * SPEED;
+        if (chart.scrollLeft !== x) update();
+      }
       frame = requestAnimationFrame(scroll);
+    };
+    // The page moved the chart.
+    const moved = (next: Event) => {
+      if (next.target !== chart) box = null;
     };
 
     const lift = () => {
       live = { ...held, delta: 0 };
       setDrag(live);
+      k = scaleOf(latest.current.probe.current);
+      box = chart.getBoundingClientRect();
+      window.addEventListener("scroll", moved, true);
+      window.addEventListener("resize", moved);
       document.documentElement.style.userSelect = "none";
       document.getSelection()?.removeAllRanges();
       try {
@@ -126,7 +175,8 @@ export function useGanttDrag(host: DragHost): {
       frame = requestAnimationFrame(scroll);
     };
 
-    const end = (drop: boolean) => {
+    /** `released` once the pointer is up, or gone. */
+    const end = (drop: boolean, released = false) => {
       stop.current = null;
       clearTimeout(timer);
       cancelAnimationFrame(frame);
@@ -134,15 +184,16 @@ export function useGanttDrag(host: DragHost): {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", leave);
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("scroll", moved, true);
+      window.removeEventListener("resize", moved);
       el.removeEventListener("touchmove", still);
       el.removeEventListener("contextmenu", still);
       if (!live) return;
       document.documentElement.style.userSelect = select;
       if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId);
       swallow.current = true;
-      setTimeout(() => {
-        swallow.current = false;
-      });
+      if (released) rest();
+      else restOnRelease(pointerId);
       setDrag(null);
       const { start, end: last } = draggedDays(live, true);
       if (drop && Math.round(live.delta) !== 0) latest.current.onEnd(live.id, start, last);
@@ -163,10 +214,10 @@ export function useGanttDrag(host: DragHost): {
       }
     };
     const up = (next: PointerEvent) => {
-      if (next.pointerId === pointerId) end(true);
+      if (next.pointerId === pointerId) end(true, true);
     };
     const leave = (next: PointerEvent) => {
-      if (next.pointerId === pointerId) end(false);
+      if (next.pointerId === pointerId) end(false, true);
     };
     const key = (next: KeyboardEvent) => {
       if (next.key !== "Escape" || !live) return;

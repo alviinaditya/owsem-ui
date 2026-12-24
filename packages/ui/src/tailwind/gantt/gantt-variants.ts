@@ -11,12 +11,12 @@ import { cn } from "../lib/cn";
 const root = [
   "group/ow-gantt",
   // A row, a column (a day, or a week in the month scale), the rows' column, and the header.
-  "[--_row:2.5rem] [--_col:2rem] data-[scale=month]:[--_col:3.5rem] [--_side:15rem] [--_head:3.5rem]",
+  "[--_row:2.5rem] [--_col:2rem] data-[scale=month]:[--_col:3.5rem] [--_head:3.5rem]",
   "[--_bg:var(--ow-panel)] [--_tone:var(--ow-accent)]",
   "[--_line:color-mix(in_oklab,var(--ow-line)_70%,transparent)] contrast-more:[--_line:var(--ow-edge)]",
   "[--_tint:color-mix(in_oklab,var(--ow-fg)_4%,var(--ow-panel))] [--_radius:calc(var(--ow-radius)_/_2)]",
   "flex flex-col gap-[0.75rem] box-border min-w-0 text-(color:--ow-fg) text-[0.8125rem]",
-  "leading-[1.5] @container",
+  "leading-[1.5]",
 ];
 
 const toolbar = "flex flex-wrap items-center justify-between gap-[0.5rem]";
@@ -24,15 +24,15 @@ const toolbar = "flex flex-wrap items-center justify-between gap-[0.5rem]";
 const chart = [
   "[--_day:var(--_col)] [--_time:calc(var(--_day)_*_var(--_days))]",
   "group-data-[scale=month]/ow-gantt:[--_day:calc(var(--_col)_/_7)]",
-  // A narrow chart gives the days more of its width.
-  "@max-[34rem]:[--_side:8.5rem]",
+  // Queried by its content, so it needs a width of its own to offer a parent that asks.
+  "@container [contain-intrinsic-inline-size:min(40rem,90vw)]",
   "relative isolate box-border flex-auto overflow-auto min-h-0 rounded-(--ow-radius)",
   "bg-(color:--_bg) shadow-(--ow-surface-shadow) overscroll-x-contain",
-  // A focused bar is brought out from under the column and the header.
-  "scroll-pt-(--_head) scroll-ps-(--_side)",
 ];
 
-const content = "relative w-max min-w-full";
+// The rows' column; a narrow chart gives the days more of its width.
+const content =
+  "relative w-max min-w-full [--_side:var(--_side-set,15rem)] @max-[34rem]:[--_side:var(--_side-set,8.5rem)]";
 
 const probe = "absolute overflow-hidden w-0 h-0 invisible";
 const probeBox = "w-[calc(var(--_day)_*_100)] h-(--_row)";
@@ -122,11 +122,10 @@ const cell = [
 const groupToggle = [
   "flex items-center gap-[0.375rem] min-h-[1.75rem] m-0 py-0 ps-[0.25rem] pe-[0.5rem] border-0",
   "rounded-(--_radius) bg-transparent text-inherit [font:inherit] text-start cursor-pointer",
-  "*:flex-none [&>span:not([data-slot=gantt-group-count])]:overflow-hidden",
-  "[&>span:not([data-slot=gantt-group-count])]:[flex:0_1_auto]",
-  "[&>span:not([data-slot=gantt-group-count])]:min-w-0",
-  "[&>span:not([data-slot=gantt-group-count])]:text-ellipsis",
-  "[@media(hover:hover)_and_(pointer:fine)]:hover:bg-(color:--ow-hover)",
+  "*:flex-none [&>[data-slot=gantt-group-title]]:overflow-hidden",
+  "[&>[data-slot=gantt-group-title]]:[flex:0_1_auto] [&>[data-slot=gantt-group-title]]:min-w-0",
+  "[&>[data-slot=gantt-group-title]]:text-ellipsis",
+  "scroll-mt-(--_head) pointer-fine:hover:bg-(color:--ow-hover)",
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(color:--ow-focus)",
   "focus-visible:-outline-offset-2",
 ];
@@ -157,16 +156,20 @@ const bar = [
   "z-2 flex items-center m-0 p-0 border border-solid",
   "border-[color-mix(in_oklab,var(--_tone)_45%,transparent)]",
   "bg-[color-mix(in_oklab,var(--_tone)_16%,var(--_bg))] text-inherit [font:inherit] text-start",
-  "cursor-pointer data-editable:cursor-grab select-none [-webkit-touch-callout:none]",
-  "will-change-transform",
+  "cursor-pointer not-data-dragging:data-editable:cursor-grab select-none",
+  "[-webkit-touch-callout:none] will-change-transform",
+  // A focused bar is brought out from under the column and the header.
+  "scroll-mt-(--_head) scroll-ms-(--_side)",
   "[transition:transform_var(--ow-spring-settle-duration)_var(--ow-spring-settle),border-color_150ms_var(--ow-ease-out)]",
   "motion-reduce:[transition-property:border-color]",
   "data-linked:border-(--_tone) data-dragging:border-(--_tone) contrast-more:border-(--_tone)",
-  "[@media(hover:hover)_and_(pointer:fine)]:hover:border-(--_tone)",
+  "pointer-fine:hover:border-(--_tone)",
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(color:--ow-focus)",
   "focus-visible:outline-offset-2",
   // Picked up: above the others, and a little higher.
-  "data-dragging:z-5 data-dragging:shadow-(--ow-popup-shadow) data-dragging:cursor-grabbing",
+  "data-dragging:z-5 data-dragging:shadow-(--ow-popup-shadow)",
+  "data-[dragging=move]:cursor-grabbing data-[dragging=start]:cursor-ew-resize",
+  "data-[dragging=end]:cursor-ew-resize",
   "data-dragging:[transform:translateY(calc(-2px_*_var(--ow-motion-scale)))]",
   "forced-colors:border-[CanvasText]",
 ];
@@ -180,7 +183,8 @@ const progress = [
 ];
 
 const barContent = [
-  "relative flex flex-none items-center gap-[0.375rem] w-max px-[7px] whitespace-nowrap",
+  // Stays past the rows' column while its bar scrolls under it.
+  "sticky start-(--_side) flex flex-none items-center gap-[0.375rem] w-max px-[7px] whitespace-nowrap",
   // Too wide for the bar: just after it.
   "[[data-slot=gantt-bar][data-outside]>&]:absolute [[data-slot=gantt-bar][data-outside]>&]:start-full",
   "[[data-slot=gantt-bar][data-outside]>&]:px-[8px]",
@@ -196,7 +200,7 @@ const handle = [
   "after:content-[''] after:absolute after:inset-y-1/4 after:start-[calc(50%_-_1px)] after:w-[2px]",
   "after:rounded-(--_radius) after:bg-(color:--_tone) after:opacity-0",
   "after:transition-opacity after:duration-150 after:ease-(--ow-ease-out)",
-  "[@media(hover:hover)_and_(pointer:fine)]:group-hover/ow-gantt-bar:after:opacity-100",
+  "pointer-fine:group-hover/ow-gantt-bar:after:opacity-100",
   "group-data-dragging/ow-gantt-bar:after:opacity-100",
 ];
 
@@ -205,10 +209,10 @@ const milestone = [
   "absolute z-2 grid place-items-center top-[calc((var(--_row)_-_1.5rem)_/_2_-_0.5px)]",
   "start-[calc(var(--_day)_*_(var(--_x)_+_0.5)_-_0.75rem)] box-border w-[1.5rem] h-[1.5rem]",
   "m-0 p-0 border-0 rounded-[calc(var(--ow-radius)_/_4)] bg-transparent text-inherit",
-  "[font:inherit] cursor-pointer data-editable:cursor-grab select-none",
-  "[-webkit-touch-callout:none]",
+  "[font:inherit] cursor-pointer not-data-dragging:data-editable:cursor-grab select-none",
+  "[-webkit-touch-callout:none] scroll-mt-(--_head) scroll-ms-(--_side)",
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(color:--ow-focus)",
-  "focus-visible:outline-offset-2 data-dragging:z-5 data-dragging:cursor-grabbing",
+  "focus-visible:outline-offset-2 data-dragging:z-5 data-[dragging=move]:cursor-grabbing",
 ];
 
 const diamond = [
@@ -263,14 +267,18 @@ type Slot =
   | "probeBox"
   | "links"
   | "link"
+  | "linkLine"
+  | "linkArrow"
   | "group"
   | "groupRow"
   | "groupToggle"
   | "chevron"
   | "groupCount"
+  | "groupTitle"
   | "rows"
   | "row"
   | "rowHeader"
+  | "rowLabel"
   | "cell"
   | "bar"
   | "progress"
@@ -306,14 +314,18 @@ export const ganttSlots: Record<Slot, string> = {
   probeBox: cn(probeBox),
   links: cn(...links),
   link: cn(...link),
+  linkLine: "",
+  linkArrow: "",
   group: "",
   groupRow: row,
   groupToggle: cn(...groupToggle),
   chevron: cn(...chevron),
   groupCount: cn(groupCount),
+  groupTitle: "",
   rows: cn(rows),
   row: cn(row),
   rowHeader: cn(...rowHeader),
+  rowLabel: "",
   cell: cn(...cell),
   bar: cn(...bar),
   progress: cn(...progress),

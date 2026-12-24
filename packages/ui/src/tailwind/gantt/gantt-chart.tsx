@@ -17,27 +17,27 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { cn } from "../lib/cn";
-import { dayKey } from "../lib/dates";
+import { plainSpaces } from "../lib/dates";
 import { Glyph } from "../lib/glyph";
 import { prefersReducedMotion } from "../lib/reduced-motion";
 import { useBeforePaint } from "../lib/use-before-paint";
-import { GanttBarContent } from "./gantt-bar";
+import { useToday } from "../lib/use-today";
 import { useGantt } from "./gantt-context";
+import { type GanttBarActions, GanttLink, GanttRow } from "./gantt-row";
 import {
   type Days,
   dayDate,
   dayNumber,
   itemDays,
-  linkPath,
   monthSegments,
   shownDays,
+  waitsFor,
 } from "./gantt-scale";
 import type { GanttGroup, GanttItem } from "./gantt-types";
 import { ganttSlots } from "./gantt-variants";
-import { type DragMode, draggedDays, useGanttDrag } from "./use-gantt-drag";
+import { draggedDays, dragLimits, useGanttDrag } from "./use-gantt-drag";
 import { useSprings } from "./use-springs";
 
 // The least width, in px, that a month's name is written in.
@@ -48,28 +48,17 @@ const AT_START = 0.1;
 const AT_END = 0.9;
 const AT_TODAY = 0.3;
 
-const never = () => () => {};
-const readToday = () => dayKey(new Date());
-
-/** Today as a day number: `null` while the server renders and React hydrates its markup. */
-function useToday(given: Date | null | undefined): number | null {
-  const key = useSyncExternalStore(never, readToday, () => 0);
-  if (given !== undefined) return given && dayNumber(given);
-  return key ? dayNumber(new Date()) : null;
-}
-
 interface Box {
   /** A day's and a row's size in layout px, which an ancestor's scale does not change. */
   day: number;
   row: number;
-  /** The rows' column, the header's height, and the chart's inside width. */
+  /** The rows' column and the chart's inside width. */
   side: number;
-  head: number;
   width: number;
   rtl: boolean;
 }
 
-const UNMEASURED: Box = { day: 0, row: 0, side: 0, head: 0, width: 0, rtl: false };
+const UNMEASURED: Box = { day: 0, row: 0, side: 0, width: 0, rtl: false };
 
 /** The chart's sizes, read again when one of them changes: nothing runs at rest. */
 function useBox(
@@ -90,7 +79,6 @@ function useBox(
         day: (Number.parseFloat(size.width) || 0) / 100,
         row: Number.parseFloat(size.height) || 0,
         side: Number.parseFloat(side.width) || 0,
-        head: Number.parseFloat(side.height) || 0,
         width: outer.clientWidth,
         rtl: size.direction === "rtl",
       };
@@ -107,17 +95,26 @@ function useBox(
   return box;
 }
 
+/** Dates, numbers, and lists as the chart writes them: the same text on server and browser. */
 function useFormats(locale: string) {
   return useMemo(() => {
     const date = (options: Intl.DateTimeFormatOptions) =>
       // The chart counts Gregorian months, so the names follow it in every locale.
       new Intl.DateTimeFormat(locale, { calendar: "gregory", ...options });
+    const month = date({ month: "long", year: "numeric" });
+    const full = date({ month: "short", day: "numeric", year: "numeric" });
+    const short = date({ month: "short", day: "numeric" });
+    const number = new Intl.NumberFormat(locale);
+    const list = new Intl.ListFormat(locale, { style: "long", type: "conjunction" });
     return {
-      month: date({ month: "long", year: "numeric" }),
-      full: date({ month: "short", day: "numeric", year: "numeric" }),
-      short: date({ month: "short", day: "numeric" }),
-      number: new Intl.NumberFormat(locale),
-      list: new Intl.ListFormat(locale, { style: "long", type: "conjunction" }),
+      month: (at: Date) => plainSpaces(month.format(at)),
+      day: (n: number) => plainSpaces(full.format(dayDate(n))),
+      range: (start: number, end: number) =>
+        plainSpaces(full.formatRange(dayDate(start), dayDate(end))),
+      shortRange: (start: number, end: number) =>
+        plainSpaces(short.formatRange(dayDate(start), dayDate(end))),
+      number: (value: number) => plainSpaces(number.format(value)),
+      list: (values: string[]) => plainSpaces(list.format(values)),
     };
   }, [locale]);
 }
@@ -168,7 +165,9 @@ export function GanttChart({
   const probe = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLDivElement>(null);
   const box = useBox(chart, probe, corner, scale);
-  const today = useToday(gantt.today);
+  const client = useToday();
+  const given = gantt.today === undefined ? client : gantt.today;
+  const today = given && dayNumber(given);
   const formats = useFormats(gantt.locale);
   const [active, setActive] = useState<string>();
   const [said, setSaid] = useState("");
@@ -182,8 +181,6 @@ export function GanttChart({
     probe,
     dayPx: box.day,
     sidePx: box.side,
-    headPx: box.head,
-    rtl: box.rtl,
     days: shown,
     onEnd: (itemId, start, end) =>
       onItemChange?.({ id: itemId, start: dayDate(start), end: dayDate(end) }),
@@ -206,8 +203,12 @@ export function GanttChart({
   useBeforePaint(() => {
     if (gone) cancel();
   }, [gone]);
+  // A day changed width under the pointer (another scale): where it has gone means nothing now.
+  useBeforePaint(() => {
+    cancel();
+  }, [box.day]);
 
-  const sections = sectionsOf(items, groups);
+  const sections = useMemo(() => sectionsOf(items, groups), [items, groups]);
   const targets = new Map<string, number>();
   for (const { group } of sections) {
     if (group) targets.set(`open:${group.id}`, collapsed.has(group.id) ? 0 : 1);
@@ -225,19 +226,20 @@ export function GanttChart({
   for (const { group, items: own } of sections) {
     const open = group ? value(`open:${group.id}`) : 1;
     if (group) height += box.row;
-    for (const item of own) {
-      if (open > 0) {
+    // A folding group clips its rows from the foot: they stand where they would, open.
+    if (open > 0) {
+      for (const [at, item] of own.entries()) {
         places.set(item.id, {
           x: value(`x:${item.id}`) - days.first,
           w: value(`w:${item.id}`),
           // A bar stands in its row above the hairline.
-          mid: height + ((box.row - 1) * open) / 2,
+          mid: height + at * box.row + (box.row - 1) / 2,
           open,
           milestone: !!item.milestone,
         });
       }
-      height += box.row * open;
     }
+    height += own.length * box.row * open;
   }
 
   /* ---- scrolling ---- */
@@ -289,22 +291,41 @@ export function GanttChart({
   }, [scale]);
 
   /* ---- words ---- */
-  const dates = (start: number, end: number) =>
-    formats.full.formatRange(dayDate(start), dayDate(end));
-  const names = new Map(items.map((item) => [item.id, getLabel(item)]));
-  const describe = (item: GanttItem) => {
-    const { start, end } = itemDays(item);
-    const length = end - start + 1;
-    const parts = [dates(start, end)];
-    if (item.milestone) parts.push(labels.milestone);
-    else if (item.progress === undefined) parts.push(labels.days(length));
-    else parts.push(labels.progress(Math.round(item.progress * length), length));
-    const after = (item.dependsOn ?? []).flatMap((other) => names.get(other) ?? []);
-    if (after.length) parts.push(labels.after(formats.list.format(after)));
-    return parts.join(", ");
-  };
+  const words = useMemo(() => {
+    const names = new Map(items.map((item) => [item.id, getLabel(item)]));
+    const waits = new Map(items.map((item) => [item.id, waitsFor(item, names)]));
+    const after = (item: GanttItem) =>
+      (waits.get(item.id) ?? []).map((other) => names.get(other) ?? other);
+    const descriptions = new Map(
+      items.map((item, index) => {
+        const { start, end } = itemDays(item);
+        const length = end - start + 1;
+        const parts = [formats.range(start, end)];
+        if (item.milestone) parts.push(labels.milestone);
+        else if (item.progress === undefined) parts.push(labels.days(length));
+        else parts.push(labels.progress(Math.round(item.progress * length), length));
+        const names = after(item);
+        if (names.length) parts.push(labels.after(formats.list(names)));
+        // An index, not the item's id, which may hold anything.
+        return [item.id, { id: `${id}-${index}`, text: parts.join(", ") }];
+      }),
+    );
+    return { waits, after, descriptions };
+  }, [items, getLabel, formats, labels, id]);
 
-  const onKeyDown = (event: KeyboardEvent, item: GanttItem) => {
+  // The hovered or focused bar, and those joined to it.
+  const linked = useMemo(() => {
+    const joined = new Set<string>();
+    if (active === undefined) return joined;
+    joined.add(active);
+    for (const [item, others] of words.waits) {
+      if (item === active) for (const other of others) joined.add(other);
+      else if (others.includes(active)) joined.add(item);
+    }
+    return joined;
+  }, [active, words]);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>, item: GanttItem) => {
     const { start, end } = itemDays(item);
     if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
@@ -315,168 +336,171 @@ export function GanttChart({
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     if (!onItemChange || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
-    const step = (event.key === "ArrowRight") === !box.rtl ? 1 : -1;
-    const resize = event.shiftKey;
-    if (resize && item.milestone) return;
-    const next = {
-      start: resize ? start : start + step,
-      end: resize ? Math.max(start, end + step) : end + step,
-    };
-    if (next.start === start && next.end === end) return;
+    if (event.shiftKey && item.milestone) return;
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const step = (event.key === "ArrowRight") === !rtl ? 1 : -1;
+    const mode = event.shiftKey ? "end" : "move";
+    const [low, high] = dragLimits(mode, start, end, days);
+    const delta = Math.min(high, Math.max(low, step));
+    if (!delta) return;
+    const next = draggedDays({ id: item.id, mode, start, end, delta });
     onItemChange({ id: item.id, start: dayDate(next.start), end: dayDate(next.end) });
-    setSaid(labels.moved(getLabel(item), dates(next.start, next.end)));
+    setSaid(labels.moved(getLabel(item), formats.range(next.start, next.end)));
   };
+
+  // The rows keep one set of handlers, so that only what moved draws again.
+  const handlers = useRef<Pick<GanttBarActions, "press" | "click" | "key">>(null);
+  useBeforePaint(() => {
+    handlers.current = {
+      press: (event, item, mode) => {
+        setFrozen(days);
+        press(event, { id: item.id, mode, ...itemDays(item) });
+      },
+      click: (item) => {
+        if (!swallowed()) gantt.onItemActivate?.(item);
+      },
+      key: onKeyDown,
+    };
+  });
+  const [actions] = useState<GanttBarActions>(() => ({
+    press: (event, item, mode) => handlers.current?.press(event, item, mode),
+    click: (item) => handlers.current?.click(item),
+    key: (event, item) => handlers.current?.key(event, item),
+    activate: setActive,
+    outside: (itemId, out) =>
+      setOutside((now) => {
+        if (now.has(itemId) === out) return now;
+        const next = new Set(now);
+        if (out) next.add(itemId);
+        else next.delete(itemId);
+        return next;
+      }),
+  }));
 
   /* ---- parts ---- */
   const treed = groups.length > 0;
   const columns = scale === "week" ? 1 : 7;
-  const segments = monthSegments(days);
-  const ticks = Array.from({ length: Math.ceil(days.count / columns) }, (_, i) => i * columns);
-  const weekends =
-    scale === "week"
-      ? ticks.filter((at) => [0, 6].includes(dayDate(days.first + at).getDay()))
-      : [];
   const nowAt = today === null ? -1 : today - days.first;
+  const shownNow = nowAt >= 0 && nowAt < days.count;
 
-  const bar = (item: GanttItem) => {
-    const place = places.get(item.id);
-    if (!place) return null;
-    const editable = !!onItemChange;
-    const held = drag?.id === item.id ? drag : null;
-    const tone = gantt.getTone?.(item);
-    const toned = tone === undefined ? {} : ({ "--_tone": tone } as CSSProperties);
-    const at = (x: number, w: number) => ({ ...toned, "--_x": x, "--_w": w }) as CSSProperties;
-    const linked =
-      active !== undefined &&
-      (item.id === active ||
-        !!item.dependsOn?.includes(active) ||
-        !!items.find((other) => other.id === active)?.dependsOn?.includes(item.id));
-    const described = `${id}-${item.id}`;
-    const handlers = {
-      onPointerDown: editable
-        ? (event: React.PointerEvent<HTMLElement>) => {
-            const edge = (event.target as Element)
-              .closest<HTMLElement>("[data-edge]")
-              ?.getAttribute("data-edge") as DragMode | undefined;
-            setFrozen(days);
-            press(event, { id: item.id, mode: edge ?? "move", ...itemDays(item) });
-          }
-        : undefined,
-      onClick: () => {
-        if (!swallowed()) gantt.onItemActivate?.(item);
-      },
-      onKeyDown: (event: KeyboardEvent) => onKeyDown(event, item),
-      onPointerEnter: () => setActive(item.id),
-      onPointerLeave: () => setActive(undefined),
-      onFocus: () => setActive(item.id),
-      onBlur: () => setActive(undefined),
-    };
-    const label = gantt.renderBar ? gantt.renderBar(item) : getLabel(item);
-    const target = held ? draggedDays(held, true) : itemDays(item);
-    return (
+  // What stands still while a bar moves: the header's days and the grid behind the rows.
+  const { first, count } = days;
+  const [months, backdrop] = useMemo(() => {
+    const segments = monthSegments({ first, count });
+    const ticks = Array.from({ length: Math.ceil(count / columns) }, (_, i) => i * columns);
+    const weekends =
+      columns === 1 ? ticks.filter((at) => [0, 6].includes(dayDate(first + at).getDay())) : [];
+    return [
       <>
-        {held ? (
+        {segments.map((month) => (
           <span
-            data-slot="gantt-ghost"
-            data-milestone={item.milestone ? "" : undefined}
-            className={ganttSlots.ghost}
-            style={at(held.start - days.first, held.end - held.start + 1)}
-            aria-hidden="true"
-          />
-        ) : null}
-        <button
-          type="button"
-          data-slot="gantt-bar"
-          data-id={item.id}
-          data-milestone={item.milestone ? "" : undefined}
-          data-editable={editable ? "" : undefined}
-          data-dragging={held ? "" : undefined}
-          data-linked={linked ? "" : undefined}
-          data-outside={outside.has(item.id) ? "" : undefined}
-          className={cn(item.milestone ? ganttSlots.milestone : ganttSlots.bar)}
-          style={at(place.x, place.w)}
-          aria-label={getLabel(item)}
-          aria-describedby={editable ? `${described} ${id}-keys` : described}
-          {...handlers}
-        >
-          {item.milestone ? (
-            <>
-              <span data-slot="gantt-diamond" className={ganttSlots.diamond} />
-              <span data-slot="gantt-bar-content" className={ganttSlots.barContent}>
-                {label}
-              </span>
-            </>
-          ) : (
-            <>
-              {item.progress === undefined ? null : (
-                <span
-                  data-slot="gantt-progress"
-                  className={ganttSlots.progress}
-                  style={{ "--_done": Math.min(1, Math.max(0, item.progress)) } as CSSProperties}
-                />
-              )}
-              <GanttBarContent
-                width={place.w * box.day}
-                onOutside={(out) =>
-                  setOutside((now) => {
-                    if (now.has(item.id) === out) return now;
-                    const next = new Set(now);
-                    if (out) next.add(item.id);
-                    else next.delete(item.id);
-                    return next;
-                  })
-                }
-              >
-                {label}
-              </GanttBarContent>
-              {editable
-                ? (["start", "end"] as const).map((edge) => (
-                    <span
-                      key={edge}
-                      data-slot="gantt-handle"
-                      data-edge={edge}
-                      className={ganttSlots.handle}
-                      aria-hidden="true"
-                    />
-                  ))
-                : null}
-            </>
-          )}
-        </button>
-        {held ? (
-          <span
-            data-slot="gantt-tip"
-            className={ganttSlots.tip}
-            style={at(place.x, place.w)}
+            key={first + month.at}
+            data-slot="gantt-month"
+            className={ganttSlots.month}
+            style={{ "--_x": month.at, "--_w": month.days } as CSSProperties}
             aria-hidden="true"
           >
-            {formats.short.formatRange(dayDate(target.start), dayDate(target.end))}
+            <span data-slot="gantt-month-label" className={ganttSlots.monthLabel}>
+              {/* A sliver of a month at either end has no room for its name. */}
+              {!box.day || month.days * box.day >= MONTH_ROOM ? formats.month(month.date) : null}
+            </span>
           </span>
-        ) : null}
-        <span id={described} data-slot="gantt-description" className={ganttSlots.hidden}>
-          {describe(item)}
-        </span>
-      </>
+        ))}
+        {ticks.map((at) => (
+          <span
+            key={first + at}
+            data-slot="gantt-tick"
+            className={ganttSlots.tick}
+            data-today={nowAt >= at && nowAt < at + columns ? "" : undefined}
+            style={{ "--_x": at, "--_w": columns } as CSSProperties}
+            aria-hidden="true"
+          >
+            {formats.number(dayDate(first + at).getDate())}
+          </span>
+        ))}
+      </>,
+      <>
+        {weekends.map((at) => (
+          <span
+            key={first + at}
+            data-slot="gantt-weekend"
+            className={ganttSlots.weekend}
+            style={{ "--_x": at } as CSSProperties}
+          />
+        ))}
+        {segments.slice(1).map(({ at }) => (
+          <span
+            key={first + at}
+            data-slot="gantt-rule"
+            className={ganttSlots.rule}
+            style={{ "--_x": at } as CSSProperties}
+          />
+        ))}
+      </>,
+    ];
+  }, [first, count, columns, box.day, formats, nowAt]);
+
+  const table = useMemo(
+    () =>
+      gantt.table && items.length > 0 ? (
+        <div data-slot="gantt-table" className={ganttSlots.hidden}>
+          <table>
+            <caption>{gantt.label}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{labels.items}</th>
+                <th scope="col">{labels.group}</th>
+                <th scope="col">{labels.start}</th>
+                <th scope="col">{labels.end}</th>
+                <th scope="col">{labels.dependencies}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sections.flatMap(({ group, items: own }) =>
+                own.map((item) => {
+                  const { start, end } = itemDays(item);
+                  return (
+                    <tr key={item.id}>
+                      <th scope="row">{getLabel(item)}</th>
+                      <td>{group?.title ?? "–"}</td>
+                      <td>{formats.day(start)}</td>
+                      <td>{formats.day(end)}</td>
+                      <td>{formats.list(words.after(item)) || "–"}</td>
+                    </tr>
+                  );
+                }),
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : null,
+    [gantt.table, gantt.label, items, sections, labels, getLabel, formats, words],
+  );
+
+  const row = (item: GanttItem, level: number) => {
+    const place = places.get(item.id);
+    const description = words.descriptions.get(item.id);
+    return (
+      <GanttRow
+        key={item.id}
+        gantt={gantt}
+        item={item}
+        level={treed ? level : undefined}
+        x={place?.x}
+        w={place?.w}
+        held={drag?.id === item.id ? drag : null}
+        linked={linked.has(item.id)}
+        outside={outside.has(item.id)}
+        description={description?.text ?? ""}
+        descriptionId={description?.id ?? ""}
+        keysId={`${id}-keys`}
+        day={box.day}
+        first={days.first}
+        dates={formats.shortRange}
+        actions={actions}
+      />
     );
   };
-
-  const row = (item: GanttItem, level: number) => (
-    <div
-      key={item.id}
-      role="row"
-      aria-level={treed ? level : undefined}
-      data-slot="gantt-row"
-      data-id={item.id}
-      className={ganttSlots.row}
-    >
-      <div role="rowheader" data-slot="gantt-row-header" className={ganttSlots.rowHeader}>
-        {gantt.renderRow ? gantt.renderRow(item) : <span>{getLabel(item)}</span>}
-      </div>
-      <div role="gridcell" data-slot="gantt-cell" className={ganttSlots.cell}>
-        {bar(item)}
-      </div>
-    </div>
-  );
 
   const section = ({ group, items: own }: Section): ReactNode => {
     if (!group) return own.map((item) => row(item, 1));
@@ -505,16 +529,18 @@ export function GanttChart({
               aria-expanded={!folded}
               onClick={() => gantt.toggleGroup(group.id)}
             >
-              <Glyph className={ganttSlots.chevron}>
+              <Glyph data-slot="gantt-chevron" className={ganttSlots.chevron}>
                 <path d="m9 6 6 6-6 6" />
               </Glyph>
               {gantt.renderGroup ? (
                 gantt.renderGroup(group, own)
               ) : (
                 <>
-                  <span>{group.title}</span>
+                  <span data-slot="gantt-group-title" className={ganttSlots.groupTitle}>
+                    {group.title}
+                  </span>
                   <span data-slot="gantt-group-count" className={ganttSlots.groupCount}>
-                    {formats.number.format(own.length)}
+                    {formats.number(own.length)}
                   </span>
                 </>
               )}
@@ -541,30 +567,27 @@ export function GanttChart({
 
   const links = box.day
     ? items.flatMap((item) =>
-        (item.dependsOn ?? []).map((other) => {
+        (words.waits.get(item.id) ?? []).map((other) => {
           const from = places.get(other);
           const to = places.get(item.id);
           if (!from || !to) return null;
-          const end = from.milestone
-            ? (from.x + 0.5) * box.day + DIAMOND
-            : (from.x + from.w) * box.day - 1;
-          const start = to.milestone ? (to.x + 0.5) * box.day - DIAMOND : to.x * box.day + 1;
-          const lit = active === item.id || active === other;
           return (
-            <g
-              key={`${other}-${item.id}`}
-              data-slot="gantt-link"
-              data-from={other}
-              data-to={item.id}
-              data-active={lit ? "" : undefined}
-              className={ganttSlots.link}
+            <GanttLink
+              key={JSON.stringify([other, item.id])}
+              from={other}
+              to={item.id}
+              x1={
+                from.milestone
+                  ? (from.x + 0.5) * box.day + DIAMOND
+                  : (from.x + from.w) * box.day - 1
+              }
+              y1={from.mid}
+              x2={to.milestone ? (to.x + 0.5) * box.day - DIAMOND : to.x * box.day + 1}
+              y2={to.mid}
+              row={box.row}
+              lit={active === item.id || active === other}
               opacity={Math.min(from.open, to.open)}
-            >
-              <path d={linkPath([end, from.mid], [start, to.mid], box.row)} />
-              <path
-                d={`M${start - 4} ${to.mid - 3.5}L${start} ${to.mid}L${start - 4} ${to.mid + 3.5}`}
-              />
-            </g>
+            />
           );
         }),
       )
@@ -585,23 +608,8 @@ export function GanttChart({
             <div ref={probe} data-slot="gantt-probe-box" className={ganttSlots.probeBox} />
           </div>
           <div data-slot="gantt-backdrop" className={ganttSlots.backdrop} aria-hidden="true">
-            {weekends.map((at) => (
-              <span
-                key={days.first + at}
-                data-slot="gantt-weekend"
-                className={ganttSlots.weekend}
-                style={{ "--_x": at } as CSSProperties}
-              />
-            ))}
-            {segments.slice(1).map(({ at }) => (
-              <span
-                key={days.first + at}
-                data-slot="gantt-rule"
-                className={ganttSlots.rule}
-                style={{ "--_x": at } as CSSProperties}
-              />
-            ))}
-            {nowAt >= 0 && nowAt < days.count ? (
+            {backdrop}
+            {shownNow ? (
               <span
                 data-slot="gantt-now"
                 className={ganttSlots.now}
@@ -641,34 +649,7 @@ export function GanttChart({
                 data-slot="gantt-axis"
                 className={ganttSlots.axis}
               >
-                {segments.map((month) => (
-                  <span
-                    key={days.first + month.at}
-                    data-slot="gantt-month"
-                    className={ganttSlots.month}
-                    style={{ "--_x": month.at, "--_w": month.days } as CSSProperties}
-                    aria-hidden="true"
-                  >
-                    <span data-slot="gantt-month-label" className={ganttSlots.monthLabel}>
-                      {/* A sliver of a month at either end has no room for its name. */}
-                      {!box.day || month.days * box.day >= MONTH_ROOM
-                        ? formats.month.format(month.date)
-                        : null}
-                    </span>
-                  </span>
-                ))}
-                {ticks.map((at) => (
-                  <span
-                    key={days.first + at}
-                    data-slot="gantt-tick"
-                    className={ganttSlots.tick}
-                    data-today={nowAt >= at && nowAt < at + columns ? "" : undefined}
-                    style={{ "--_x": at, "--_w": columns } as CSSProperties}
-                    aria-hidden="true"
-                  >
-                    {formats.number.format(dayDate(days.first + at).getDate())}
-                  </span>
-                ))}
+                {months}
               </div>
             </div>
             {sections.map(section)}
@@ -679,43 +660,8 @@ export function GanttChart({
             </div>
           ) : null}
         </div>
-        {gantt.table && items.length > 0 ? (
-          <div data-slot="gantt-table" className={ganttSlots.hidden}>
-            <table>
-              <caption>{gantt.label}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{labels.items}</th>
-                  <th scope="col">{labels.group}</th>
-                  <th scope="col">{labels.start}</th>
-                  <th scope="col">{labels.end}</th>
-                  <th scope="col">{labels.dependencies}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sections.flatMap(({ group, items: own }) =>
-                  own.map((item) => {
-                    const { start, end } = itemDays(item);
-                    return (
-                      <tr key={item.id}>
-                        <th scope="row">{getLabel(item)}</th>
-                        <td>{group?.title ?? "–"}</td>
-                        <td>{formats.full.format(dayDate(start))}</td>
-                        <td>{formats.full.format(dayDate(end))}</td>
-                        <td>
-                          {formats.list.format(
-                            (item.dependsOn ?? []).flatMap((other) => names.get(other) ?? []),
-                          ) || "–"}
-                        </td>
-                      </tr>
-                    );
-                  }),
-                )}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-        <span id={`${id}-keys`} data-slot="gantt-keys" className={ganttSlots.hidden}>
+        {table}
+        <span id={`${id}-keys`} data-slot="gantt-keys" className={ganttSlots.hidden} hidden>
           {labels.keys}
         </span>
         <span role="status" data-slot="gantt-status" className={ganttSlots.hidden}>

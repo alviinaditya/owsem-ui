@@ -12,8 +12,13 @@ export const dayDate = (n: number): Date => addDays(EPOCH, n);
 /** An item's first and last day as numbers; a milestone has one. */
 export function itemDays(item: GanttItem): { start: number; end: number } {
   const start = dayNumber(item.start);
-  return { start, end: item.milestone ? start : Math.max(start, dayNumber(item.end)) };
+  const end = item.milestone || !item.end ? start : Math.max(start, dayNumber(item.end));
+  return { start, end };
 }
+
+/** What an item waits for: each once, and only other items that are there. */
+export const waitsFor = (item: GanttItem, ids: { has: (id: string) => boolean }): string[] =>
+  [...new Set(item.dependsOn)].filter((other) => other !== item.id && ids.has(other));
 
 export interface Days {
   first: number;

@@ -100,6 +100,25 @@ describe("Gantt parity", () => {
     await setMedia("reduced-motion");
     await tw.motion(cases, { prepare: drawn });
   });
+  test.each(["move", "end"])("while a bar is carried: %s", async (mode) => {
+    let pointerId = 20;
+    const lift = async (side: Element) => {
+      await drawn();
+      const bar = side.querySelector('[data-slot="gantt-bar"]') as HTMLElement;
+      const target = mode === "end" ? (bar.querySelector('[data-edge="end"]') as Element) : bar;
+      const { x, y } = target.getBoundingClientRect();
+      // A pointer of its own for each side: both listen on the window.
+      const at = { bubbles: true, pointerId: ++pointerId, button: 0, clientX: x, clientY: y };
+      target.dispatchEvent(new PointerEvent("pointerdown", at));
+      window.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: x + 48 }));
+      await drawn();
+    };
+    await tw.parity([make("editable", { onItemChange: change })], {
+      ...PAINT,
+      props: [...PAINT.props, "cursor", "position"],
+      prepare: lift,
+    });
+  });
   test("on a focused bar", () =>
     tw.states(cases, "editable", "focus", {
       ...PAINT,

@@ -767,6 +767,12 @@ describe("a user's className wins over Gantt", () => {
       "bg-[color-mix(in_oklab,var(--_tone)_16%,var(--_bg))]",
       "cursor-pointer",
     ]);
-    gone(cn(ganttSlots.barContent, "px-0 gap-0"), ["px-[7px]", "gap-[0.375rem]"]);
+    gone(cn(ganttSlots.barContent, "static px-0 gap-0"), ["sticky", "px-[7px]", "gap-[0.375rem]"]);
   });
+});
+
+test("Gantt hovers only with a fine pointer, by the variant every component uses", () => {
+  const classes = Object.values(ganttSlots).join(" ");
+  expect(classes).not.toContain("@media(hover");
+  expect(classes).toContain("pointer-fine:hover:");
 });

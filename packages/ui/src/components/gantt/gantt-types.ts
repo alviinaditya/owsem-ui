@@ -3,8 +3,8 @@ export interface GanttItem {
   id: string;
   /** The first day. Only its year, month, and day are read. */
   start: Date;
-  /** The last day, counted in. A milestone reads only `start`. */
-  end: Date;
+  /** The last day, counted in. Without it the item is one day; a milestone reads only `start`. */
+  end?: Date | undefined;
   /** The label, unless `getLabel` says otherwise. */
   title?: string | undefined;
   /** The id of its group. Without one, or with one not in `groups`, it comes before the groups. */

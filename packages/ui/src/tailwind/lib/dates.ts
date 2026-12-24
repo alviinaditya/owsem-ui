@@ -98,3 +98,7 @@ export const weekStartOf = (locale: string): Weekday => {
   if (week) return (week.firstDay % 7) as Weekday;
   return SUNDAY.has(info.maximize().region ?? "") ? 0 : 1;
 };
+
+/** Intl's thin and no-break spaces as plain ones: which it writes differs between a server's ICU
+ * and a browser's, and React would see two texts. */
+export const plainSpaces = (text: string): string => text.replace(/[\u00a0\u2009\u202f]/g, " ");

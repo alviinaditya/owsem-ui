@@ -15,7 +15,6 @@
     /* A row, a column (a day, or a week in the month scale), the rows' column, and the header. */
     --_row: 2.5rem;
     --_col: 2rem;
-    --_side: 15rem;
     --_head: 3.5rem;
     --_bg: var(--ow-panel);
     --_tone: var(--ow-accent);
@@ -30,7 +29,6 @@
     color: var(--ow-fg);
     font-size: 0.8125rem;
     line-height: 1.5;
-    container-type: inline-size;
   }
 
   .ow-gantt[data-scale="month"] {
@@ -58,26 +56,28 @@
     background-color: var(--_bg);
     box-shadow: var(--ow-surface-shadow);
     overscroll-behavior-x: contain;
-    /* A focused bar is brought out from under the column and the header. */
-    scroll-padding-block-start: var(--_head);
-    scroll-padding-inline-start: var(--_side);
+    /* Queried by its content, so it needs a width of its own to offer a parent that asks. */
+    container-type: inline-size;
+    contain-intrinsic-inline-size: min(40rem, 90vw);
   }
 
   .ow-gantt[data-scale="month"] .ow-gantt__chart {
     --_day: calc(var(--_col) / 7);
   }
 
-  /* A narrow chart gives the days more of its width. */
-  @container (inline-size < 34rem) {
-    .ow-gantt__chart {
-      --_side: 8.5rem;
-    }
-  }
-
   .ow-gantt__content {
+    /* The rows' column. */
+    --_side: var(--_side-set, 15rem);
     position: relative;
     inline-size: max-content;
     min-inline-size: 100%;
+  }
+
+  /* A narrow chart gives the days more of its width. */
+  @container (inline-size < 34rem) {
+    .ow-gantt__content {
+      --_side: var(--_side-set, 8.5rem);
+    }
   }
 
   /* A hundred days wide and a row tall, read by the script, and drawn nowhere. */
@@ -295,13 +295,14 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
+    scroll-margin-block-start: var(--_head);
   }
 
   .ow-gantt__group-toggle > * {
     flex: none;
   }
 
-  .ow-gantt__group-toggle > span:not(.ow-gantt__group-count) {
+  .ow-gantt__group-toggle > .ow-gantt__group-title {
     overflow: hidden;
     flex: 0 1 auto;
     min-inline-size: 0;
@@ -385,8 +386,15 @@
       border-color 150ms var(--ow-ease-out);
   }
 
-  .ow-gantt__bar[data-editable],
-  .ow-gantt__milestone[data-editable] {
+  /* A focused bar is brought out from under the column and the header. */
+  .ow-gantt__bar,
+  .ow-gantt__milestone {
+    scroll-margin-block-start: var(--_head);
+    scroll-margin-inline-start: var(--_side);
+  }
+
+  .ow-gantt__bar[data-editable]:not([data-dragging]),
+  .ow-gantt__milestone[data-editable]:not([data-dragging]) {
     cursor: grab;
   }
 
@@ -405,8 +413,17 @@
   .ow-gantt__bar[data-dragging] {
     z-index: 5;
     box-shadow: var(--ow-popup-shadow);
-    cursor: grabbing;
     transform: translateY(calc(-2px * var(--ow-motion-scale)));
+  }
+
+  .ow-gantt__bar[data-dragging="move"],
+  .ow-gantt__milestone[data-dragging="move"] {
+    cursor: grabbing;
+  }
+
+  .ow-gantt__bar[data-dragging="start"],
+  .ow-gantt__bar[data-dragging="end"] {
+    cursor: ew-resize;
   }
 
   .ow-gantt__progress {
@@ -420,7 +437,9 @@
   }
 
   .ow-gantt__bar-content {
-    position: relative;
+    /* Stays past the rows' column while its bar scrolls under it. */
+    position: sticky;
+    inset-inline-start: var(--_side);
     display: flex;
     flex: none;
     align-items: center;
@@ -523,7 +542,6 @@
 
   .ow-gantt__milestone[data-dragging] {
     z-index: 5;
-    cursor: grabbing;
   }
 
   /* Where the carried bar was. */

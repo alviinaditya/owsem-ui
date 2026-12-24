@@ -80,8 +80,13 @@ export interface GanttRootProps<T extends GanttItem = GanttItem>
   onCollapsedGroupsChange?: ((ids: string[]) => void) | undefined;
   /** A row's height in px, in place of 2.5rem. */
   rowHeight?: number | undefined;
-  /** A column's width in px: a day in the week scale, a week in the month scale. */
-  columnWidth?: number | undefined;
+  /**
+   * A column's width in px: a day in the week scale, a week in the month scale. One number is used
+   * in both; give `{ week, month }` to set them apart.
+   */
+  columnWidth?: number | Partial<Record<GanttScale, number>> | undefined;
+  /** The width of the rows' column in px, in place of 15rem (8.5rem in a narrow chart). */
+  rowHeaderWidth?: number | undefined;
   labels?: Partial<GanttLabels> | undefined;
   /** A visually hidden table of the items, for screen readers. @default true */
   table?: boolean | undefined;
@@ -113,6 +118,7 @@ export function GanttRoot<T extends GanttItem = GanttItem>({
   onCollapsedGroupsChange,
   rowHeight,
   columnWidth,
+  rowHeaderWidth,
   labels,
   table = true,
   "aria-label": label,
@@ -132,6 +138,7 @@ export function GanttRoot<T extends GanttItem = GanttItem>({
   );
   const todayScroll = useRef<(() => void) | null>(null);
   const collapsed = new Set(folded);
+  const column = typeof columnWidth === "object" ? columnWidth[scale] : columnWidth;
 
   // The parts read items as GanttItem; only the app's own functions see them as T.
   const state: GanttState = {
@@ -166,7 +173,8 @@ export function GanttRoot<T extends GanttItem = GanttItem>({
     "data-scale": scale,
     style: {
       ...(rowHeight === undefined ? null : { "--_row": `${rowHeight}px` }),
-      ...(columnWidth === undefined ? null : { "--_col": `${columnWidth}px` }),
+      ...(column === undefined ? null : { "--_col": `${column}px` }),
+      ...(rowHeaderWidth === undefined ? null : { "--_side-set": `${rowHeaderWidth}px` }),
       ...style,
     } as React.CSSProperties,
     children: children ?? (

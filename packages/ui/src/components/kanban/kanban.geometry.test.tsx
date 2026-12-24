@@ -21,6 +21,48 @@ const all = (name: string) => [...document.querySelectorAll<HTMLElement>(`[data-
 const box = (el: Element) => el.getBoundingClientRect();
 const card = (id: string) => q(`[data-slot="kanban-card"][data-id="${id}"]`);
 
+/**
+ * Takes over rAF: frames run only when stepped, 1/60 s apart, so nothing here waits for the
+ * browser to draw one (WebKit on CI can go over a second without).
+ */
+function frames() {
+  let now = 1000;
+  let next = 0;
+  let queue: [number, FrameRequestCallback][] = [];
+  const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    queue.push([++next, cb]);
+    return next;
+  });
+  const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((handle) => {
+    queue = queue.filter(([id]) => id !== handle);
+  });
+  onTestFinished(() => {
+    request.mockRestore();
+    cancel.mockRestore();
+  });
+  const step = async () => {
+    now += 1000 / 60;
+    const run = queue;
+    queue = [];
+    for (const [, cb] of run) cb(now);
+    await new Promise((resolve) => setTimeout(resolve, 0)); // React renders
+  };
+  return {
+    /** Steps until `check` passes, for 10 s of the board's own time. */
+    async until(check: () => void) {
+      for (let i = 0; i < 600; i++) {
+        try {
+          check();
+          return;
+        } catch {
+          await step();
+        }
+      }
+      check();
+    },
+  };
+}
+
 function board(props: {
   dir?: "ltr" | "rtl";
   width?: number;
@@ -87,15 +129,15 @@ describe("Kanban geometry", () => {
 
   test("the lifted card and its goo sit on the card inside a transformed box", async () => {
     await render(board({ transform: true }));
+    const clock = frames();
     const source = box(card("a"));
     card("a").focus();
     card("a").dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
-    const lifted = () => document.querySelector('[data-slot="kanban-card"][data-dragging]');
-    await expect.poll(lifted).not.toBeNull();
-    await expect
-      .poll(() => Math.abs(box(lifted() as Element).left - source.left))
-      .toBeLessThan(0.6);
-    await expect.poll(() => Math.abs(box(lifted() as Element).top - source.top)).toBeLessThan(0.6);
+    const lifted = () => q('[data-slot="kanban-card"][data-dragging]');
+    await clock.until(() => {
+      expect(Math.abs(box(lifted()).left - source.left)).toBeLessThan(0.6);
+      expect(Math.abs(box(lifted()).top - source.top)).toBeLessThan(0.6);
+    });
     // The goo's body is the card, in place.
     const goo = all("kanban-goo")[0] as HTMLElement;
     const body = box(goo.lastElementChild as Element);
@@ -156,45 +198,49 @@ describe("Kanban in a scaled box", () => {
   const column = (id: string) => q(`[data-slot="kanban-column"][data-id="${id}"]`);
 
   /** Takes a card by a point inside it and tears it off. */
-  const tear = async (id: string) => {
+  const tear = (id: string) => {
+    const clock = frames();
     const source = box(card(id));
     const grip = { x: 40, y: 12 };
     send(card(id), "pointerdown", source.left + grip.x, source.top + grip.y);
     send(window, "pointermove", source.left + grip.x + 100, source.top + grip.y);
     const to = async (x: number, y: number) => {
       send(window, "pointermove", x, y);
-      await expect
-        .poll(() => near(box(lifted()).left, x - grip.x) && near(box(lifted()).top, y - grip.y), {
-          timeout: 4000,
-        })
-        .toBe(true);
+      await clock.until(() => {
+        expect(near(box(lifted()).left, x - grip.x)).toBe(true);
+        expect(near(box(lifted()).top, y - grip.y)).toBe(true);
+      });
     };
-    return { source, to };
+    return { clock, source, to };
   };
 
   test("the lifted card and its goo stay under the pointer, at its size", async () => {
     await render(scaled(900, kit()));
-    const { source, to } = await tear("a");
+    const { clock, source, to } = tear("a");
     await to(source.left + 150, source.top + 90);
     expect(box(lifted()).width).toBeCloseTo(source.width * 1, -1);
     const goo = all("kanban-goo")[1] as HTMLElement;
     const body = goo.lastElementChild as Element;
-    await expect.poll(() => near(box(body).left, box(lifted()).left)).toBe(true);
-    await expect.poll(() => near(box(body).width, box(lifted()).width)).toBe(true);
+    await clock.until(() => {
+      expect(near(box(body).left, box(lifted()).left)).toBe(true);
+      expect(near(box(body).width, box(lifted()).width)).toBe(true);
+    });
     send(window, "pointerup", source.left + 150, source.top + 90);
   });
 
   test("the gap is where the card is, and as tall as it", async () => {
     await render(scaled(900, kit()));
     const full = box(card("a")).height;
-    const { to } = await tear("a");
+    const { clock, to } = tear("a");
     const c = box(card("c"));
     const gap = () => column("doing").querySelector('[data-slot="kanban-gap"]');
     await to(c.left + 30, c.top - 8);
-    await expect.poll(() => gap()?.nextElementSibling).toBe(card("c"));
-    await expect.poll(() => near(box(gap() as Element).height, full + 8 * SCALE)).toBe(true);
+    await clock.until(() => {
+      expect(gap()?.nextElementSibling).toBe(card("c"));
+      expect(near(box(gap() as Element).height, full + 8 * SCALE)).toBe(true);
+    });
     await to(c.left + 30, c.bottom + 60);
-    await expect.poll(() => gap()?.previousElementSibling).toBe(card("c"));
+    await clock.until(() => expect(gap()?.previousElementSibling).toBe(card("c")));
     send(window, "pointerup", c.left + 30, c.bottom + 60);
   });
 
@@ -202,16 +248,17 @@ describe("Kanban in a scaled box", () => {
     await render(scaled(450, kit()));
     const scroller = q('[data-slot="kanban-board"]');
     const view = box(scroller);
-    const { to } = await tear("a");
+    const { clock, to } = tear("a");
     await to(view.left + view.width / 2, view.top + 80);
     expect(scroller.scrollLeft).toBe(0);
     send(window, "pointermove", view.right - 6, view.top + 80);
-    await expect.poll(() => scroller.scrollLeft, { timeout: 4000 }).toBeGreaterThan(40);
+    await clock.until(() => expect(scroller.scrollLeft).toBeGreaterThan(40));
     send(window, "pointerup", view.right - 6, view.top + 80);
   });
 
   test("a dragged column stays under the pointer", async () => {
     await render(scaled(900, kit()));
+    const clock = frames();
     const head = column("todo").querySelector('[data-slot="kanban-header"]') as Element;
     const start = box(column("todo"));
     const from = { x: start.left + 30, y: box(head).top + 8 };
@@ -219,7 +266,7 @@ describe("Kanban in a scaled box", () => {
     send(window, "pointermove", from.x + 10, from.y);
     send(window, "pointermove", from.x + 90, from.y);
     // It is taken where the pointer is when the drag starts, 10px in.
-    await expect.poll(() => near(box(column("todo")).left, start.left + 80)).toBe(true);
+    await clock.until(() => expect(near(box(column("todo")).left, start.left + 80)).toBe(true));
     send(window, "pointerup", from.x + 90, from.y);
   });
 
@@ -243,12 +290,13 @@ describe("Kanban in a scaled box", () => {
 
   test("the menu pours out of its trigger", async () => {
     await render(scaled(900, kit()));
+    const clock = frames();
     const trigger = column("todo").querySelector(
       '[data-slot="kanban-menu-trigger"]',
     ) as HTMLElement;
     trigger.click();
     const positioner = () => q('[data-slot="menu-positioner"]');
-    await expect.poll(() => positioner()?.dataset.pour, { timeout: 4000 }).toBe("rest");
+    await clock.until(() => expect(positioner().dataset.pour).toBe("rest"));
     const dots = box(q('[data-slot="kanban-pour-dots"]'));
     const t = box(trigger);
     expect(Math.abs(dots.left + dots.width / 2 - (t.left + t.width / 2))).toBeLessThan(1);

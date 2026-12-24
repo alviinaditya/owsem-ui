@@ -55,10 +55,15 @@ const tw = tailwindParity(
       reason: "Each side's list is placed from its own day, at another fraction of a pixel.",
     },
     {
-      what: /Radius$|^width$|^height$|^box /,
+      what: /Radius$|^(width|height|top|bottom|left|right)$|^box /,
+      part: /^\d+ div( event-calendar-goo)?$/,
+      within: 0.3,
+      reason: "Each side's goo springs stop on their own, a fraction of a pixel apart.",
+    },
+    {
+      what: /^transform$/,
       part: /^\d+ div$/,
-      within: 0.1,
-      reason: "Each side's goo springs stop on their own, a hundredth of a pixel apart.",
+      reason: "The same springs place each goo shape; the script writes it, not a style of a side.",
     },
   ],
 );

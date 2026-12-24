@@ -218,6 +218,8 @@ function More({
         data-slot="event-calendar-more"
         className={slots.more}
         aria-label={labels.moreLabel(count, formats.long.format(fromKey(day)))}
+        // What a day too narrow for the words shows.
+        data-short={`+${formats.number.format(count)}`}
       >
         {labels.more(count)}
       </PopoverTrigger>

@@ -170,6 +170,7 @@
   }
 
   .ow-event-calendar__day {
+    container: ow-event-calendar-day / inline-size;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -271,6 +272,12 @@
     pointer-events: none;
   }
 
+  /* The carried copy fills its face. */
+  .ow-event-calendar__drag > .ow-event-calendar__event {
+    block-size: 100%;
+    margin: 0;
+  }
+
   .ow-event-calendar__event[role="button"] {
     cursor: grab;
     touch-action: manipulation;
@@ -338,7 +345,20 @@
     font: inherit;
     font-size: 0.75rem;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
+  }
+
+  /* A phone's day has no room for the words: "+2" alone. The name still says it all. */
+  @container ow-event-calendar-day (width < 68px) {
+    .ow-event-calendar__more {
+      font-size: 0;
+    }
+
+    .ow-event-calendar__more::after {
+      content: attr(data-short);
+      font-size: 0.75rem;
+    }
   }
 
   .ow-event-calendar__more:hover {
@@ -462,11 +482,6 @@
     border-radius: max(0px, var(--ow-radius) - 10px);
     box-shadow: var(--ow-popup-shadow);
     opacity: var(--_lift);
-  }
-
-  .ow-event-calendar__drag > .ow-event-calendar__event {
-    block-size: 100%;
-    margin: 0;
   }
 
   .ow-event-calendar__hidden {

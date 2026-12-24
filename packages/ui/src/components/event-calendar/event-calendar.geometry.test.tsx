@@ -132,6 +132,16 @@ describe("Event Calendar geometry", () => {
     expect(rect(more).bottom).toBeLessThanOrEqual(rect(day("2026-12-09")).bottom);
   });
 
+  test("a day too narrow for the words writes the count alone, on one line", async () => {
+    await render(<Demo width={340} maxPerDay={1} />);
+    const more = q(slot("event-calendar-more"));
+    expect(getComputedStyle(more).fontSize).toBe("0px");
+    expect(getComputedStyle(more, "::after").content).toContain("+2");
+    expect(rect(more).height).toBe(24);
+    expect(rect(more).right).toBeLessThanOrEqual(rect(day("2026-12-09")).right);
+    expect(more.getAttribute("aria-label")).toContain("2 more on");
+  });
+
   test("the week view opens one week to 440px and closes the rest, lines and all", async () => {
     await render(<Demo view="week" />);
     const rows = all(slot("event-calendar-week"));
@@ -224,6 +234,30 @@ describe("Event Calendar geometry", () => {
     expect(document.querySelector(slot("event-calendar-goo"))).toBeNull();
     expect(chip("g").hasAttribute("data-landing")).toBe(false);
     expect(day("2026-12-24").hasAttribute("data-over")).toBe(false);
+  });
+
+  test("inside a scaled ancestor the carried event stays under the pointer", async () => {
+    await render(
+      <div style={{ scale: "0.8", transformOrigin: "0 0" }}>
+        <Demo />
+      </div>,
+    );
+    useClock();
+    const from = middle(chip("g"));
+    const to = middle(day("2026-12-24"));
+    pointer("pointerdown", chip("g"), from);
+    pointer("pointermove", window, { x: from.x + 10, y: from.y });
+    await run(32);
+    pointer("pointermove", window, to);
+    await run(2000);
+    // The pool below pulls it a little; it is held by its middle.
+    const at = middle(face() as Element);
+    expect(Math.abs(at.x - to.x)).toBeLessThan(30);
+    expect(Math.abs(at.y - to.y)).toBeLessThan(30);
+    expect(rect(face() as Element).width).toBeCloseTo(rect(chip("a")).width, 0);
+    pointer("pointerup", window, to);
+    await run(1000);
+    expect(dayOf("g")).toBe("2026-12-24");
   });
 
   test("the loop stops while a carried event is held still", async () => {

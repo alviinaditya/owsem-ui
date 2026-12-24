@@ -150,9 +150,24 @@ export function createDrag(host: DragHost): Dragger {
   let detach = () => {};
   const blobs = new Map<string, HTMLElement>();
 
+  /** How much a scaled ancestor draws the calendar: screen px for each of its own. */
+  const zoom = () => {
+    const root = host.root();
+    if (!root?.offsetWidth) return 1;
+    const { width } = root.getBoundingClientRect();
+    // offsetWidth is rounded to whole px, so less than 1px apart is not a scale.
+    return Math.abs(width - root.offsetWidth) < 1 ? 1 : width / root.offsetWidth;
+  };
+  /** A box on screen, in the calendar's own px. */
   const rel = (r: DOMRect): Box => {
     const o = host.root()?.getBoundingClientRect();
-    return { x: r.left - (o?.left ?? 0), y: r.top - (o?.top ?? 0), w: r.width, h: r.height };
+    const k = zoom();
+    return {
+      x: (r.left - (o?.left ?? 0)) / k,
+      y: (r.top - (o?.top ?? 0)) / k,
+      w: r.width / k,
+      h: r.height / k,
+    };
   };
   const find = (selector: string) => host.root()?.querySelector<HTMLElement>(selector) ?? null;
   const dayEl = (day: string) => `${DAY}[data-date="${day}"]`;
@@ -300,8 +315,8 @@ export function createDrag(host: DragHost): Dragger {
       py,
       sx: px,
       sy: py,
-      gx: px - screen.left,
-      gy: py - screen.top,
+      gx: (px - screen.left) / zoom(),
+      gy: (py - screen.top) / zoom(),
       w: box.w,
       h: box.h,
       gap: Number.parseFloat(getComputedStyle(el).marginBottom) || 0,
@@ -443,6 +458,7 @@ export function createDrag(host: DragHost): Dragger {
     const root = host.root();
     if (!d || !root) return true;
     const origin = root.getBoundingClientRect();
+    const k = zoom();
     const calm = still();
     let tx = d.x.p;
     let ty = d.y.p;
@@ -454,10 +470,10 @@ export function createDrag(host: DragHost): Dragger {
           ty = pool.y - 4;
         }
       } else {
-        tx = d.px - origin.left - d.gx;
-        ty = d.py - origin.top - d.gy;
-        const cx = d.px - origin.left;
-        const cy = d.py - origin.top;
+        const cx = (d.px - origin.left) / k;
+        const cy = (d.py - origin.top) / k;
+        tx = cx - d.gx;
+        ty = cy - d.gy;
         let over: string | null = null;
         for (const [day, box] of d.days) {
           if (cx >= box.x && cx < box.x + box.w && cy >= box.y && cy < box.y + box.h) over = day;

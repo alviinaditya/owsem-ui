@@ -85,7 +85,7 @@ const week = [
 
 // With less motion there is no goo to show where an event will go: the day is ringed.
 const day = [
-  "group/ow-event-calendar-day relative flex flex-col min-w-0 min-h-0 overflow-hidden",
+  "group/ow-event-calendar-day @container/ow-event-calendar-day relative flex flex-col min-w-0 min-h-0 overflow-hidden",
   "bg-(--_under)",
   "data-outside:bg-[color-mix(in_oklab,var(--ow-fg)_3%,var(--_under))]",
   "motion-reduce:data-over:shadow-[inset_0_0_0_2px_var(--ow-focus)]",
@@ -151,7 +151,11 @@ const event = [
 const more = [
   "self-start flex-none h-[24px] m-0 mt-[-1px] py-0 px-[6px] border-0",
   "rounded-[max(0px,var(--ow-radius)_-_10px)] bg-transparent text-(color:--ow-muted)",
-  "text-[0.75rem] font-medium cursor-pointer",
+  "text-[0.75rem] font-medium whitespace-nowrap cursor-pointer",
+  // A phone's day has no room for the words: "+2" alone.
+  "@max-[68px]/ow-event-calendar-day:text-[0px]",
+  "@max-[68px]/ow-event-calendar-day:after:content-[attr(data-short)]",
+  "@max-[68px]/ow-event-calendar-day:after:text-[0.75rem]",
   "hover:bg-(--ow-hover) hover:text-(color:--ow-fg)",
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(color:--ow-focus)",
 ];

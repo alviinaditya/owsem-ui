@@ -53,6 +53,7 @@ import RadioGroupPage from "./radio-group";
 import ScrollAreaPage from "./scroll-area";
 import SearchInputPage from "./search-input";
 import SelectPage from "./select";
+import SelectPanelPage from "./select-panel";
 import SeparatorPage from "./separator";
 import SidebarPage from "./sidebar";
 import SkeletonPage from "./skeleton";
@@ -145,6 +146,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   pagination: PaginationPage,
   "progress-steps": ProgressStepsPage,
   "tag-input": TagInputPage,
+  "select-panel": SelectPanelPage,
   textarea: TextareaPage,
   "password-input": PasswordInputPage,
   calendar: CalendarPage,

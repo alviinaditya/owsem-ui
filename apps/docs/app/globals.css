@@ -5520,6 +5520,89 @@ body {
   background: currentColor;
 }
 
+/* Select Panel's demos: the task's property rows, a small form, and the held panel Inspect shows. */
+.demo-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.demo-picker-form {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  inline-size: min(280px, calc(100cqw - 32px));
+}
+
+/* A card of a fixed width: its quiet triggers leave no lopsided space, whatever is picked. */
+.demo-picker-form,
+.demo-picker-properties {
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--ow-line);
+  border-radius: var(--ow-radius);
+}
+
+.demo-picker-properties {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 16px;
+  inline-size: min(320px, calc(100cqw - 32px));
+  margin: 0;
+}
+
+.demo-picker-properties dt {
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}
+
+.demo-picker-properties dd {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+/* The date field starts where the chips' text does, and is as quiet as they are until hovered. */
+.demo-picker-properties .ow-date-picker {
+  padding-inline-start: 2px;
+}
+
+.demo-picker-properties .ow-date-picker__trigger:where(:not(:hover, [data-popup-open])) {
+  --_bg: transparent;
+}
+
+.demo-picker-face {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  font-size: 0.5625rem;
+}
+
+.demo-picker-status[data-status="backlog"],
+.demo-picker-status[data-status="todo"] {
+  color: var(--ow-muted);
+}
+
+.demo-picker-status[data-status="doing"] {
+  color: var(--ow-warning);
+}
+
+.demo-picker-status[data-status="review"] {
+  color: var(--ow-accent);
+}
+
+.demo-picker-status[data-status="done"] {
+  color: var(--ow-good);
+}
+
+/* Room under the trigger for the held panel. */
+.demo-picker-specimen {
+  position: relative;
+  min-block-size: 260px;
+  min-inline-size: 240px;
+}
+
 /* The date pickers' demos: a field's width, and a report's filter bar. */
 .demo-date {
   display: flex;

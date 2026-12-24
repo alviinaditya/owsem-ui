@@ -102,6 +102,8 @@ export default [
   entry("tag-input", "dist/components/tag-input/index.js", "8 kB"),
   entry("password-input", "dist/components/password-input/index.js", "8 kB"),
   entry("search-input", "dist/components/search-input/index.js", "8 kB"),
+  // Select Panel builds on Button and Combobox (with its Input and Select), which count here too.
+  entry("select-panel", "dist/components/select-panel/index.js", "5 kB"),
   // Base + Owsem: both flavors in one entry; 3 kB or 8 kB is open in the PRD.
   entry("tree-rail-nav", "dist/components/tree-rail-nav/index.js", "8 kB"),
 ];

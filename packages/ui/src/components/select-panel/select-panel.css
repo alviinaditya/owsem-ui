@@ -1,0 +1,170 @@
+@import "../button/button.css";
+@import "../combobox/combobox.css";
+
+@layer owsem.tokens, owsem.components;
+
+/*
+ * A property picker: a Button that opens Combobox's popup with the search field inside it, over the
+ * list. The trigger is a quiet chip (ghost) that shows the pick, and takes Button's variants and
+ * sizes. The popup follows its content within a least and a most width.
+ */
+@layer owsem.components {
+  .ow-select-panel__trigger {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  /* Button's label gives way, so a long pick is cut with an ellipsis. */
+  .ow-select-panel__trigger > [data-slot="button-label"] {
+    display: flex;
+    min-inline-size: 0;
+  }
+
+  /* A Field's invalid mark: the tint of a field, over the chip's face. */
+  .ow-select-panel__trigger:where([data-invalid], [aria-invalid="true"]) {
+    --_bg: color-mix(in oklab, var(--ow-critical) 14%, transparent);
+  }
+
+  .ow-select-panel__value {
+    --_muted: var(--ow-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-inline-size: 0;
+    /* A line tall, so an avatar a little taller than the text does not grow the Button. */
+    block-size: 1lh;
+  }
+
+  .ow-select-panel__value:where([data-placeholder]) {
+    color: var(--_muted);
+  }
+
+  /* One of several picks, drawn as its row is. */
+  .ow-select-panel__pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ow-select-panel__value > :where(svg),
+  .ow-select-panel__pick > :where(svg),
+  .ow-select-panel__content > :where(svg) {
+    flex: none;
+    inline-size: var(--icon);
+    block-size: var(--icon);
+  }
+
+  .ow-select-panel__label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ow-select-panel__more {
+    --_muted: var(--ow-muted);
+    flex: none;
+    color: var(--_muted);
+  }
+
+  .ow-select-panel__popup {
+    inline-size: max-content;
+    /* literal: room to type and to read a short list; never narrower than the trigger */
+    min-inline-size: max(var(--anchor-width), 14rem);
+    /* literal: a picker, not a page; longer labels are cut */
+    max-inline-size: min(22rem, var(--available-width));
+    /* literal: about eight items */
+    max-block-size: min(24rem, var(--available-height));
+  }
+
+  /* Combobox hides a popup with nothing to show; the search field is always something. */
+  .ow-combobox__popup.ow-select-panel__popup:where([data-empty]):has(> .ow-select-panel__search) {
+    display: flex;
+  }
+
+  /* The magnifier stands where the items' first icon does. */
+  .ow-select-panel__search {
+    --_py: 0.5536em;
+    --_px: calc(var(--_py) + (1lh - 1cap) / 2);
+    --_icon: calc(1em + 2px);
+    --_muted: var(--ow-muted);
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5em;
+    padding-inline: calc(4px + var(--_px) + (1cap - var(--_icon)) / 2) calc(4px + var(--_px));
+    border-block-end: 1px solid var(--ow-line);
+    cursor: text;
+  }
+
+  /* Items are padded by size, and at sm give up the list's own padding (select-popup.css). */
+  :where(.ow-select__popup--sm) .ow-select-panel__search {
+    --_py: 0.6058em;
+    padding-inline: calc(var(--_px) + (1cap - var(--_icon)) / 2) var(--_px);
+  }
+
+  :where(.ow-select__popup--lg) .ow-select-panel__search {
+    --_py: 0.625em;
+  }
+
+  .ow-select-panel__search-icon {
+    flex: none;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+    color: var(--_muted);
+  }
+
+  /* Focus stays here while the panel is open: the caret shows it, without a ring. */
+  .ow-select-panel__input {
+    --_muted: var(--ow-muted);
+    flex: 1 1 0;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0.75em 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-overflow: ellipsis;
+  }
+
+  .ow-select-panel__input::placeholder {
+    color: var(--_muted);
+    opacity: 1;
+  }
+
+  /* What an item shows, in one row that gives way before the check. */
+  .ow-select-panel__content {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.5em;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  /* A leading icon hangs as one in an item does; on the box, which clips what leaves it. */
+  .ow-select-panel__content:where(:has(> svg:first-child)),
+  .ow-select-panel__create-icon {
+    margin-inline-start: calc((1cap - var(--icon)) / 2);
+  }
+
+  .ow-select-panel__create-icon {
+    flex: none;
+    inline-size: var(--icon);
+    block-size: var(--icon);
+  }
+
+  @media (forced-colors: active) {
+    .ow-select-panel__value:where([data-placeholder]),
+    .ow-select-panel__more {
+      color: inherit;
+    }
+  }
+}

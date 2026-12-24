@@ -2628,6 +2628,30 @@ import { TagInput } from "owsem-ui/owsem"; // or "@/components/owsem/tag-input"
   `--ow-surface-shadow`, `--ow-accent`, `--ow-hover`, `--ow-pressed-bg`, `--ow-edge`, `--ow-ease-out`,
   `--ow-motion-scale`.
 
+### Select Panel
+
+A button that opens a searchable list, to pick one value or several (status, priority, assignee,
+labels). Base UI's Combobox with the input inside the popup; the trigger is a Button.
+
+```tsx
+import { SelectPanel } from "owsem-ui/owsem"; // or "@/components/owsem/select-panel"
+
+<SelectPanel.Root items={statuses} value={status} onValueChange={setStatus} aria-label="Status"
+  renderItem={(s) => <><StatusIcon status={s.id} />{s.label}</>} />
+
+<SelectPanel.Root multiple items={labels} value={picked} onValueChange={setPicked}
+  onCreate={(name) => addLabel(name)} variant="outline" aria-label="Labels" />
+```
+
+- `items`: any values, or groups of `{ label, items }`. Give `getLabel` when an item has no `label`.
+- `multiple` keeps the panel open; the trigger shows two labels and `+N`, or your `renderValue`.
+- `onCreate(query)` adds "Create “query”"; add the item to `items` and return it to have it picked.
+- `variant` (default `ghost`) and `size` are Button's. `placeholder`, `searchPlaceholder`, `labels`.
+- In a form: `name` or `Field.Root`, with `itemToStringValue={(item) => item.id}`.
+- Name it with `aria-label`, `aria-labelledby`, or `Field.Label`.
+- Parts to compose: `Trigger`, `Value`, `Popup`, `Search`, `Empty`, `List`, `Item`, `Create`,
+  `Group`, `GroupLabel`, `Collection`, `Separator`, `ItemIndicator`, `Portal`, `Positioner`.
+
 ### Password Input
 
 An Input with a ghost IconButton over its end that shows and hides the password, a separate

@@ -1,0 +1,193 @@
+---
+title: Select Panel
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin sumbernya ke proyek Anda, pakai item `select-panel`
+dari registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { SelectPanel } from "owsem-ui/owsem";
+import { useState } from "react";
+
+const statuses = [{ label: "Akan dikerjakan" }, { label: "Sedang dikerjakan" }, { label: "Selesai" }];
+
+export function TaskStatus() {
+  const [status, setStatus] = useState<(typeof statuses)[number] | null>(null);
+  return (
+    <SelectPanel.Root items={statuses} value={status} onValueChange={setStatus} aria-label="Status" />
+  );
+}
+```
+
+Select Panel adalah pemilih properti seperti di aplikasi tugas: tombol tenang yang menampilkan
+pilihan, dan di baliknya panel berisi kolom pencarian serta daftar, untuk satu nilai atau
+beberapa. Ia Combobox dari Base UI dengan input di dalam popup, jadi mengetik menyaring, panah
+berpindah, dan Enter memilih.
+
+`items` berisi nilai apa saja, atau grup `{ label, items }`. Teks sebuah item adalah `label`-nya
+(atau item itu sendiri bila berupa string); untuk yang lain beri `getLabel`. `renderItem`
+menggambar barisnya, beserta ikon, dan pemicu menampilkan pilihan dengan cara yang sama.
+
+Dengan `multiple` panel tetap terbuka dan memilih berarti mencentang atau membatalkan. Pemicu
+menampilkan satu pilihan seperti barisnya, dan lebih dari itu sebagai dua yang pertama dan `+N`:
+masing-masing seperti digambar `renderItem`, lengkap dengan titik atau avatarnya, atau tanpa
+`renderItem` labelnya yang digabung. `renderValue` menampilkannya sesuka Anda, misalnya avatar
+bertumpuk.
+
+Item dibedakan menurut `id`-nya, atau `value`-nya, sehingga daftar yang dibangun ulang tiap render
+tetap menyimpan pilihannya. Beri `isItemEqualToValue` untuk aturan lain.
+
+`onCreate` menambah baris `Create “query”` selama tidak ada yang bernama persis itu. Tambahkan
+item baru ke `items` lalu kembalikan agar ia terpilih, atau jangan kembalikan apa pun dan urus
+sendiri.
+
+Untuk mengetik di sebuah kolom dan memilih dari daftar di bawahnya, pakai Combobox. Untuk daftar
+pendek tanpa pencarian, pakai Select atau Menu.
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+Tanpa children, Root menggambar Trigger dan Popup, dan Popup tanpa children menggambar Search,
+Empty, dan List. Susun sendiri untuk mengubah salah satunya:
+
+```tsx
+<SelectPanel.Root items={statuses} aria-label="Status">
+  <SelectPanel.Trigger variant="outline">
+    <SelectPanel.Value />
+  </SelectPanel.Trigger>
+  <SelectPanel.Popup>
+    <SelectPanel.Search />
+    <SelectPanel.Empty />
+    <SelectPanel.List create={<SelectPanel.Create />}>
+      {(status) => <SelectPanel.Item key={status.label} value={status} />}
+    </SelectPanel.List>
+  </SelectPanel.Popup>
+</SelectPanel.Root>
+```
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | tidak ada | Menyimpan item, nilai, dan status terbuka |
+| <Part name="Trigger" /> | `button.ow-select-panel__trigger` | Button dengan `role="combobox"`: menerima `variant`, `size`, `startIcon`, dan `endIcon`. `data-open`, `data-multiple`, `data-placeholder` |
+| <Part name="Value" /> | `span.ow-select-panel__value` | Pilihan, atau `placeholder`. Children menggantinya; fungsi menerima nilainya |
+| <Part name="Popup" /> | `div.ow-select-panel__popup` | Panel Combobox, sebuah `dialog`. `data-open`, `data-empty`, `data-multiple` |
+| <Part name="Search" /> | `div.ow-select-panel__search` | Kaca pembesar dan input; props-nya, termasuk `className`, sampai ke input |
+| Empty | `div.ow-select-panel__empty` | Tampil selama tidak ada yang cocok |
+| List | `div.ow-select-panel__list` | Daftar yang bisa digulir. Children berupa fungsi menerima tiap item, dan grup digambar di sekelilingnya |
+| <Part name="Item" /> | `div.ow-select-panel__item` | Satu pilihan. Tanpa children ia menampilkan nilainya; `indicator` mengganti centang, `null` menyembunyikannya |
+| <Part name="Create" /> | `div.ow-select-panel__create` | Baris buat baru. Children mengganti teksnya; fungsi menerima yang diketik |
+
+`Group`, `GroupLabel`, `Collection`, `Separator`, `ItemIndicator`, `Portal`, dan `Positioner`
+adalah bagian milik Combobox, untuk menyusun daftar atau menempatkan panel.
+
+## Referensi API [#api]
+
+<BaseUiReference />
+
+### Root
+
+Menerima props Root Combobox dari Base UI. Berikut yang ditambahkan atau diubah OwsemUI.
+
+| Prop | Tipe | Bawaan | Keterangan |
+| --- | --- | --- | --- |
+| `items` | `Item[] \| { label?, items: Item[] }[]` | | Yang bisa dipilih |
+| `value`, `defaultValue` | `Item \| null`, atau `Item[]` dengan `multiple` | `null`, `[]` | Pilihan, terkontrol atau tidak |
+| `onValueChange` | `(value, details) => void` | | Setelah memilih; `details.cancel()` mempertahankan nilai lama |
+| `getLabel` | `(item) => string` | `label`-nya | Teks item: yang dicari saat mengetik |
+| `renderItem` | `(item, { selected }) => ReactNode` | labelnya | Isi baris, juga pemicu |
+| `renderValue` | `(value) => ReactNode` | | Yang ditampilkan pemicu untuk pilihan |
+| `placeholder` | `ReactNode` | `"Select"` | Isi pemicu tanpa pilihan |
+| `searchPlaceholder` | `string` | `"Search…"` | Placeholder kolom pencarian |
+| `onCreate` | `(query) => Item \| void` | | Menambah baris buat baru; yang dikembalikan akan terpilih |
+| `variant` | varian Button | `"ghost"` | Tampilan pemicu |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Tinggi pemicu dan ukuran huruf panel: 32, 40, atau 48px |
+| `aria-label`, `aria-labelledby` | `string` | | Menamai pemicu dan panel; tidak perlu di dalam Field |
+| `autoHighlight` | `boolean` | `true` | Menyorot kecocokan pertama saat mengetik, sehingga Enter memilihnya |
+| `labels` | `SelectPanelLabels` | Inggris | `search`, `empty`, `create(query)`, `more(count)` |
+
+Untuk form, beri `name` (atau `Field.Root`) dan `itemToStringValue`, yang mengubah item menjadi
+nilai yang dikirim.
+
+### Data attribute
+
+| Data attribute | Ada saat |
+| --- | --- |
+| `data-open` | Di pemicu dan popup, selama terbuka |
+| `data-placeholder` | Di pemicu dan value, selama belum ada pilihan |
+| `data-multiple` | Di pemicu dan popup, dengan `multiple` |
+| `data-empty` | Di popup, selama tidak ada yang cocok |
+| `data-invalid`, `data-disabled`, `data-readonly` | Di pemicu, dari Field atau props sendiri |
+| `data-slot` | Selalu: `select-panel-` diikuti `trigger`, `value`, `pick`, `more`, `popup`, `search`, `input`, `empty`, `list`, `item`, `content`, `create` |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-select-panel__trigger` | Trigger, dengan kelas Button |
+| `ow-select-panel__value`, `ow-select-panel__pick`, `ow-select-panel__more` | Value, dan `+N`-nya |
+| `ow-select-panel__popup` | Popup, dengan kelas Combobox |
+| `ow-select-panel__search`, `ow-select-panel__search-icon`, `ow-select-panel__input` | Baris, kaca pembesar, dan input Search |
+| `ow-select-panel__empty`, `ow-select-panel__list` | Empty, dan List |
+| `ow-select-panel__item`, `ow-select-panel__content`, `ow-select-panel__label` | Item, isinya, dan label yang dipotong dengan elipsis |
+| `ow-select-panel__create`, `ow-select-panel__create-icon` | Create, dan tanda tambahnya |
+
+## Aksesibilitas [#accessibility]
+
+| Tombol | Aksi |
+| --- | --- |
+| Enter, Space, Down Arrow, Up Arrow | Di pemicu, membuka panel dengan fokus di kolom pencarian |
+| Mengetik | Menyaring daftar dan menyorot kecocokan pertama |
+| Down Arrow, Up Arrow | Memindahkan sorotan |
+| Enter | Memilih item yang disorot. Pilihan tunggal menutup panel; dengan `multiple` panel tetap terbuka |
+| Escape | Menutup dan mengembalikan fokus ke pemicu |
+
+- Beri nama dengan `aria-label`, `aria-labelledby`, atau `Field.Label`. Pemicunya sebuah
+  `combobox`, dan yang ditampilkannya adalah nilainya.
+- Panel adalah `dialog` berisi kolom pencarian dan `listbox`. Opsi terpilih ber-`aria-selected`
+  dan diberi centang.
+- "Tidak ada hasil" diumumkan, seperti Empty dari Base UI.
+- Semua kata bisa diganti: `placeholder`, `searchPlaceholder`, dan `labels`.
+- Dalam forced colors panel menggambar tepinya dan item yang disorot diberi garis luar.
+
+## Tema [#theming]
+
+Select Panel membaca theme token berikut, selain milik Button dan Combobox. Pasang di pemicu,
+popup, atau elemen di sekelilingnya.
+
+<Tokens />
+
+| Theme token | Kegunaan |
+| --- | --- |
+| `--ow-fg` | Teks |
+| `--ow-muted` | Placeholder, kaca pembesar, dan `+N` |
+| `--ow-line` | Garis tipis di bawah kolom pencarian |
+| `--ow-critical` | Warna saat tidak valid |
+| `--ow-focus` | Cincin fokus pemicu |
+| `--ow-radius` | Sudut |
+| `--ow-raised-bg`, `--ow-popup-shadow` | Panel |
+
+<ForMode mode="isolated">
+
+Dalam mode terisolasi nilainya ada di root tiap komponen, jadi pasang di popup dan pemicu.
+
+</ForMode>
+
+## Gerak [#motion]
+
+Panel memudar dan membesar dari pemicu seperti milik Combobox, dan centang pilihan muncul dengan
+lentingan. Pemicu tertekan seperti Button. Dengan `prefers-reduced-motion` semuanya hanya memudar.
+Tidak ada yang berjalan saat diam.

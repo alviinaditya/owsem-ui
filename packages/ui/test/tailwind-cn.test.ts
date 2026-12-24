@@ -120,6 +120,7 @@ import {
   selectSlots,
   selectTriggerVariants,
 } from "../src/tailwind/select/select-variants";
+import { selectPanelSlots } from "../src/tailwind/select-panel/select-panel-variants";
 import { separatorSlots } from "../src/tailwind/separator/separator-variants";
 import { sidebarSlots } from "../src/tailwind/sidebar/sidebar-variants";
 import { skeletonSlots, skeletonVariants } from "../src/tailwind/skeleton/skeleton-variants";
@@ -220,6 +221,7 @@ const all = classNames(
     pieChartSlots,
     spinnerSlots,
     tagInputSlots,
+    selectPanelSlots,
     textareaSlots,
     lumenRailNavSlots,
   ].flatMap((slots) => Object.values(slots)),

@@ -265,6 +265,8 @@ export const id = {
       "Kolom kata sandi dengan tombol tampilkan/sembunyikan dan meter kekuatan sandi.",
     "search-input":
       "Kolom pencarian dengan ikon cari, tombol hapus, Escape untuk mengosongkan, dan petunjuk pintasan.",
+    "mention-input":
+      "Kotak komentar: @ membuka daftar di posisi kursor, dan setiap pilihan menjadi sebutan berbentuk chip.",
   } satisfies Record<ComponentName, string>,
 };
 

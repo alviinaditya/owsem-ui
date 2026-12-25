@@ -256,5 +256,7 @@ export const en = {
     "password-input": "A password field with a show/hide toggle and a strength meter.",
     "search-input":
       "A search field with a search icon, a clear button, Escape to clear, and a shortcut hint.",
+    "mention-input":
+      "A comment box where @ opens a list at the caret, and each pick is a mention that reads as a chip.",
   },
 } satisfies Dictionary;

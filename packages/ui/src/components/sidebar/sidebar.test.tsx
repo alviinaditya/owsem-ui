@@ -580,6 +580,7 @@ test("every part has its data-slot", async () => {
     "sidebar-liquid",
     "sidebar-pulse",
     "sidebar-group",
+    "sidebar-group-header",
     "sidebar-group-label",
     "sidebar-list",
     "sidebar-item",

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { demo, pageTests, pick, visit } from "./example-page.ts";
 
 pageTests("sidebar", {
-  examples: ["Default", "Collapsible", "Mobile drawer"],
+  examples: ["Default", "Collapsible", "Mobile drawer", "Sub-items", "Row actions", "Workspace"],
   parts: [
     "Provider",
     "Root",
@@ -14,6 +14,10 @@ pageTests("sidebar", {
     "Item",
     "ItemIcon",
     "ItemBadge",
+    "ItemAction",
+    "SubMenu",
+    "SubMenuTrigger",
+    "SubList",
     "Indicator",
     "Footer",
     "Trigger",
@@ -103,4 +107,67 @@ test("the mobile drawer opens inside the demo's window, not over the docs", asyn
       );
     })
     .toBe(true);
+});
+
+test("a branch folds by click and keyboard, and the marker follows it", async ({ page }) => {
+  await visit(page, "/en/sidebar");
+  await pick(page, "Sub-items");
+  const nav = demo(page).getByRole("navigation", { name: "Workspace" });
+  const trigger = nav.getByRole("button", { name: "Projects", exact: true });
+  const item = nav.getByRole("link", { name: "Beacon mobile app", exact: true });
+  const body = nav.locator(".ow-sidebar__indicator rect");
+  const off = async (row: typeof trigger) => {
+    const [a, b] = await Promise.all([body.boundingBox(), row.boundingBox()]);
+    return a && b ? Math.abs(a.y + a.height / 2 - (b.y + b.height / 2)) : Number.NaN;
+  };
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => off(item)).toBeLessThan(1);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toHaveAttribute("data-active-child", "");
+  await expect(item).toBeHidden();
+  await expect.poll(() => off(trigger), { timeout: 8000 }).toBeLessThan(1);
+  // Folded items are not in the tab order: the next stop is the next branch.
+  await trigger.focus();
+  await page.keyboard.press("Tab");
+  await expect(nav.getByRole("button", { name: "Teams", exact: true })).toBeFocused();
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => off(item), { timeout: 8000 }).toBeLessThan(1);
+});
+
+test("a row's actions show on hover and focus, and open a menu without navigating", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "needs a pointer that hovers");
+  await visit(page, "/en/sidebar");
+  await pick(page, "Row actions");
+  const nav = demo(page).getByRole("navigation", { name: "Workspace" });
+  const row = nav.getByRole("link", { name: "Beacon mobile app", exact: true });
+  const options = nav.getByRole("button", { name: "Options for Beacon mobile app", exact: true });
+  // `has` is looked for inside each match, so it starts from the page, not from the nav.
+  const actions = nav
+    .locator('[data-slot="sidebar-item-actions"]')
+    .filter({ has: page.getByRole("button", { name: "Options for Beacon mobile app" }) });
+  await page.mouse.move(0, 0);
+  await expect(actions).toHaveCSS("opacity", "0");
+  await row.hover();
+  await expect(actions).toHaveCSS("opacity", "1");
+  const current = nav.locator("a[aria-current]");
+  await expect(current).toHaveText("Atlas redesign");
+  await options.click();
+  await expect(page.getByRole("menuitem", { name: "Rename", exact: true })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Rename", exact: true }).hover();
+  await expect(actions).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Escape");
+  await expect(current).toHaveText("Atlas redesign");
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect(actions).toHaveCSS("opacity", "0");
+  // The keyboard's focus shows them too: a real Tab from the stop before the row.
+  await nav.getByRole("button", { name: "New task in Atlas redesign", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(row).toBeFocused();
+  await expect(actions).toHaveCSS("opacity", "1");
 });

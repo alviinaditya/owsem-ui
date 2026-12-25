@@ -51,9 +51,100 @@ mengambil ruangnya kembali (lihat Bisa ditutup di bawah). `data-sidebar-state` m
 tahu halaman, jika Anda menatanya sendiri. Di bawah `mobileQuery`, ia menjadi laci modal dari sisi awal, dengan
 jebakan fokus, Esc, dan scrim; memilih item menutupnya.
 
+Cabang dilipat dengan `SubMenu`, dan baris menerima tombol lewat `actions`:
+
+```tsx
+import { Sidebar } from "owsem-ui/owsem";
+
+export function ProjectList({ path }: { path: string }) {
+  return (
+    <Sidebar.List>
+      <Sidebar.Item
+        href="/inbox"
+        actions={<Sidebar.ItemAction aria-label="Pesan baru">+</Sidebar.ItemAction>}
+      >
+        Kotak masuk
+      </Sidebar.Item>
+      <Sidebar.SubMenu defaultOpen={path.startsWith("/projects")}>
+        <Sidebar.SubMenuTrigger labels={{ activeChild: "Berisi halaman saat ini" }}>
+          Proyek
+        </Sidebar.SubMenuTrigger>
+        <Sidebar.SubList>
+          <Sidebar.Item href="/projects/atlas" active={path === "/projects/atlas"}>
+            Atlas
+          </Sidebar.Item>
+        </Sidebar.SubList>
+      </Sidebar.SubMenu>
+    </Sidebar.List>
+  );
+}
+```
+
+`SubMenu` mulai terlipat, juga di atas halaman yang dibuka, karena server tidak tahu apa isinya saat
+merender: beri `defaultOpen` (atau `open`) seperti di atas. Saat terlipat di atas halaman yang dibuka,
+pemicunya menandainya dan penandanya tinggal di sana.
+
+`SubMenuTrigger` melipat dan tidak menavigasi. Untuk cabang yang namanya juga sebuah halaman, taruh
+halaman itu paling awal di `SubList`-nya ("Semua proyek"): tiap baris lalu melakukan satu hal. Atau
+susun tautan yang juga melipat, di bawah.
+
 Lebarnya adalah `inline-size` milik Root (bawaan 248px): atur dengan class atau `style`. Kontennya
 digulir sendiri, dengan scrollbar tersembunyi dan tepi yang memudar di sisi yang masih bisa digulir,
 dan item yang aktif digulir ke dalam pandangan.
+
+### Tautan yang juga melipat [#link-that-folds]
+
+Namanya menavigasi dan tombol chevron di sampingnya melipat. Taruh `Item` untuk halaman cabang itu
+langsung di dalam `SubMenu`, dalam `List` tersendiri, lalu beri `ItemAction` yang mengubah `open` yang
+dikontrol. Ia masuk ke `List` baris di sekitarnya, seperti `SubMenu` lainnya. Saat terlipat di atas
+salah satu halamannya, penandanya tinggal di nama itu; biarkan cabangnya terbuka di atas halaman
+tersebut, seperti di sini, agar pembaca layar menemukan halaman yang dibuka.
+
+```tsx
+import { Sidebar } from "owsem-ui/owsem";
+import { useState } from "react";
+
+export function ProjectsBranch({ path }: { path: string }) {
+  const [open, setOpen] = useState(path.startsWith("/projects"));
+  return (
+    <Sidebar.SubMenu open={open} onOpenChange={setOpen}>
+      {/* The name's own row, outside the SubList: it never folds away. */}
+      <Sidebar.List style={{ padding: 0 }}>
+        <Sidebar.Item
+          href="/projects"
+          active={path === "/projects"}
+          showActions="always"
+          actions={
+            <Sidebar.ItemAction
+              aria-label="Halaman di Proyek"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+                style={{ rotate: open ? "0deg" : "-90deg" }}
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </Sidebar.ItemAction>
+          }
+        >
+          Proyek
+        </Sidebar.Item>
+      </Sidebar.List>
+      <Sidebar.SubList>
+        <Sidebar.Item href="/projects/atlas" active={path === "/projects/atlas"}>
+          Atlas
+        </Sidebar.Item>
+      </Sidebar.SubList>
+    </Sidebar.SubMenu>
+  );
+}
+```
 
 ## Contoh [#examples]
 
@@ -63,7 +154,7 @@ dan item yang aktif digulir ke dalam pandangan.
 
 <InspectButton />
 
-Tiga belas bagian. Provider membungkus Root dan halaman; Root memuat Header opsional, Content yang
+Tujuh belas bagian. Provider membungkus Root dan halaman; Root memuat Header opsional, Content yang
 digulir, dan Footer opsional.
 
 | Bagian | Elemen | Catatan |
@@ -76,6 +167,10 @@ digulir, dan Footer opsional.
 | <Part name="GroupLabel" /> | `div.ow-sidebar__group-label` | Judul kecil berhuruf kapital |
 | <Part name="List" /> | `ul.ow-sidebar__list` | Padding sisi awalnya adalah talang tempat Indicator tinggal |
 | <Part name="Item" /> | `li.ow-sidebar__item > a.ow-sidebar__link` | li dan tautannya; `render` menggantinya dengan tautan router. Teks dibungkus `span.ow-sidebar__label` dan dipotong dengan elipsis |
+| <Part name="ItemAction" /> | `button.ow-sidebar__action` | Tombol ikon di `actions` sebuah baris, di `span.ow-sidebar__actions` di samping tautan atau pemicu, tidak pernah di dalamnya |
+| <Part name="SubMenu" /> | `li.ow-sidebar__sub-menu` | Cabang yang bisa dilipat; `Collapsible.Root` dari Base UI |
+| <Part name="SubMenuTrigger" /> | `div.ow-sidebar__sub-row > button.ow-sidebar__sub-menu-trigger` | Tombol dengan rupa item, dengan chevron di ujung |
+| <Part name="SubList" /> | `div.ow-sidebar__sub-list > ul.ow-sidebar__sub-items` | Panel yang melipat dan daftarnya yang menjorok, dengan garis pandu tipis di sisi awal |
 | <Part name="ItemIcon" /> | `span.ow-sidebar__icon` | Ikon di awal, 1rem; `aria-hidden` kecuali Anda memasang `aria-label` |
 | <Part name="ItemBadge" /> | `span.ow-sidebar__badge` | Label kecil di ujung item, seperti "Baru" |
 | <Part name="Indicator" /> | `span.ow-sidebar__indicator` | Latar berwarna di belakang item aktif, dengan titik di talang pada ujung awalnya, digambar sebagai SVG; render sekali di dalam Content |
@@ -179,11 +274,15 @@ Tidak ada.
 
 | Prop | Tipe | Bawaan | Deskripsi |
 | --- | --- | --- | --- |
+| `actions` | `ReactNode` | | Tombol di samping label, seperti "+"; bukan bagian dari nama grup |
+| `showActions` | `"hover" \| "always"` | `"hover"` | Seperti pada `Item` |
 | `render` | `ReactElement \| (props, state) => ReactElement` | | Mengganti elemen |
 
 #### Data attributes
 
-Tidak ada.
+| Data attribute | Pada | Ada saat |
+| --- | --- | --- |
+| `data-actions`, `data-show-actions` | `div` yang membungkus label (`data-slot="sidebar-group-header"`, `ow-sidebar__group-header` bila ada aksi) | Punya `actions`, dan `showActions="always"` |
 
 ### Sidebar.List
 
@@ -199,8 +298,8 @@ Tidak ada.
 
 ### Sidebar.Item
 
-Semua prop selain `active`, `disabled`, dan `render` diteruskan ke tautan, termasuk `className` dan
-`ref`.
+Semua prop selain `active`, `disabled`, `actions`, `showActions`, dan `render` diteruskan ke tautan,
+termasuk `className` dan `ref`.
 
 #### Props
 
@@ -208,6 +307,8 @@ Semua prop selain `active`, `disabled`, dan `render` diteruskan ke tautan, terma
 | --- | --- | --- | --- |
 | `active` | `boolean` | | Halaman yang dibuka: sama dengan `aria-current="page"` |
 | `disabled` | `boolean` | | Belum tersedia: diredam, tanpa highlight, tanpa navigasi, di luar urutan Tab |
+| `actions` | `ReactNode` | | Tombol di ujung baris, sampai tiga `ItemAction` |
+| `showActions` | `"hover" \| "always"` | `"hover"` | `"hover"`: saat baris di-hover atau memegang fokus keyboard, saat popup yang dibuka darinya masih terbuka, dan selalu di perangkat tanpa hover atau yang punya layar sentuh |
 | `render` | `ReactElement \| (props, state) => ReactElement` | | Mengganti tautan dengan milik router |
 
 #### Data attributes
@@ -218,6 +319,71 @@ Semua prop selain `active`, `disabled`, dan `render` diteruskan ke tautan, terma
 | `data-landed` | Tautan Item | Cairan Indicator sudah mendarat di sana; tampilan aktif (warna, ketebalan) tiba bersamanya |
 | `data-away` | Tautan Item | Item aktif, tetapi cairan sudah pindah ke item lain |
 | `data-disabled` | Item (li dan tautan) | `disabled` dipasang |
+| `data-actions` | li milik Item | Punya `actions` |
+| `data-show-actions` | li milik Item | `showActions="always"` |
+
+### Sidebar.ItemAction
+
+Sebuah `button`; prop lainnya diteruskan ke sana.
+
+#### Props
+
+| Prop | Tipe | Bawaan | Deskripsi |
+| --- | --- | --- | --- |
+| `aria-label` | `string` | | Wajib: tombolnya hanya berisi ikon |
+| `render` | `ReactElement \| (props, state) => ReactElement` | | Mengganti elemen, misalnya `<Menu.Trigger />` |
+
+#### Data attributes
+
+Tidak punya sendiri; pemicu Menu atau Popover menambahkan `data-popup-open`.
+
+### Sidebar.SubMenu
+
+`Collapsible.Root` dari Base UI berupa `li`: `open`, `onOpenChange` dengan rincian event-nya, dan lainnya ada di referensi [Base UI Collapsible](https://base-ui.com/react/components/collapsible#api-reference).
+
+#### Props
+
+| Prop | Tipe | Bawaan | Deskripsi |
+| --- | --- | --- | --- |
+| `defaultOpen` | `boolean` | `false` | Milik Base UI. Tidak terbuka sendiri di atas halaman yang dibuka |
+| `render` | `ReactElement \| (props, state) => ReactElement` | `<li />` | Mengganti elemen |
+
+#### Data attributes
+
+Milik Base UI.
+
+### Sidebar.SubMenuTrigger
+
+`Collapsible.Trigger` dari Base UI dengan rupa item; `ItemIcon` dan `ItemBadge` muat di dalamnya, dan teksnya dipotong.
+
+#### Props
+
+| Prop | Tipe | Bawaan | Deskripsi |
+| --- | --- | --- | --- |
+| `icon` | `ReactNode` | Chevron | Mengganti chevron; `null` menghilangkannya |
+| `actions` | `ReactNode` | | Tombol di samping pemicu, sebelum chevron-nya |
+| `showActions` | `"hover" \| "always"` | `"hover"` | Seperti pada `Item` |
+| `labels` | `{ activeChild?: string }` | `"Contains the current page"` | Yang dibacakan pembaca layar setelah nama saat ia terlipat di atas halaman yang dibuka |
+
+#### Data attributes
+
+| Data attribute | Pada | Ada saat |
+| --- | --- | --- |
+| `data-active-child` | SubMenuTrigger dan barisnya | Ia terlipat dan halaman yang dibuka ada di dalamnya |
+| `data-actions`, `data-show-actions` | Baris | Seperti pada `Item` |
+
+### Sidebar.SubList
+
+`Collapsible.Panel` dari Base UI yang membungkus `ul`. `className`, `ref`, dan props diteruskan ke
+panel, yang menggambar indentasi dan garis pandunya. Ia tetap terpasang saat terlipat, jadi `keepMounted` dan `hiddenUntilFound` tidak disediakan.
+
+#### Props
+
+Tidak punya sendiri.
+
+#### Data attributes
+
+Milik Base UI.
 
 ### Sidebar.ItemIcon
 
@@ -303,6 +469,16 @@ Bernama "Toggle sidebar" kecuali Anda memberi `aria-label` atau children.
 | `ow-sidebar__label` | Teks di dalam Item |
 | `ow-sidebar__icon` | ItemIcon |
 | `ow-sidebar__badge` | ItemBadge |
+| `ow-sidebar__actions` | Kotak aksi sebuah baris |
+| `ow-sidebar__action` | ItemAction |
+| `ow-sidebar__group-header` | GroupLabel dengan aksi |
+| `ow-sidebar__sub-menu` | SubMenu |
+| `ow-sidebar__sub-row` | Baris SubMenuTrigger |
+| `ow-sidebar__sub-menu-trigger` | SubMenuTrigger |
+| `ow-sidebar__chevron` | Chevron pemicu |
+| `ow-sidebar__stroke` | Satu garis chevron |
+| `ow-sidebar__sub-list` | Panel SubList |
+| `ow-sidebar__sub-items` | ul SubList |
 | `ow-sidebar__indicator` | Indicator |
 | `ow-sidebar__pulse` | Denyut pemuatan pada titik Indicator |
 | `ow-sidebar__trigger` | Trigger |
@@ -312,6 +488,16 @@ Bernama "Toggle sidebar" kecuali Anda memberi `aria-label` atau children.
 - Root adalah `nav` bernama "Sidebar"; pasang `aria-label` untuk menamainya sesuai situs Anda. Item
   adalah tautan dalam daftar, dan yang sedang dibuka punya `aria-current="page"`.
 - Item yang dinonaktifkan punya `aria-disabled`, tanpa `href`, dan di luar urutan Tab.
+- `SubMenuTrigger` adalah tombol dengan `aria-expanded`, dan `aria-controls` selama cabangnya
+  terbuka; <kbd>Enter</kbd> dan <kbd>Spasi</kbd> melipat dan membukanya. Item yang terlipat `hidden`:
+  di luar urutan Tab dan pohon aksesibilitas.
+- Saat terlipat di atas halaman yang dibuka, pemicunya diberi deskripsi "Contains the current page"
+  (`aria-describedby`); atur `labels.activeChild` sesuai bahasa Anda. Namanya tidak berubah.
+- Aksi adalah tombol di samping tautan atau pemicu, bukan di dalamnya, dan menyusulnya dalam urutan
+  Tab. Saat diam ia tak terlihat dan muncul saat difokuskan dengan keyboard. Di perangkat tanpa hover,
+  atau yang punya layar sentuh (`any-pointer: coarse`), ia selalu tampil. Beri nama yang menyebut sasarannya ("Opsi untuk Atlas", bukan "Opsi").
+- Badge yang memberi tempat untuk aksi hanya tak terlihat: ia tetap bagian dari nama tautan.
+- Grup tanpa `GroupLabel` perlu nama sendiri: `aria-label`, dengan `aria-labelledby={undefined}`.
 - Trigger punya `aria-expanded` dan `aria-controls`, serta nama kecuali Anda memberinya children.
 - Sidebar desktop yang tertutup `inert`, jadi keluar dari urutan Tab dan pohon aksesibilitas.
 - Laci adalah Dialog Base UI yang modal: fokus terjebak di dalamnya, Esc dan scrim menutupnya,
@@ -334,7 +520,9 @@ Sidebar membaca token tema ini. Pasang di Root, atau di elemen yang membungkusny
 | `--ow-muted` | Label grup dan baris yang dinonaktifkan |
 | `--ow-accent` | Titik dan tetes Indicator, serta latarnya sebagai rona di atas permukaan |
 | `--ow-bg` | Permukaan tempat rona Indicator dicampur |
-| `--ow-hover` | Warna hover Trigger |
+| `--ow-hover` | Warna hover Trigger dan aksi |
+| `--ow-line` | Garis pandu SubList |
+| `--ow-spring-settle`, `--ow-spring-settle-duration` | Chevron |
 | `--ow-focus` | Cincin fokus |
 | `--ow-radius` | Latar Indicator, badge, dan laci; baris memakainya dikurangi 6px, supaya sudutnya bersarang |
 | `--ow-raised-bg` | Permukaan laci, dan tempat rona Indicator dicampur di sana |
@@ -367,3 +555,10 @@ memindahkan cairan ke sana seketika, sebelum `active` di halaman menyusul, dan i
 `active` tidak berubah dalam 3 detik. Jika perpindahan selesai dan `active` belum menyusul, titik berdenyut (membesar lalu kembali sambil cincin tipis memancar keluar, 0,9 dtk, di compositor) sampai `active` tiba, kamu klik lagi, atau cairan kembali. Highlight hover meluncur di antara baris. Dengan
 `prefers-reduced-motion`, atau `--ow-motion-scale: 0`, sidebar dan laci hanya memudar, dan Indicator
 melompat.
+
+`SubList` membuka dan menutup tingginya dalam 300ms sementara itemnya memudar, dan garis chevron
+berputar dengan pegas settle; saat gerak dikurangi daftar muncul seketika dengan pemudaran singkat.
+Tidak ada yang bergerak saat render pertama. Lipat di atas halaman yang dibuka dan cairan berpindah ke
+pemicunya dengan gerak biasanya; buka lagi, dan ia kembali. Saat panel di atasnya membuka atau menutup,
+penanda tetap pada barisnya: ia mengamati ukuran panel hanya selama ukurannya berubah. Aksi muncul
+seketika.

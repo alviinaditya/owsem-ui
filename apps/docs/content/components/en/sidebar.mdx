@@ -51,9 +51,98 @@ back (see Collapsible below). The Provider's `data-sidebar-state` also tells the
 Under `mobileQuery`, it becomes a modal drawer from the inline start, with a focus trap, Esc, and a
 scrim; choosing an item closes it.
 
+A branch folds with `SubMenu`, and a row takes buttons with `actions`:
+
+```tsx
+import { Sidebar } from "owsem-ui/owsem";
+
+export function ProjectList({ path }: { path: string }) {
+  return (
+    <Sidebar.List>
+      <Sidebar.Item
+        href="/inbox"
+        actions={<Sidebar.ItemAction aria-label="New message">+</Sidebar.ItemAction>}
+      >
+        Inbox
+      </Sidebar.Item>
+      <Sidebar.SubMenu defaultOpen={path.startsWith("/projects")}>
+        <Sidebar.SubMenuTrigger>Projects</Sidebar.SubMenuTrigger>
+        <Sidebar.SubList>
+          <Sidebar.Item href="/projects/atlas" active={path === "/projects/atlas"}>
+            Atlas
+          </Sidebar.Item>
+        </Sidebar.SubList>
+      </Sidebar.SubMenu>
+    </Sidebar.List>
+  );
+}
+```
+
+A `SubMenu` starts folded, also over the current page, since the server cannot tell what is inside it
+when it renders: pass `defaultOpen` (or `open`) as above. Folded over the current page, its trigger
+shows it and the marker rests there.
+
+`SubMenuTrigger` folds and does not navigate. For a branch whose own name is a page too, put that page
+first in its `SubList` ("All projects"): each row then does one thing. Or build the link that also
+folds, below.
+
 The width is the Root's `inline-size` (248px by default): set it with a class or `style`. The content
 scrolls on its own, with its scrollbar hidden and its edges fading where there is more to scroll, and
 the current item scrolls into view.
+
+### A link that also folds [#link-that-folds]
+
+The name navigates and a chevron button beside it folds. Put an `Item` for the branch's own page
+straight in the `SubMenu`, in a `List` of its own, and give it an `ItemAction` that sets the
+controlled `open`. It goes in the `List` of the rows around it, like any `SubMenu`. Folded over one
+of its pages, the marker rests on the name; keep the branch open over them, as here, so that screen
+readers find the current page.
+
+```tsx
+import { Sidebar } from "owsem-ui/owsem";
+import { useState } from "react";
+
+export function ProjectsBranch({ path }: { path: string }) {
+  const [open, setOpen] = useState(path.startsWith("/projects"));
+  return (
+    <Sidebar.SubMenu open={open} onOpenChange={setOpen}>
+      {/* The name's own row, outside the SubList: it never folds away. */}
+      <Sidebar.List style={{ padding: 0 }}>
+        <Sidebar.Item
+          href="/projects"
+          active={path === "/projects"}
+          showActions="always"
+          actions={
+            <Sidebar.ItemAction
+              aria-label="Pages in Projects"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+                style={{ rotate: open ? "0deg" : "-90deg" }}
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </Sidebar.ItemAction>
+          }
+        >
+          Projects
+        </Sidebar.Item>
+      </Sidebar.List>
+      <Sidebar.SubList>
+        <Sidebar.Item href="/projects/atlas" active={path === "/projects/atlas"}>
+          Atlas
+        </Sidebar.Item>
+      </Sidebar.SubList>
+    </Sidebar.SubMenu>
+  );
+}
+```
 
 ## Examples [#examples]
 
@@ -63,7 +152,7 @@ the current item scrolls into view.
 
 <InspectButton />
 
-Thirteen parts. The Provider wraps the Root and the page; the Root holds an optional Header, the
+Seventeen parts. The Provider wraps the Root and the page; the Root holds an optional Header, the
 scrolling Content, and an optional Footer.
 
 | Part | Element | Notes |
@@ -76,6 +165,10 @@ scrolling Content, and an optional Footer.
 | <Part name="GroupLabel" /> | `div.ow-sidebar__group-label` | A small heading in capitals |
 | <Part name="List" /> | `ul.ow-sidebar__list` | Its inline-start padding is the gutter the Indicator lives in |
 | <Part name="Item" /> | `li.ow-sidebar__item > a.ow-sidebar__link` | The li and its link; `render` swaps in a router link. Text is wrapped in `span.ow-sidebar__label` and truncated with an ellipsis |
+| <Part name="ItemAction" /> | `button.ow-sidebar__action` | An icon button in a row's `actions`, in `span.ow-sidebar__actions` beside the link or trigger, never inside it |
+| <Part name="SubMenu" /> | `li.ow-sidebar__sub-menu` | A branch that folds; a Base UI `Collapsible.Root` |
+| <Part name="SubMenuTrigger" /> | `div.ow-sidebar__sub-row > button.ow-sidebar__sub-menu-trigger` | A button that looks like an item, with a chevron at the end |
+| <Part name="SubList" /> | `div.ow-sidebar__sub-list > ul.ow-sidebar__sub-items` | The folding panel and its indented list, with a hairline guide at its start |
 | <Part name="ItemIcon" /> | `span.ow-sidebar__icon` | A leading icon, 1rem; `aria-hidden` unless you set `aria-label` |
 | <Part name="ItemBadge" /> | `span.ow-sidebar__badge` | A small tag at the end of an item, such as "New" |
 | <Part name="Indicator" /> | `span.ow-sidebar__indicator` | A tinted background behind the active item, with a dot in the gutter at its start end, drawn as SVG; render it once inside Content |
@@ -180,11 +273,15 @@ None.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
+| `actions` | `ReactNode` | | Buttons beside the label, such as "+"; they are no part of the group's name |
+| `showActions` | `"hover" \| "always"` | `"hover"` | As on `Item` |
 | `render` | `ReactElement \| (props, state) => ReactElement` | | Swaps the element |
 
 #### Data attributes
 
-None.
+| Data attribute | On | Present when |
+| --- | --- | --- |
+| `data-actions`, `data-show-actions` | The `div` around the label (`data-slot="sidebar-group-header"`, `ow-sidebar__group-header` with actions) | It has `actions`, and `showActions="always"` |
 
 ### Sidebar.List
 
@@ -200,7 +297,8 @@ None.
 
 ### Sidebar.Item
 
-Every prop but `active`, `disabled`, and `render` goes to the link, `className` and `ref` included.
+Every prop but `active`, `disabled`, `actions`, `showActions`, and `render` goes to the link, `className`
+and `ref` included.
 
 #### Props
 
@@ -208,6 +306,8 @@ Every prop but `active`, `disabled`, and `render` goes to the link, `className` 
 | --- | --- | --- | --- |
 | `active` | `boolean` | | The current page: the same as `aria-current="page"` |
 | `disabled` | `boolean` | | Not available yet: muted, no highlight, no navigation, out of the tab order |
+| `actions` | `ReactNode` | | Buttons at the end of the row, up to three `ItemAction`s |
+| `showActions` | `"hover" \| "always"` | `"hover"` | `"hover"`: while the row is hovered or holds keyboard focus, while a popup opened from them is open, and always where there is no hover or there is a touch screen |
 | `render` | `ReactElement \| (props, state) => ReactElement` | | Swaps the link for a router's |
 
 #### Data attributes
@@ -218,6 +318,72 @@ Every prop but `active`, `disabled`, and `render` goes to the link, `className` 
 | `data-landed` | Item's link | The Indicator's liquid has landed on it; the active look (color, weight) arrives with it |
 | `data-away` | Item's link | The item is active but the liquid has left it for another |
 | `data-disabled` | Item (li and link) | `disabled` is set |
+| `data-actions` | Item's li | It has `actions` |
+| `data-show-actions` | Item's li | `showActions="always"` |
+
+### Sidebar.ItemAction
+
+A `button`; every other prop goes to it.
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `aria-label` | `string` | | Required: the button holds only an icon |
+| `render` | `ReactElement \| (props, state) => ReactElement` | | Swaps the element, for example `<Menu.Trigger />` |
+
+#### Data attributes
+
+None of its own; a Menu or Popover trigger adds `data-popup-open`.
+
+### Sidebar.SubMenu
+
+A Base UI `Collapsible.Root` as an `li`: `open`, `onOpenChange` with its event details, and the rest are in the [Base UI Collapsible](https://base-ui.com/react/components/collapsible#api-reference) reference.
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultOpen` | `boolean` | `false` | Base UI's. It does not open by itself over the current page |
+| `render` | `ReactElement \| (props, state) => ReactElement` | `<li />` | Swaps the element |
+
+#### Data attributes
+
+Base UI's.
+
+### Sidebar.SubMenuTrigger
+
+A Base UI `Collapsible.Trigger` styled as an item; `ItemIcon` and `ItemBadge` fit in it, and its text is truncated.
+
+#### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `icon` | `ReactNode` | A chevron | Replaces the chevron; `null` leaves it out |
+| `actions` | `ReactNode` | | Buttons beside the trigger, before its chevron |
+| `showActions` | `"hover" \| "always"` | `"hover"` | As on `Item` |
+| `labels` | `{ activeChild?: string }` | `"Contains the current page"` | What screen readers hear after the name while it is folded over the current page |
+
+#### Data attributes
+
+| Data attribute | On | Present when |
+| --- | --- | --- |
+| `data-active-child` | SubMenuTrigger and its row | It is folded and the current page is inside |
+| `data-actions`, `data-show-actions` | Row | As on `Item` |
+
+### Sidebar.SubList
+
+A Base UI `Collapsible.Panel` around a `ul`. `className`, `ref`, and props go to the panel, which
+draws the indent and the guide line. It stays
+mounted while folded, so `keepMounted` and `hiddenUntilFound` are not offered.
+
+#### Props
+
+None of its own.
+
+#### Data attributes
+
+Base UI's.
 
 ### Sidebar.ItemIcon
 
@@ -303,6 +469,16 @@ Named "Toggle sidebar" unless you pass `aria-label` or children.
 | `ow-sidebar__label` | The text inside an Item |
 | `ow-sidebar__icon` | ItemIcon |
 | `ow-sidebar__badge` | ItemBadge |
+| `ow-sidebar__actions` | The box of a row's actions |
+| `ow-sidebar__action` | ItemAction |
+| `ow-sidebar__group-header` | A GroupLabel with actions |
+| `ow-sidebar__sub-menu` | SubMenu |
+| `ow-sidebar__sub-row` | SubMenuTrigger's row |
+| `ow-sidebar__sub-menu-trigger` | SubMenuTrigger |
+| `ow-sidebar__chevron` | The trigger's chevron |
+| `ow-sidebar__stroke` | A stroke of the chevron |
+| `ow-sidebar__sub-list` | SubList's panel |
+| `ow-sidebar__sub-items` | SubList's ul |
 | `ow-sidebar__indicator` | Indicator |
 | `ow-sidebar__pulse` | The loading pulse on the Indicator's dot |
 | `ow-sidebar__trigger` | Trigger |
@@ -312,6 +488,17 @@ Named "Toggle sidebar" unless you pass `aria-label` or children.
 - Root is a `nav` named "Sidebar"; set `aria-label` to name it for your site. Items are links in lists,
   and the current one has `aria-current="page"`.
 - A disabled item has `aria-disabled`, no `href`, and is out of the tab order.
+- `SubMenuTrigger` is a button with `aria-expanded`, and `aria-controls` while the branch is open;
+  <kbd>Enter</kbd> and <kbd>Space</kbd> fold and unfold it. Folded items are `hidden`: out of the tab
+  order and the accessibility tree.
+- Folded over the current page, the trigger is described as "Contains the current page"
+  (`aria-describedby`); set `labels.activeChild` for your language. Its name stays as it is.
+- Actions are buttons beside the link or trigger, not inside it, and follow it in the tab order. They
+  are unseen at rest and show on keyboard focus. Where there is no hover, or there is a touch screen
+  (`any-pointer: coarse`), they always show.
+  Give each a name that says what it acts on ("Options for Atlas", not "Options").
+- A badge that gives way to the actions is only unseen: it stays part of the link's name.
+- A group without a `GroupLabel` needs its own name: `aria-label`, with `aria-labelledby={undefined}`.
 - Trigger has `aria-expanded` and `aria-controls`, and a name unless you give it children.
 - A closed desktop sidebar is `inert`, so it is out of the tab order and the accessibility tree.
 - The drawer is a modal Base UI Dialog: focus is trapped, Esc and the scrim close it, the page behind
@@ -334,7 +521,9 @@ Sidebar reads these theme tokens. Set them on the Root, or on an element around 
 | `--ow-muted` | Group labels and disabled rows |
 | `--ow-accent` | The Indicator's dot and drop, and its background as a tint over the surface |
 | `--ow-bg` | The surface the Indicator's tint is mixed with |
-| `--ow-hover` | The Trigger's hover tint |
+| `--ow-hover` | The hover tint of the Trigger and the actions |
+| `--ow-line` | The guide line of a SubList |
+| `--ow-spring-settle`, `--ow-spring-settle-duration` | The chevron |
 | `--ow-focus` | Focus rings |
 | `--ow-radius` | The Indicator's background, badges, and the drawer; rows use it minus 6px, so they nest |
 | `--ow-raised-bg` | The drawer's surface, and what the Indicator's tint is mixed with there |
@@ -366,3 +555,9 @@ item's text takes its active look when the liquid lands. A click on an item move
 once, before the page's `active` follows, and it goes back if `active` does not change within 3
 seconds. If the move ends and `active` has not followed, the dot pulses (it swells and settles while a thin ring pings out, 0.9s, on the compositor) until `active` arrives, you click again, or the move goes back. The hover highlight glides between rows. With `prefers-reduced-motion`, or
 `--ow-motion-scale: 0`, the sidebar and the drawer only fade, and the Indicator jumps.
+
+A `SubList` opens and closes its height in 300ms while its items fade, and the chevron's strokes turn
+on the settle spring; with reduced motion the list appears at once with a short fade. Nothing moves on
+first render. Fold over the current page and the liquid travels to the trigger with its usual move;
+unfold, and it travels back. While a panel opens or closes above it, the marker keeps to its row: it
+watches the panel's size only while that changes. Actions appear at once.

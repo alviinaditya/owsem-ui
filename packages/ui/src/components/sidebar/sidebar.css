@@ -177,7 +177,8 @@
     text-transform: uppercase;
   }
 
-  .ow-sidebar__list {
+  .ow-sidebar__list,
+  .ow-sidebar__sub-items {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -187,14 +188,30 @@
     list-style: none;
   }
 
-  /* The row spans the gutter too, so the active background and the hover highlight share one box. */
+  /* A row spans the gutter too, so the active background and the hover highlight share one box. */
+  .ow-sidebar__item,
+  .ow-sidebar__sub-row {
+    position: relative;
+    margin-inline-start: calc(-1 * var(--_gutter));
+  }
+
+  /* A row that folds is a button that looks like a link; before the link's rules, which win. */
+  .ow-sidebar__sub-menu-trigger {
+    inline-size: 100%;
+    margin: 0;
+    padding-block: 0;
+    border: 0;
+    background-color: transparent;
+    font: inherit;
+    text-align: start;
+  }
+
   .ow-sidebar__link {
     display: flex;
     align-items: center;
     gap: 8px;
     box-sizing: border-box;
     block-size: calc(32em / 14);
-    margin-inline-start: calc(-1 * var(--_gutter));
     padding-inline: calc(var(--_gutter) + 10em / 14) calc(10em / 14);
     border-radius: var(--_radius);
     color: color-mix(in oklab, var(--_fg) 80%, transparent);
@@ -205,13 +222,21 @@
   }
 
   @media (hover: hover) {
-    .ow-sidebar__link:where(:hover:not([data-disabled])) {
+    /* The pointer on a row's action is still on the row. */
+    .ow-sidebar__link:where(
+        :hover:not([data-disabled]),
+        [data-actions]:hover > :not([data-disabled])
+      ) {
       color: var(--_fg);
     }
   }
 
   /* The active look arrives with the liquid: data-landed. An active item it left is data-away. */
-  .ow-sidebar__link:where([data-active]:not([data-away]), [data-landed]) {
+  .ow-sidebar__link:where(
+    [data-active]:not([data-away]),
+    [data-active-child]:not([data-away]),
+    [data-landed]
+  ) {
     color: var(--_fg);
     font-weight: 500;
   }
@@ -328,6 +353,9 @@
   }
 
   .ow-sidebar__badge {
+    /* It gives way to a row's actions: out of the flow, unseen, and still part of the name. */
+    position: var(--_badge-position, static);
+    opacity: var(--_badge-opacity, 1);
     flex: none;
     margin-inline-start: auto;
     padding: 1px 6px;
@@ -337,6 +365,235 @@
     font-size: 0.6875rem;
     font-weight: 500;
     line-height: 1rem;
+  }
+
+  .ow-sidebar__chevron {
+    --_flip: 0;
+    display: inline-flex;
+    flex: none;
+    box-sizing: content-box;
+    inline-size: calc(16em / 14);
+    block-size: calc(16em / 14);
+    /* At the end of the row, with the room of the row's actions before it. */
+    margin-inline-start: auto;
+    padding-inline-start: calc(var(--_on, 0) * var(--_room, 0px));
+    color: var(--_muted);
+  }
+
+  /* A badge already sits at the end, so the chevron follows it, unless the badge has given way. */
+  .ow-sidebar__badge ~ .ow-sidebar__chevron {
+    margin-inline-start: var(--_chevron-start, 0);
+  }
+
+  .ow-sidebar__sub-menu-trigger[data-panel-open] .ow-sidebar__chevron {
+    --_flip: 1;
+  }
+
+  .ow-sidebar__chevron > :where(svg, img) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* Each stroke turns a quarter about its own center: down, flat halfway, then up. */
+  .ow-sidebar__stroke {
+    --_turn: -1;
+    /* biome-ignore lint/nursery/useBaseline: the strokes turn about their own centers */
+    transform-box: fill-box;
+    transform-origin: center;
+    rotate: calc(var(--_flip) * var(--_turn) * 90deg);
+    will-change: rotate;
+    transition: rotate calc(var(--ow-spring-settle-duration) * var(--ow-motion-scale))
+      var(--ow-spring-settle);
+  }
+
+  .ow-sidebar__stroke[data-side="end"] {
+    --_turn: 1;
+  }
+
+  /*
+   * The folding box, as Collapsible's: clipped, with the height from Base UI and the items fading
+   * with it. No `display` here, so `hidden` still folds it away.
+   */
+  /* The guide line runs under the middle of the parent's icon; each level indents as much again. */
+  .ow-sidebar__sub-list {
+    --_duration: calc(300ms * var(--ow-motion-scale));
+    margin-inline-start: calc(18em / 14);
+    padding-inline-start: 3px;
+    border-inline-start: 1px solid var(--ow-line);
+    block-size: var(--collapsible-panel-height);
+    overflow: hidden;
+    transition:
+      block-size var(--_duration) var(--ow-ease-drawer),
+      opacity calc(var(--_duration) * 0.7) var(--ow-ease-out);
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .ow-sidebar__sub-list {
+      interpolate-size: allow-keywords;
+      block-size: auto;
+    }
+  }
+
+  .ow-sidebar__sub-list:where([data-starting-style], [data-ending-style]) {
+    block-size: 0;
+    opacity: 0;
+  }
+
+  .ow-sidebar__sub-items {
+    padding-block-start: 2px;
+  }
+
+  /*
+   * A row with actions. --_room is what its buttons take, --_on whether they show; the parts read
+   * them, so nothing changes the row's height or moves another row.
+   */
+  .ow-sidebar__item[data-actions],
+  .ow-sidebar__sub-row[data-actions],
+  .ow-sidebar__group-header {
+    --_on: 0;
+    --_events: none;
+    --_room: calc(24em / 14);
+  }
+
+  .ow-sidebar
+    [data-actions]:where(
+      :has(
+        > [data-slot="sidebar-item-actions"]
+          > [data-slot="sidebar-item-action"]
+          ~ [data-slot="sidebar-item-action"]
+      )
+    ) {
+    --_room: calc(50em / 14);
+  }
+
+  .ow-sidebar
+    [data-actions]:where(
+      :has(
+        > [data-slot="sidebar-item-actions"]
+          > [data-slot="sidebar-item-action"]
+          ~ [data-slot="sidebar-item-action"]
+          ~ [data-slot="sidebar-item-action"]
+      )
+    ) {
+    --_room: calc(76em / 14);
+  }
+
+  .ow-sidebar
+    [data-actions]:where(
+      :hover,
+      :has(:focus-visible),
+      [data-show-actions="always"],
+      :has(> [data-slot="sidebar-item-actions"] :is([data-popup-open], [aria-expanded="true"]))
+    ) {
+    --_on: 1;
+    --_events: auto;
+  }
+
+  /* While they only visit, the badge gives way. Where they stay, it sits before them. */
+  @media (hover: hover) and (not (any-pointer: coarse)) {
+    .ow-sidebar
+      [data-actions]:where(:not([data-show-actions="always"])):where(
+        :hover,
+        :has(:focus-visible),
+        :has(> [data-slot="sidebar-item-actions"] :is([data-popup-open], [aria-expanded="true"]))
+      ) {
+      --_badge-position: absolute;
+      --_badge-opacity: 0;
+      --_chevron-start: auto;
+    }
+  }
+
+  /* No hover, or a touch screen beside the mouse: a first tap must not land on a hidden button. */
+  @media (hover: none), (any-pointer: coarse) {
+    .ow-sidebar [data-actions] {
+      --_on: 1;
+      --_events: auto;
+    }
+  }
+
+  .ow-sidebar__item[data-actions] > .ow-sidebar__link,
+  .ow-sidebar__sub-row[data-actions]
+    > .ow-sidebar__sub-menu-trigger:where(:not(:has(> .ow-sidebar__chevron))) {
+    padding-inline-end: calc(10em / 14 + var(--_on) * (var(--_room) - 2em / 14));
+  }
+
+  .ow-sidebar__actions {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 4px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    opacity: var(--_on);
+    pointer-events: var(--_events);
+  }
+
+  /* Before the chevron, which stays where it is. */
+  .ow-sidebar__sub-row:where(:has(> .ow-sidebar__sub-menu-trigger > .ow-sidebar__chevron))
+  > .ow-sidebar__actions {
+    inset-inline-end: calc(30em / 14);
+  }
+
+  .ow-sidebar__group-header {
+    position: relative;
+    padding-inline-end: calc(var(--_on) * (var(--_room) + 8em / 14));
+  }
+
+  .ow-sidebar__group-header > .ow-sidebar__group-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Centred on the label's line, above its bottom padding. */
+  .ow-sidebar__group-header > .ow-sidebar__actions {
+    inset-block-end: 6px;
+  }
+
+  .ow-sidebar__action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: calc(24em / 14);
+    block-size: calc(24em / 14);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: max(0px, calc(var(--ow-radius) - 8px));
+    background-color: transparent;
+    color: var(--_muted);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ow-sidebar__action > svg {
+    inline-size: calc(1em + 2px);
+    block-size: calc(1em + 2px);
+  }
+
+  @media (hover: hover) {
+    .ow-sidebar__action:where(:hover:not(:disabled)) {
+      background-color: var(--ow-hover);
+      color: var(--_fg);
+    }
+  }
+
+  .ow-sidebar__action:where([data-popup-open]) {
+    background-color: var(--ow-hover);
+    color: var(--_fg);
+  }
+
+  .ow-sidebar__action:where(:focus-visible) {
+    outline: 2px solid var(--_focus);
+    outline-offset: -2px;
+  }
+
+  .ow-sidebar__action:where(:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .ow-sidebar__trigger {
@@ -381,6 +638,19 @@
     .ow-sidebar__pulse,
     .ow-sidebar__pulse::after {
       animation: none;
+    }
+
+    .ow-sidebar__stroke {
+      transition: none;
+    }
+
+    /* The items appear at once, with a short fade. */
+    .ow-sidebar__sub-list {
+      transition: opacity calc(120ms * var(--ow-motion-scale)) var(--ow-ease-out);
+    }
+
+    .ow-sidebar__sub-list:where([data-starting-style], [data-ending-style]) {
+      block-size: var(--collapsible-panel-height);
     }
 
     .ow-sidebar,

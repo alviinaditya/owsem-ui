@@ -1,5 +1,6 @@
 "use client";
 
+import { Collapsible as BaseCollapsible } from "@base-ui/react/collapsible";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { useDirection } from "@base-ui/react/direction-provider";
 import { useRender } from "@base-ui/react/use-render";
@@ -31,8 +32,12 @@ import { createIndicator } from "./sidebar.indicator";
 import { sidebarSlots } from "./sidebar-variants";
 import "./sidebar.css";
 
-// The link is found by its data-slot, never by class.
-const LINK = '[data-slot="sidebar-link"]';
+// Rows are found by their data-slot, never by class. A row with actions is lit as a whole, so the
+// highlight stays while the pointer is on one of its buttons.
+const ROWS = [
+  ':is([data-slot="sidebar-link"], [data-slot="sidebar-sub-menu-trigger"]):not([data-actions] > *)',
+  ':is([data-slot="sidebar-item"], [data-slot="sidebar-sub-row"])[data-actions]',
+].join(", ");
 
 export interface SidebarContextValue {
   /** Whether the desktop sidebar is open. */
@@ -437,8 +442,8 @@ export function SidebarContent({
   ...props
 }: SidebarContentProps): ReactElement {
   const glide = useGlide<HTMLDivElement>({
-    items: LINK,
-    skip: "[data-active], [data-disabled]",
+    items: ROWS,
+    skip: "[data-active], [data-active-child], [data-disabled]",
     // Disabled rows keep their box, so the highlight fades over them, not onto a neighbor.
     isDisabled: () => false,
   });
@@ -555,7 +560,41 @@ export function SidebarGroup({
   );
 }
 
-export interface SidebarGroupLabelProps extends Omit<useRender.ComponentProps<"div">, "className"> {
+/** What the parts with buttons of their own share. */
+interface WithActions {
+  /**
+   * Buttons at the end of the row (`Sidebar.ItemAction`, up to three), beside the row and never
+   * inside its link or button.
+   */
+  actions?: ReactNode;
+  /**
+   * `"hover"`: the actions show while the row is hovered or holds the focus, while a popup opened
+   * from them is open, and always where there is no hover. `"always"`: they never hide.
+   * @default "hover"
+   */
+  showActions?: "hover" | "always" | undefined;
+}
+
+/** The attributes of a row with actions, which its styles read. */
+function actionsState(actions: ReactNode, showActions: WithActions["showActions"]) {
+  const has = actions !== undefined && actions !== null && actions !== false;
+  return {
+    "data-actions": has ? "" : undefined,
+    "data-show-actions": has && showActions === "always" ? "always" : undefined,
+  };
+}
+
+function Actions({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <span data-slot="sidebar-item-actions" className={sidebarSlots.actions}>
+      {children}
+    </span>
+  );
+}
+
+export interface SidebarGroupLabelProps
+  extends Omit<useRender.ComponentProps<"div">, "className">,
+    WithActions {
   className?: string | undefined;
 }
 
@@ -563,11 +602,14 @@ export interface SidebarGroupLabelProps extends Omit<useRender.ComponentProps<"d
 export function SidebarGroupLabel({
   className,
   render,
+  actions,
+  showActions,
   ref,
   ...props
 }: SidebarGroupLabelProps): ReactElement {
   const id = useContext(GroupContext);
-  return useRender({
+  const state = actionsState(actions, showActions);
+  const element = useRender({
     defaultTagName: "div",
     render,
     ref,
@@ -578,6 +620,19 @@ export function SidebarGroupLabel({
       className: cn(sidebarSlots.groupLabel, className),
     },
   });
+  const has = state["data-actions"] !== undefined;
+  // The buttons sit beside the label, so they are no part of the group's name. The box around the
+  // label is always there, bare without actions, so adding one never remounts the label.
+  return (
+    <div
+      data-slot="sidebar-group-header"
+      className={has ? sidebarSlots.groupHeader : undefined}
+      {...state}
+    >
+      {element}
+      {has ? <Actions>{actions}</Actions> : null}
+    </div>
+  );
 }
 
 export interface SidebarListProps extends Omit<useRender.ComponentProps<"ul">, "className"> {
@@ -606,6 +661,8 @@ function reveal(scroller: HTMLElement, el: HTMLElement, smooth: boolean): void {
   const pad = 8;
   const box = scroller.getBoundingClientRect();
   const rect = el.getBoundingClientRect();
+  // Folded away: there is nothing to bring into view.
+  if (!rect.height) return;
   let delta = 0;
   if (rect.top < box.top + pad) delta = rect.top - box.top - pad;
   else if (rect.bottom > box.bottom - pad) delta = rect.bottom - box.bottom + pad;
@@ -617,18 +674,63 @@ function reveal(scroller: HTMLElement, el: HTMLElement, smooth: boolean): void {
   });
 }
 
-const label = (children: ReactNode) =>
-  Children.map(children, (child) =>
-    typeof child === "string" || typeof child === "number" ? (
-      <span data-slot="sidebar-label" className={sidebarSlots.label}>
-        {child}
-      </span>
-    ) : (
-      child
-    ),
-  );
+/** Neighboring text in one truncating span, so `Projects ({count})` stays one piece. */
+function label(children: ReactNode): ReactNode {
+  const out: ReactNode[] = [];
+  let text = "";
+  const flush = () => {
+    if (!text) return;
+    out.push(
+      <span key={`text-${out.length}`} data-slot="sidebar-label" className={sidebarSlots.label}>
+        {text}
+      </span>,
+    );
+    text = "";
+  };
+  for (const child of Children.toArray(children)) {
+    if (typeof child === "string" || typeof child === "number") text += child;
+    else {
+      flush();
+      out.push(child);
+    }
+  }
+  flush();
+  return out;
+}
 
-export interface SidebarItemProps extends Omit<useRender.ComponentProps<"a">, "className"> {
+/**
+ * A row with actions is Glide's item, and Glide clicks its item on a gap click: that click, and one
+ * on the row itself, is passed on to the row's link or trigger. Listened for natively, since the row
+ * is no control of its own: the keyboard uses the link or the trigger inside.
+ */
+function useForwardClick(to: RefObject<HTMLElement | null>) {
+  return useCallback(
+    (row: HTMLElement | null) => {
+      if (!row) return;
+      const forward = (event: Event) => {
+        if (event.target === row) to.current?.click();
+      };
+      row.addEventListener("click", forward);
+      return () => row.removeEventListener("click", forward);
+    },
+    [to],
+  );
+}
+
+interface Branch {
+  open: boolean;
+  disabled: boolean;
+  /** Whether the current page is somewhere inside. */
+  holds: boolean;
+  /** Says the current page is inside, to this branch and the ones around it; returns the undo. */
+  hold: () => () => void;
+}
+
+const BranchContext = createContext<Branch | null>(null);
+
+export interface SidebarItemProps
+  extends Omit<useRender.ComponentProps<"a">, "className">,
+    WithActions {
   className?: string | undefined;
   /** Marks the current page; the same as `aria-current="page"`. */
   active?: boolean | undefined;
@@ -649,6 +751,8 @@ export function SidebarItem({
   children,
   onClick,
   href,
+  actions,
+  showActions,
   ref,
   ...props
 }: SidebarItemProps): ReactElement {
@@ -666,6 +770,10 @@ export function SidebarItem({
     first.current = false;
   }, [isActive, scroller]);
 
+  const hold = useContext(BranchContext)?.hold;
+  useBeforePaint(() => (isActive ? hold?.() : undefined), [isActive, hold]);
+  const row = useForwardClick(link);
+
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (disabled) {
       event.preventDefault();
@@ -679,7 +787,13 @@ export function SidebarItem({
     "data-disabled": disabled ? "" : undefined,
   };
   return (
-    <li data-slot="sidebar-item" className={sidebarSlots.item} {...state}>
+    <li
+      ref={row}
+      data-slot="sidebar-item"
+      className={sidebarSlots.item}
+      {...state}
+      {...actionsState(actions, showActions)}
+    >
       {useRender({
         defaultTagName: "a",
         render,
@@ -698,6 +812,9 @@ export function SidebarItem({
           children: label(children),
         },
       })}
+      {actionsState(actions, showActions)["data-actions"] === "" ? (
+        <Actions>{actions}</Actions>
+      ) : null}
     </li>
   );
 }
@@ -726,6 +843,233 @@ export interface SidebarItemBadgeProps extends Omit<ComponentProps<"span">, "cla
 export function SidebarItemBadge({ className, ...props }: SidebarItemBadgeProps): ReactElement {
   return (
     <span data-slot="sidebar-item-badge" {...props} className={cn(sidebarSlots.badge, className)} />
+  );
+}
+
+export interface SidebarItemActionProps
+  extends Omit<useRender.ComponentProps<"button">, "className" | "aria-label"> {
+  className?: string | undefined;
+  /** The button's name: it holds only an icon. */
+  "aria-label": string;
+}
+
+/**
+ * An icon button in a row's `actions`. It navigates nowhere and closes nothing by itself; `render`
+ * can make it a `Menu.Trigger`.
+ */
+export function SidebarItemAction({
+  className,
+  render,
+  ref,
+  ...props
+}: SidebarItemActionProps): ReactElement {
+  return useRender({
+    defaultTagName: "button",
+    render,
+    ref,
+    props: {
+      // A `render` element brings its own type, or is no button at all.
+      ...(render ? undefined : { type: "button" as const }),
+      ...props,
+      // Found by this, so it stays.
+      "data-slot": "sidebar-item-action",
+      className: cn(sidebarSlots.action, className),
+    },
+  });
+}
+
+export interface SidebarSubMenuProps extends Omit<BaseCollapsible.Root.Props, "className" | "ref"> {
+  className?: string | undefined;
+  ref?: Ref<HTMLLIElement> | undefined;
+}
+
+/**
+ * A branch that folds: an `li` (a Base UI Collapsible) holding a `SubMenuTrigger` and a `SubList`.
+ * It starts folded; pass `defaultOpen` to the one that holds the current page if it should not.
+ */
+export function SidebarSubMenu({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  className,
+  render,
+  ref,
+  ...props
+}: SidebarSubMenuProps): ReactElement {
+  const [own, setOwn] = useState(defaultOpen);
+  const open = openProp ?? own;
+  const [count, setCount] = useState(0);
+  const outer = useContext(BranchContext)?.hold;
+  const hold = useCallback(() => {
+    setCount((n) => n + 1);
+    const release = outer?.();
+    return () => {
+      setCount((n) => n - 1);
+      release?.();
+    };
+  }, [outer]);
+  const holds = count > 0;
+  const disabled = !!props.disabled;
+  const branch = useMemo(() => ({ open, disabled, holds, hold }), [open, disabled, holds, hold]);
+  return (
+    <BranchContext.Provider value={branch}>
+      <BaseCollapsible.Root
+        data-slot="sidebar-sub-menu"
+        {...props}
+        open={open}
+        onOpenChange={(next, details) => {
+          onOpenChange?.(next, details);
+          if (!details.isCanceled) setOwn(next);
+        }}
+        render={render ?? <li />}
+        ref={ref as Ref<HTMLDivElement> | undefined}
+        className={cn(sidebarSlots.subMenu, className)}
+      />
+    </BranchContext.Provider>
+  );
+}
+
+export interface SidebarSubMenuTriggerLabels {
+  /**
+   * Read after the trigger's name while it is folded over the current page.
+   * @default "Contains the current page"
+   */
+  activeChild?: string | undefined;
+}
+
+export interface SidebarSubMenuTriggerProps
+  extends Omit<BaseCollapsible.Trigger.Props, "className">,
+    WithActions {
+  className?: string | undefined;
+  /** Replaces the chevron; `null` leaves it out. It sits at the end of the row. */
+  icon?: ReactNode;
+  /** The words for screen readers. */
+  labels?: SidebarSubMenuTriggerLabels | undefined;
+}
+
+/**
+ * The row that folds its `SubList`: a button that looks like an `Item`, so `ItemIcon` and
+ * `ItemBadge` fit in it. While it is folded over the current page it has `data-active-child`, and
+ * is described as containing it.
+ */
+export function SidebarSubMenuTrigger({
+  className,
+  children,
+  icon,
+  actions,
+  showActions,
+  labels,
+  disabled: ownDisabled,
+  "aria-describedby": describedBy,
+  ref,
+  ...props
+}: SidebarSubMenuTriggerProps): ReactElement {
+  const branch = useContext(BranchContext);
+  const scroller = useContext(ScrollerContext);
+  const own = useRef<HTMLElement | null>(null);
+  const merged = useMergedRefs(own, ref);
+  const noteId = useId();
+  const row = useForwardClick(own);
+  const open = branch?.open;
+  const wasOpen = useRef(open);
+  const current = !!branch?.holds && !branch.open;
+  const disabled = ownDisabled ?? branch?.disabled ?? false;
+
+  useEffect(() => {
+    // Smoothly only for a fold: on load, the branch learns that it holds the page a render late.
+    const folded = wasOpen.current !== open;
+    wasOpen.current = open;
+    const body = scroller?.current;
+    if (current && body && own.current) reveal(body, own.current, folded);
+  }, [current, open, scroller]);
+
+  const state = { "data-active-child": current ? "" : undefined };
+  return (
+    <div
+      ref={row}
+      data-slot="sidebar-sub-row"
+      className={sidebarSlots.subRow}
+      {...state}
+      data-disabled={disabled ? "" : undefined}
+      {...actionsState(actions, showActions)}
+    >
+      <BaseCollapsible.Trigger
+        {...props}
+        {...state}
+        disabled={disabled}
+        data-disabled={disabled ? "" : undefined}
+        ref={merged as Ref<HTMLButtonElement>}
+        aria-describedby={current ? cn(describedBy, noteId) : describedBy}
+        className={cn(sidebarSlots.link, sidebarSlots.subMenuTrigger, className)}
+        // Found by this, so it stays.
+        data-slot="sidebar-sub-menu-trigger"
+      >
+        {label(children)}
+        {icon === null ? null : (
+          <span data-slot="sidebar-chevron" aria-hidden="true" className={sidebarSlots.chevron}>
+            {icon ?? <Chevron />}
+          </span>
+        )}
+      </BaseCollapsible.Trigger>
+      {/* Hidden, and still read as the description; the button's name stays as it is. */}
+      {current ? (
+        <span id={noteId} hidden>
+          {labels?.activeChild ?? "Contains the current page"}
+        </span>
+      ) : null}
+      {actionsState(actions, showActions)["data-actions"] === "" ? (
+        <Actions>{actions}</Actions>
+      ) : null}
+    </div>
+  );
+}
+
+/** Two strokes that turn about their own centers, as Accordion's: down, flat, then up. */
+function Chevron(): ReactElement {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path className={sidebarSlots.stroke} data-side="start" d="m6 9 6 6" />
+      <path className={sidebarSlots.stroke} data-side="end" d="m12 15 6-6" />
+    </svg>
+  );
+}
+
+export interface SidebarSubListProps
+  extends Omit<BaseCollapsible.Panel.Props, "className" | "keepMounted" | "hiddenUntilFound"> {
+  className?: string | undefined;
+}
+
+/**
+ * The folding items: the Collapsible panel, whose height opens and closes, holding a `ul`. Folded,
+ * they stay in the page but are `hidden`: out of the tab order and the accessibility tree.
+ */
+export function SidebarSubList({
+  className,
+  children,
+  ...props
+}: SidebarSubListProps): ReactElement {
+  return (
+    <BaseCollapsible.Panel
+      {...props}
+      // The current page inside must stay findable while folded.
+      keepMounted
+      // Found by this, so it stays.
+      data-slot="sidebar-sub-list"
+      className={cn(sidebarSlots.subList, className)}
+    >
+      {/* biome-ignore lint/a11y/noRedundantRoles: Safari drops the list role without bullets */}
+      <ul role="list" data-slot="sidebar-sub-items" className={sidebarSlots.subItems}>
+        {children}
+      </ul>
+    </BaseCollapsible.Panel>
   );
 }
 
@@ -788,4 +1132,21 @@ function PanelLeftIcon(): ReactElement {
       <path d="M6.25 3v10" />
     </svg>
   );
+}
+
+export declare namespace SidebarSubMenu {
+  type Props = SidebarSubMenuProps;
+  type State = BaseCollapsible.Root.State;
+  type ChangeEventReason = BaseCollapsible.Root.ChangeEventReason;
+  type ChangeEventDetails = BaseCollapsible.Root.ChangeEventDetails;
+}
+
+export declare namespace SidebarSubMenuTrigger {
+  type Props = SidebarSubMenuTriggerProps;
+  type State = BaseCollapsible.Trigger.State;
+}
+
+export declare namespace SidebarSubList {
+  type Props = SidebarSubListProps;
+  type State = BaseCollapsible.Panel.State;
 }

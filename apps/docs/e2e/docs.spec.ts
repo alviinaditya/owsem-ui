@@ -134,6 +134,8 @@ test("Glide lights the item nearest the pointer, in the sidebar and the demo", a
   await page.goto("/en/docs/glide");
   const sidebar = page.getByRole("navigation", { name: "Documentation navigation" });
   const theming = sidebar.getByRole("link", { name: "Theming" });
+  // Hydrated: before that the page has no pointer handlers, and a dev server takes a while.
+  await expect(sidebar.locator(".ow-sidebar__indicator")).toHaveAttribute("data-visible", "");
   const link = await theming.boundingBox();
   if (!link) throw new Error("no sidebar link");
   await page.mouse.move(link.x + 20, link.y + link.height / 2);

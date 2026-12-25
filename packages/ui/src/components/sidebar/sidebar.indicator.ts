@@ -14,6 +14,9 @@
  *   lands elsewhere it follows that; if nothing changes within `PENDING_MS` it goes back.
  * - The item's text styling arrives when the liquid lands: `data-landed` marks that item, and
  *   `data-away` an active item the liquid has left.
+ * - An item folded away in a `SubList` is shown by the outermost folded trigger (or a link of that branch outside the panel): folding moves the
+ *   liquid there, unfolding moves it back. While a panel opens or closes, its size is watched, so
+ *   the liquid keeps its place on a row that moves.
  * - If the move ends and the page has not arrived, a CSS pulse on the dot (`data-waiting`) shows it
  *   is loading. It runs on the compositor, no requestAnimationFrame, and stops when `active`
  *   arrives, on a new click, or before the revert.
@@ -29,8 +32,17 @@ export interface Indicator {
 export const PENDING_MS = 3000;
 
 // The parts are found by their data-slot, never by class.
-const ITEM = '[data-slot="sidebar-link"]';
-const LIST = '[data-slot="sidebar-list"]';
+const LINK = '[data-slot="sidebar-link"]';
+const BRANCH = '[data-slot="sidebar-sub-menu-trigger"]';
+// What the liquid can sit on.
+const ITEM = `${LINK}, ${BRANCH}`;
+const PANEL = '[data-slot="sidebar-sub-list"]';
+const MENU = '[data-slot="sidebar-sub-menu"]';
+// What stands for a folded panel: its branch's trigger, or a link of the branch outside the panel.
+const HEADS = [
+  `:scope > [data-slot="sidebar-sub-row"] > ${BRANCH}`,
+  `:scope > [data-slot="sidebar-list"] > [data-slot="sidebar-item"] > ${LINK}`,
+];
 const DISABLED = '[data-disabled], [aria-disabled="true"]';
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -153,6 +165,7 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
   let rect: Rect | null = null; // the background now
   let from: Rect | null = null; // where the shrink started
   let anchor = 0; // the dot's center, inline
+  let anchor0 = 0; // and where it was when the drip started: a folded branch is less indented
   let drip = { y0: 0, y1: 0, rem: true };
   let y = 0; // the drop's center while it drips
   let tailLen = 0;
@@ -196,9 +209,7 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
     const sx = Math.abs(box.width - root.offsetWidth) < 1 ? 1 : box.width / root.offsetWidth;
     const sy = Math.abs(box.height - root.offsetHeight) < 1 ? 1 : box.height / root.offsetHeight;
     rtl = getComputedStyle(root).direction === "rtl";
-    const gutter = Number.parseFloat(
-      getComputedStyle(el.closest(LIST) ?? el).paddingInlineStart || "0",
-    );
+    const gutter = Number.parseFloat(getComputedStyle(el).getPropertyValue("--_gutter"));
     const u = rtl ? (box.right - r.right) / sx : (r.left - box.left) / sx - root.clientLeft;
     return {
       u,
@@ -213,12 +224,32 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
   const bg = (p: Place): Rect => ({ u: p.u, y: p.top + 1, w: p.w, h: p.h - 2, r: p.r });
   const centre = (p: Place) => p.top + p.h / 2;
 
+  /** The row that stands for `el`: itself, or the head of the outermost folded panel. */
+  function seen(el: HTMLElement): HTMLElement {
+    let row = el;
+    for (let up = el.closest(PANEL); up && root.contains(up); ) {
+      const menu: Element | null | undefined = up.parentElement?.closest(MENU);
+      if (!up.hasAttribute("data-open")) {
+        for (const head of HEADS) {
+          const found = menu?.querySelector<HTMLElement>(head);
+          if (found) {
+            row = found;
+            break;
+          }
+        }
+      }
+      up = menu?.closest(PANEL) ?? null;
+    }
+    return row;
+  }
+
   /** The item's text styling follows the liquid: `data-landed` on it, `data-away` on a left one. */
   function land(el: HTMLElement | null): void {
     landed = el;
     for (const item of root.querySelectorAll<HTMLElement>(ITEM)) {
       item.toggleAttribute("data-landed", item === el);
-      item.toggleAttribute("data-away", item !== el && item.hasAttribute("data-active"));
+      const current = item.matches("[data-active], [data-active-child]");
+      item.toggleAttribute("data-away", item !== el && current);
     }
   }
 
@@ -256,10 +287,10 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
       // Where it left from: a remnant that holds on by a neck, thins, snaps and draws back.
       const k = clamp01(t / T_DRIP);
       const rr = drip.rem ? RD * 0.85 * (1 - smooth(0.08, 0.62, k)) : 0;
-      set(rem, "cx", X(anchor));
+      set(rem, "cx", X(anchor0));
       set(rem, "cy", drip.y0);
       set(rem, "r", rr);
-      set(neck, "d", rr > 0.4 ? metaball(rr, RD, [X(anchor), drip.y0], [X(anchor), y], 0.55) : "");
+      set(neck, "d", rr > 0.4 ? metaball(rr, RD, [X(anchor0), drip.y0], [X(anchor), y], 0.55) : "");
       return;
     }
     hide();
@@ -280,6 +311,7 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
   function startDrip(y0: number, withRemnant: boolean): void {
     phase = "drip";
     t = 0;
+    anchor0 = anchor;
     drip = { y0, y1: dest ? centre(dest) : y0, rem: withRemnant };
     y = y0;
   }
@@ -288,7 +320,7 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
   function step(dt: number): boolean {
     t += dt;
     if (phase === "shrink" && from) {
-      // To a drop at the background's start end.
+      // To a drop at the background's start end. It moves sideways only while it drips.
       const k = clamp01(t / T_SHRINK);
       const cy = from.y + from.h / 2;
       const ew = easeIn(k);
@@ -304,7 +336,8 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
       mix = lerp(mix0, 1, k ** 4);
       beadR = lerp(BEAD, RD, eh);
       if (k >= 1) {
-        if (dest && Math.abs(centre(dest) - cy) > 0.5) startDrip(cy, true);
+        const far = dest && (Math.abs(centre(dest) - cy) > 0.5 || Math.abs(dest.c - anchor) > 0.5);
+        if (far) startDrip(cy, true);
         else {
           phase = "fill";
           t = 0;
@@ -314,6 +347,7 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
       }
     } else if (phase === "drip") {
       const k = clamp01(t / T_DRIP);
+      if (dest) anchor = lerp(anchor0, dest.c, k);
       // It lets go slowly, then falls faster and faster (and lands fast).
       y = lerp(drip.y0, drip.y1, k * k);
       const v = ((drip.y1 - drip.y0) * 2 * k) / T_DRIP;
@@ -367,13 +401,13 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
     return phase === "rest";
   }
 
-  const tick = (now: number) => {
+  const flow = (now: number) => {
     const scale = motion();
     const real = Math.min(0.1, last ? (now - last) / 1000 : 1 / 60);
     last = now;
     // A scale of 0 should not get here; if it changed mid-move, finish at once.
     const done = scale <= 0 ? step(T_SHRINK + T_DRIP + T_FILL) : step(real / scale);
-    raf = done ? 0 : requestAnimationFrame(tick);
+    raf = done ? 0 : requestAnimationFrame(flow);
     if (done) {
       pill.removeAttribute("data-moving");
       waiting();
@@ -383,7 +417,7 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
     if (raf) return;
     last = 0;
     pill.setAttribute("data-moving", "");
-    raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(flow);
   }
   function stop(): void {
     cancelAnimationFrame(raf);
@@ -407,7 +441,8 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
   }
 
   function sync(): void {
-    const item = pending ?? root.querySelector<HTMLElement>(`${ITEM}[data-active]`);
+    const target = pending ?? root.querySelector<HTMLElement>(`${LINK}[data-active]`);
+    const item = target && seen(target);
     const place = item && measure(item);
     if (!item || !place) {
       stop();
@@ -427,9 +462,9 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
     }
     dest = place;
     if (item === at) {
-      // The layout moved (a resize, a late font) or `active` followed the click.
-      anchor = place.c;
+      // The layout moved (a resize, a late font, a panel) or `active` followed the click.
       if (phase === "rest") {
+        anchor = place.c;
         rect = bg(place);
         land(item);
         draw();
@@ -441,7 +476,6 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
     // A new item: shrink from wherever the background is now.
     pill.removeAttribute("data-waiting");
     at = item;
-    anchor = place.c;
     if (phase === "rest" || phase === "fill") {
       phase = "shrink";
       t = 0;
@@ -467,7 +501,8 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
   const onClick = (event: MouseEvent) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
-    const item = (event.target as Element).closest<HTMLElement>(ITEM);
+    // Only a link leads to a page: a trigger folds.
+    const item = (event.target as Element).closest<HTMLElement>(LINK);
     if (!item || !root.contains(item) || item.matches(DISABLED)) return;
     const target = item.getAttribute("target");
     if (target && target !== "_self") return;
@@ -483,7 +518,8 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
   const observeSizes = () => {
     sizes.disconnect();
     sizes.observe(root);
-    for (const item of root.querySelectorAll(ITEM)) sizes.observe(item);
+    // A panel changes size on every frame it folds or unfolds, and only then.
+    for (const el of root.querySelectorAll(`${ITEM}, ${PANEL}`)) sizes.observe(el);
   };
   const mutations = new MutationObserver((records) => {
     if (records.some((record) => record.type === "childList")) observeSizes();
@@ -495,7 +531,7 @@ export function createIndicator(root: HTMLElement, pill: HTMLElement): Indicator
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["data-active"],
+    attributeFilter: ["data-active", "data-active-child", "data-open", "data-closed"],
   });
   observeSizes();
   root.addEventListener("click", onClick);

@@ -1334,3 +1334,529 @@ test("the scroll fade's mask leaves the caption above the card unmasked", async 
   await render(<Plain caption="Props" />);
   expect(getComputedStyle(q(".ow-table__scroll")).maskClip).toMatch(/^no-clip(, no-clip)*$/);
 });
+
+describe("Table groups, add rows, and selection", () => {
+  function Groups(props: {
+    open?: boolean;
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+  }) {
+    return (
+      <Table.Root layout="table" style={{ inlineSize: 500 }} aria-label="Tasks">
+        <Table.Header>
+          <Table.Row>
+            <Table.Head>Task</Table.Head>
+            <Table.Head>Owner</Table.Head>
+          </Table.Row>
+        </Table.Header>
+        <Table.Group {...props}>
+          <Table.GroupLabel count={2}>To do</Table.GroupLabel>
+          {["Plan", "Draw"].map((task) => (
+            <Table.Row key={task}>
+              <Table.Head>{task}</Table.Head>
+              <Table.Cell>
+                <a href="#ada">Ada {task}</a>
+              </Table.Cell>
+            </Table.Row>
+          ))}
+          <Table.AddRow>Add task</Table.AddRow>
+        </Table.Group>
+      </Table.Root>
+    );
+  }
+  const button = () => q<HTMLButtonElement>('[data-slot="table-group-trigger"]');
+  const folded = () => [...document.querySelectorAll<HTMLElement>("tbody tr:not(:first-child)")];
+
+  test("the label is a button in the group's heading cell that names it and its rows", async () => {
+    const screen = await render(<Groups />);
+    const th = q('[data-slot="table-group-label"]');
+    expect(th.getAttribute("scope")).toBe("rowgroup");
+    expect(th.getAttribute("colspan")).toBe("2");
+    await expect.element(screen.getByRole("button", { name: "To do 2" })).toBeVisible();
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    await expect.poll(() => button().getAttribute("aria-controls")?.split(" ").length).toBe(3);
+    const ids = button().getAttribute("aria-controls")?.split(" ") ?? [];
+    expect(ids.map((id) => document.getElementById(id))).toEqual(folded());
+  });
+
+  test("click, Enter, and Space fold and unfold; folded rows leave the tab order and the tree", async () => {
+    const onOpenChange = vi.fn();
+    const screen = await render(
+      <>
+        <Groups onOpenChange={onOpenChange} />
+        <button type="button">After</button>
+      </>,
+    );
+    await userEvent.click(button());
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+    for (const row of folded()) {
+      expect(row.inert).toBe(true);
+      expect(row.hasAttribute("data-folded")).toBe(true);
+    }
+    finishTransitions();
+    for (const row of folded()) expect(getComputedStyle(row).visibility).toBe("hidden");
+    expect(screen.getByRole("link").elements()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Add task" }).elements()).toEqual([]);
+    button().focus();
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe("After");
+    button().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.anything());
+    await expect.poll(() => screen.getByRole("link").elements().length).toBe(2);
+    await userEvent.keyboard(" ");
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("defaultOpen starts folded, and open is controlled", async () => {
+    const screen = await render(<Groups defaultOpen={false} />);
+    expect(folded().every((row) => row.inert)).toBe(true);
+    await screen.unmount();
+    const onOpenChange = vi.fn();
+    const next = await render(<Groups open={false} onOpenChange={onOpenChange} />);
+    await userEvent.click(button());
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.anything());
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+    await next.rerender(<Groups open onOpenChange={onOpenChange} />);
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("triggerProps reach the button, and preventDefault keeps the group as it is", async () => {
+    const ref = createRef<HTMLButtonElement>();
+    await render(
+      <Table.Root>
+        <Table.Group>
+          <Table.GroupLabel
+            triggerProps={{ ref, className: "mine", onClick: (event) => event.preventDefault() }}
+          >
+            To do
+          </Table.GroupLabel>
+        </Table.Group>
+      </Table.Root>,
+    );
+    expect(ref.current).toBe(button());
+    expect(button().classList.contains("mine")).toBe(true);
+    await userEvent.click(button());
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("in a Body the label stays text, with its count", async () => {
+    await render(
+      <Table.Root>
+        <Table.Body>
+          <Table.GroupLabel count={3}>Staff</Table.GroupLabel>
+        </Table.Body>
+      </Table.Root>,
+    );
+    expect(document.querySelector("button")).toBeNull();
+    expect(q('[data-slot="table-group-label"]').textContent).toBe("Staff 3");
+  });
+
+  test("the add row takes onClick and a colSpan; className, style, ref on the row", async () => {
+    const onClick = vi.fn();
+    const ref = createRef<HTMLTableRowElement>();
+    const buttonRef = createRef<HTMLButtonElement>();
+    const screen = await render(
+      <Table.Root layout="table">
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>a</Table.Cell>
+            <Table.Cell>b</Table.Cell>
+            <Table.Cell>c</Table.Cell>
+          </Table.Row>
+          <Table.AddRow
+            ref={ref}
+            className="mine"
+            style={{ opacity: 0.9 }}
+            onClick={onClick}
+            triggerProps={{ ref: buttonRef, className: "mine-button" }}
+          />
+          <Table.AddRow
+            colSpan={2}
+            icon={null}
+            render={<tr data-own="" />}
+            // biome-ignore lint/a11y/useAnchorContent: the row's children are the link's content
+            triggerProps={{ render: <a href="#new" /> }}
+          >
+            New page
+          </Table.AddRow>
+        </Table.Body>
+      </Table.Root>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add row" }));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(ref.current?.tagName).toBe("TR");
+    expect(ref.current?.classList.contains("mine")).toBe(true);
+    expect(ref.current?.style.opacity).toBe("0.9");
+    expect(buttonRef.current?.type).toBe("button");
+    expect(buttonRef.current?.classList.contains("mine-button")).toBe(true);
+    expect(buttonRef.current?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(q("tr[data-own] [data-slot=table-add-cell]").getAttribute("colspan")).toBe("2");
+    const link = screen.getByRole("link", { name: "New page" }).element();
+    expect(link.hasAttribute("type")).toBe(false);
+    expect(link.querySelector("svg")).toBeNull();
+  });
+
+  test("a selected row is tinted with the accent; forced colors give it an edge", async () => {
+    await render(
+      <Table.Root layout="table">
+        <Table.Body>
+          <Table.Row selected>
+            <Table.Cell>a</Table.Cell>
+          </Table.Row>
+          <Table.Row>
+            <Table.Cell>b</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>,
+    );
+    const [a, b] = [...document.querySelectorAll("td")] as Element[] as [Element, Element];
+    expect(a.parentElement?.hasAttribute("data-selected")).toBe(true);
+    expect(getComputedStyle(a).backgroundImage).toContain("linear-gradient");
+    expect(getComputedStyle(b).backgroundImage).toBe("none");
+    await commands.setForcedColors("active");
+    onTestFinished(() => commands.setForcedColors("none"));
+    expect(getComputedStyle(a).borderLeftWidth).toBe("3px");
+    expect(getComputedStyle(b).borderLeftWidth).toBe("0px");
+  });
+
+  test("a row action covers its row, and the row's checkbox stays its own target", async () => {
+    const onClick = vi.fn();
+    const onChange = vi.fn();
+    const screen = await render(
+      <Table.Root layout="table" style={{ inlineSize: 500 }}>
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell fit>
+              <input type="checkbox" aria-label="Select" onChange={onChange} />
+            </Table.Cell>
+            <Table.Cell>
+              <Table.RowAction onClick={onClick}>Ship it</Table.RowAction>
+            </Table.Cell>
+            <Table.Cell>
+              <span data-testid="far">Ada</span>
+            </Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>,
+    );
+    const action = screen.getByRole("button", { name: "Ship it" });
+    const far = q('[data-testid="far"]').getBoundingClientRect();
+    const hit = document.elementFromPoint(far.left + far.width / 2, far.top + far.height / 2);
+    expect(hit).toBe(action.element());
+    const box = q("input").getBoundingClientRect();
+    expect(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)).toBe(
+      q("input"),
+    );
+    await userEvent.click(screen.getByRole("checkbox"));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onClick).not.toHaveBeenCalled();
+    await userEvent.click(action);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  test("renders on the server, and axe finds nothing, light and dark", async () => {
+    const error = vi.spyOn(console, "error");
+    expect(renderToString(<Groups defaultOpen={false} />)).toContain("table-group-trigger");
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+    onTestFinished(() => {
+      delete root.dataset.theme;
+    });
+    const screen = await render(<Groups />);
+    for (const theme of ["light", "dark"]) {
+      root.dataset.theme = theme;
+      await settle();
+      const { violations } = await axeReport(screen.container);
+      expect(violations, theme).toEqual([]);
+    }
+  });
+
+  test("nothing runs at rest", async () => {
+    await render(<Groups />);
+    await settle();
+    expect(await measureIdle(500)).toEqual({ rafCalls: 0, runningAnimations: [] });
+  });
+});
+
+/** Ends every running transition, so no test waits for one to be drawn. */
+function finishTransitions() {
+  for (const animation of document.getAnimations()) {
+    if (animation instanceof CSSTransition) animation.finish();
+  }
+}
+
+describe("Table groups and selection, edge cases", () => {
+  const trigger = () => q<HTMLButtonElement>('[data-slot="table-group-trigger"]');
+
+  test("a column added later widens spanning cells that did not render again", async () => {
+    const label = <Table.GroupLabel>To do</Table.GroupLabel>;
+    const add = <Table.AddRow>Add task</Table.AddRow>;
+    function Columns({ names }: { names: string[] }) {
+      return (
+        <Table.Root layout="table">
+          <Table.Header>
+            <Table.Row>
+              {names.map((name) => (
+                <Table.Head key={name}>{name}</Table.Head>
+              ))}
+            </Table.Row>
+          </Table.Header>
+          <Table.Group>
+            {label}
+            {add}
+          </Table.Group>
+        </Table.Root>
+      );
+    }
+    const spans = () =>
+      [q('[data-slot="table-group-label"]'), q('[data-slot="table-add-cell"]')].map((cell) =>
+        cell.getAttribute("colspan"),
+      );
+    const screen = await render(<Columns names={["a", "b"]} />);
+    expect(spans()).toEqual(["2", "2"]);
+    await screen.rerender(<Columns names={["a", "b", "c"]} />);
+    await expect.poll(spans).toEqual(["3", "3"]);
+    await screen.rerender(<Columns names={["a"]} />);
+    await expect.poll(spans).toEqual(["1", "1"]);
+  });
+
+  test("stacked, a fit heading stays in sight as a bar, and only it", async () => {
+    await render(
+      <Table.Root layout="stack" style={{ inlineSize: 340 }} aria-label="Tasks">
+        <Table.Header>
+          <Table.Row>
+            <Table.Head fit>
+              <input type="checkbox" aria-label="Select all" />
+            </Table.Head>
+            <Table.Head>Task</Table.Head>
+            <Table.Head>Owner</Table.Head>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell fit>
+              <input type="checkbox" aria-label="Select" />
+            </Table.Cell>
+            <Table.Cell>Ship it</Table.Cell>
+            <Table.Cell>Ada</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>,
+    );
+    const all = q('[aria-label="Select all"]');
+    const box = all.getBoundingClientRect();
+    expect(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)).toBe(all);
+    const header = q("thead").getBoundingClientRect();
+    expect(header.height).toBeGreaterThan(box.height);
+    expect(header.height).toBeLessThan(60);
+    // It lines up with the rows' checkboxes, above them.
+    const row = q('[aria-label="Select"]').getBoundingClientRect();
+    expect(Math.abs(box.left - row.left)).toBeLessThanOrEqual(0.5);
+    expect(header.bottom).toBeLessThanOrEqual(q("tbody").getBoundingClientRect().top + 0.5);
+    // The other headings stay for screen readers only.
+    for (const th of [...document.querySelectorAll("thead th:not([data-fit])")]) {
+      expect(th.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+      expect(getComputedStyle(th).clipPath).toBe("inset(50%)");
+    }
+  });
+
+  test("in a Group, the add button is described by the group's label, and keeps its own", async () => {
+    await render(
+      <Table.Root>
+        <Table.Group>
+          <Table.GroupLabel count={2}>To do</Table.GroupLabel>
+          <Table.AddRow triggerProps={{ "aria-describedby": "hint" }} />
+        </Table.Group>
+        <Table.Group>
+          <Table.GroupLabel>Done</Table.GroupLabel>
+          <Table.AddRow />
+        </Table.Group>
+      </Table.Root>,
+    );
+    const described = [...document.querySelectorAll('[data-slot="table-add-button"]')].map((el) =>
+      (el.getAttribute("aria-describedby") ?? "")
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? id),
+    );
+    expect(described).toEqual([["To do", "hint"], ["Done"]]);
+  });
+
+  test("a controlled fold with focus in the rows moves it to the group's button", async () => {
+    function Group({ open }: { open: boolean }) {
+      return (
+        <Table.Root>
+          <Table.Group open={open}>
+            <Table.GroupLabel>To do</Table.GroupLabel>
+            <Table.Row>
+              <Table.Cell>
+                <a href="#ada">Ada</a>
+              </Table.Cell>
+            </Table.Row>
+          </Table.Group>
+        </Table.Root>
+      );
+    }
+    const screen = await render(<Group open />);
+    q("a").focus();
+    await screen.rerender(<Group open={false} />);
+    expect(document.activeElement).toBe(trigger());
+    // Focus that had left the rows stays where it is.
+    await screen.rerender(<Group open />);
+    q("a").focus();
+    q("a").blur();
+    await screen.rerender(<Group open={false} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test("a table inside a grouped cell does not join the group", async () => {
+    await render(
+      <Table.Root>
+        <Table.Group defaultOpen={false}>
+          <Table.GroupLabel>Outer</Table.GroupLabel>
+          <Table.Row>
+            <Table.Cell>
+              <Table.Root>
+                <Table.Body>
+                  <Table.Row data-inner="">
+                    <Table.Cell>in</Table.Cell>
+                  </Table.Row>
+                  <Table.GroupLabel>Inner</Table.GroupLabel>
+                </Table.Body>
+              </Table.Root>
+            </Table.Cell>
+          </Table.Row>
+        </Table.Group>
+      </Table.Root>,
+    );
+    const inner = q("[data-inner]");
+    expect(inner.hasAttribute("data-folded")).toBe(false);
+    expect(inner.querySelector('[data-slot="table-fold"]')).toBeNull();
+    expect(inner.closest("table")?.querySelector("button")).toBeNull();
+  });
+
+  test("a row that mounts does not render the other rows' cells again", async () => {
+    let renders = 0;
+    const first = (
+      <Table.Row>
+        <Table.Cell
+          render={(props) => {
+            renders++;
+            return <td {...props} />;
+          }}
+        >
+          a
+        </Table.Cell>
+      </Table.Row>
+    );
+    function Rows({ more }: { more: boolean }) {
+      return (
+        <Table.Root layout="table">
+          <Table.Group>
+            <Table.GroupLabel>To do</Table.GroupLabel>
+            {first}
+            {more ? (
+              <Table.Row>
+                <Table.Cell>b</Table.Cell>
+              </Table.Row>
+            ) : null}
+          </Table.Group>
+        </Table.Root>
+      );
+    }
+    const screen = await render(<Rows more={false} />);
+    await settle();
+    const before = renders;
+    await screen.rerender(<Rows more />);
+    await settle();
+    await screen.rerender(<Rows more={false} />);
+    await settle();
+    expect(renders).toBe(before);
+  });
+
+  test("onOpenChange gets event details, and cancel keeps the group open", async () => {
+    const onOpenChange = vi.fn((_open: boolean, details: { cancel: () => void }) =>
+      details.cancel(),
+    );
+    await render(
+      <Table.Root>
+        <Table.Group onOpenChange={onOpenChange}>
+          <Table.GroupLabel>To do</Table.GroupLabel>
+        </Table.Group>
+      </Table.Root>,
+    );
+    await userEvent.click(trigger());
+    // Read one by one: a failed match would print the event and the button.
+    const [open, details] = onOpenChange.mock.calls[0] as unknown as [
+      boolean,
+      { reason: string; isCanceled: boolean; trigger: Element; event: Event },
+    ];
+    expect(open).toBe(false);
+    expect(details.reason).toBe("trigger-press");
+    expect(details.isCanceled).toBe(true);
+    expect(details.trigger === trigger()).toBe(true);
+    expect(details.event.type).toBe("click");
+    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("the group and its label have data-slots, and the button takes render", async () => {
+    await render(
+      <Table.Root>
+        <Table.Group>
+          <Table.GroupLabel triggerProps={{ render: <button type="button" data-own="" /> }}>
+            To do
+          </Table.GroupLabel>
+        </Table.Group>
+      </Table.Root>,
+    );
+    expect(q("tbody").getAttribute("data-slot")).toBe("table-group");
+    expect(q('[data-slot="table-group-text"]').textContent).toBe("To do");
+    expect(trigger().hasAttribute("data-own")).toBe(true);
+    expect(trigger().querySelector('[data-slot="table-group-chevron"]')).not.toBeNull();
+    await userEvent.click(trigger());
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("stacked, a fit cell wraps and keeps its own width", async () => {
+    await render(
+      <Table.Root layout="stack" style={{ inlineSize: 300 }}>
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>Title</Table.Cell>
+            <Table.Cell fit>{"a long value that has to wrap ".repeat(3)}</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>,
+    );
+    const cell = q("td[data-fit]");
+    expect(getComputedStyle(cell).whiteSpace).toBe("normal");
+    expect(cell.getBoundingClientRect().width).toBeGreaterThan(200);
+    expect(q(".ow-table__scroll").scrollWidth).toBeLessThanOrEqual(300);
+  });
+
+  test("a disabled RowAction has no pointer and no hover tint", async () => {
+    await render(
+      <Table.Root layout="table">
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>
+              <Table.RowAction disabled>Off</Table.RowAction>
+            </Table.Cell>
+          </Table.Row>
+          <Table.Row>
+            <Table.Cell>
+              <Table.RowAction aria-disabled="true">Also off</Table.RowAction>
+            </Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>,
+    );
+    for (const action of document.querySelectorAll<HTMLElement>('[data-slot="table-row-action"]')) {
+      await userEvent.hover(action, { force: true });
+      expect(getComputedStyle(action).cursor).toBe("default");
+      expect(getComputedStyle(action, "::after").cursor).toBe("default");
+      expect(getComputedStyle(action, "::after").backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    }
+  });
+});

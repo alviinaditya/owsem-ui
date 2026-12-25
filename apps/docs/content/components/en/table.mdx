@@ -55,6 +55,39 @@ table a page at a time keeps its pager in the `Footer`, in one `Cell` with `colS
 column; the "With pages" example does it with [Pagination](/en/pagination) and a
 [Select](/en/select) for the rows per page.
 
+### Groups that fold, add rows, and selection [#groups]
+
+Use `Table.Group` where a `Body` would go and its `Table.GroupLabel` becomes a button that folds
+the rows under it. `count` shows beside the label, and `Table.AddRow` closes a group (or a `Body`)
+with a quiet button across the table.
+
+```tsx
+<Table.Group>
+  <Table.GroupLabel count={1}>To do</Table.GroupLabel>
+  <Table.Row selected>
+    <Table.Cell fit>
+      <Checkbox.Root aria-label="Select Plan the launch" defaultChecked />
+    </Table.Cell>
+    <Table.Cell>
+      <Table.RowAction onClick={open}>Plan the launch</Table.RowAction>
+    </Table.Cell>
+  </Table.Row>
+  <Table.AddRow onClick={add}>Add task</Table.AddRow>
+</Table.Group>
+```
+
+`selected` on a `Row` tints it; the checkbox is what says so, so keep it (select-all is a checkbox
+in the header, with `indeterminate` while only some are). `fit` on a `Head` or `Cell` makes its
+column only as wide as its content, so the checkboxes' column never jumps; stacked, a fit first cell
+sits beside the title, and a header with a fit cell stays as a bar of its fit cells, so select-all
+stays in reach. `Table.RowAction` in the title cell makes the whole row clickable while its
+checkbox, links, and buttons stay their own targets.
+
+To hide columns, keep the hidden ones in state and leave out their `Head` and `Cell`s; a
+[Menu](/en/menu) of `CheckboxItem`s is the control (the "Hiding columns" example). With TanStack
+Table, drive the same items from `column.getIsVisible()` and `column.toggleVisibility()`. Group
+labels and add rows count the columns again by themselves.
+
 ### TanStack Table [#tanstack-table]
 
 Table is only the markup, so a headless library can drive it. Install it with
@@ -62,7 +95,7 @@ Table is only the markup, so a headless library can drive it. Install it with
 `Table.Head` and `Table.Cell`, using `table.FlexRender` for their content and the header, row, and
 cell ids as keys. To sort, put a button in `Table.Head` and set `aria-sort` on the `Head`. A header
 with controls must stay in sight, so the example sets `layout="table"` with `nowrap`: a narrow card
-scrolls instead of stacking, because stacking hides the header. The "TanStack Table"
+scrolls instead of stacking, because stacking hides the headings. The "TanStack Table"
 example adds a search, row selection, and pages.
 
 ## Examples [#examples]
@@ -90,6 +123,11 @@ drawn above the card.
 | <Part name="Panel" /> | `tr.ow-table__panel-row > td.ow-table__panel-cell` | `Table.ExpandablePanel`: one cell across every column; inside it `div.ow-table__panel`, whose height moves, and `div.ow-table__panel-content` |
 | <Part name="GroupLabel" /> | `tr.ow-table__group-row > th.ow-table__group-label` | `Table.GroupLabel`: the first row of a `Body`, one heading across every column that names its group |
 | <Part name="Footer" /> | `tfoot.ow-table__footer` | Closing rows, such as a total, in the sheet under a hairline |
+| <Part name="Group" /> | `tbody.ow-table__body[data-slot="table-group"]` | `Table.Group`: a row group that folds |
+| <Part name="GroupTrigger" /> | `button.ow-table__group-trigger` | In a Group, `Table.GroupLabel`'s button: `span.ow-table__group-chevron`, the label in `span.ow-table__group-text`, and the count |
+| <Part name="GroupCount" /> | `span.ow-table__group-count` | The `count` of a `GroupLabel` |
+| <Part name="AddRow" /> | `tr.ow-table__add-row > td.ow-table__add-cell > button.ow-table__add-button` | `Table.AddRow`: one button across every column, with `span.ow-table__add-icon` |
+| <Part name="RowAction" /> | `button.ow-table__action` | `Table.RowAction`: the row's title as a button or link whose hit area covers the row |
 
 ## API reference [#api]
 
@@ -125,10 +163,15 @@ drawn above the card.
 | --- | --- | --- |
 | `Table.Caption` | `caption` | `visuallyHidden`: hides it from sight and keeps the name |
 | `Table.Head` | `th` | `scope`: `"col"` in the header, `"row"` elsewhere |
-| `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Cell` | `thead`, `tbody`, `tfoot`, `tr`, `td` | None |
+| `Table.Header`, `Table.Body`, `Table.Footer` | `thead`, `tbody`, `tfoot` | None |
+| `Table.Row` | `tr` | `selected`: the selected look, `data-selected` |
+| `Table.Head`, `Table.Cell` | `th`, `td` | `fit`: the column is only as wide as its content |
+| `Table.Group` | `tbody` | `open`, `defaultOpen` (`true`), `onOpenChange(open, eventDetails)`; `eventDetails.cancel()` keeps the group as it is |
+| `Table.RowAction` | `button` | `render`, such as `<a href="..." />`, for a link |
+| `Table.AddRow` | `tr > td > button` | `onClick`, `disabled`, `children` (the label, `"Add row"`), `icon` (a plus; `null` for none), `colSpan` (all columns); `triggerProps`, for the button (`render={<a href="..." />}` for a link). `ref`, `render`, `className`, and other props go to the `tr` |
 | `Table.Expandable` | `tbody` | Collapsible.Root's: `open`, `defaultOpen`, `onOpenChange`, `disabled`. No `render`: it is always a `tbody` |
 | `Table.ExpandableTrigger` | `button` | Collapsible.Trigger's. Its children are the row's title, which names it; with no children it is named "Details" |
-| `Table.GroupLabel` | `tr > th` | `colSpan`, by default every column: it spans any table until the browser counts, as the panel's does. `ref`, `render`, and other props go to the `th` |
+| `Table.GroupLabel` | `tr > th` | `count`; `triggerProps`, for the button in a Group, `render` included (`preventDefault` in its `onClick` keeps the group as it is); `colSpan`, by default every column: it spans any table until the browser counts, as the panel's does. `ref`, `render`, and other props go to the `th` |
 | `Table.ExpandablePanel` | `tr > td > div` | Collapsible.Panel's (`keepMounted`, `hiddenUntilFound`), on the `div`; `colSpan` sets the columns it spans, counted from the table's first row by default. Until the browser has counted, on the server and before hydration, it spans any table, so the first paint is right; an explicit `colSpan` wins, and a table with `table-layout: fixed` should pass it, as the span would take a share of the width there |
 
 Every part takes `className`, `style`, `render`, and a `ref` to its element; other props pass
@@ -143,6 +186,17 @@ through as they are. The three Expandable parts take `className` and a `ref` (on
 | `data-open`, `data-closed` | On `div.ow-table__panel`, by its state |
 | `data-starting-style`, `data-ending-style` | On `div.ow-table__panel`, while it opens and closes |
 | `data-disabled` | On the ExpandableTrigger, with `disabled` |
+
+#### Data attributes of groups and selection
+
+| Attribute | Present when |
+| --- | --- |
+| `data-closed` | On a `Table.Group`'s `tbody`, while folded |
+| `data-folded` | On its rows and add row, while folded |
+| `data-folding` | On those rows, only while they fold or unfold |
+| `data-collapsible` | On a GroupLabel's `th` that holds a button |
+| `data-selected` | On a `Row` with `selected` |
+| `data-fit` | On a `Head` or `Cell` with `fit` |
 
 ### CSS classes
 
@@ -159,6 +213,10 @@ through as they are. The three Expandable parts take `className` and a `ref` (on
 | `ow-table__expandable` | Expandable, with `ow-table__body` |
 | `ow-table__trigger`, `ow-table__indicator` | ExpandableTrigger and its chevron |
 | `ow-table__group-row`, `ow-table__group-label` | GroupLabel: its row and its `th` |
+| `ow-table__group-trigger`, `ow-table__group-chevron`, `ow-table__group-text`, `ow-table__group-count` | In a Group, the label's button, its chevron, its text, and the count |
+| `ow-table__fold` | In a Group, the box around each value, whose height folds |
+| `ow-table__add-row`, `ow-table__add-cell`, `ow-table__add-button`, `ow-table__add-icon` | AddRow |
+| `ow-table__action` | RowAction |
 | `ow-table__panel-row`, `ow-table__panel-cell`, `ow-table__panel`, `ow-table__panel-content` | ExpandablePanel: its row, its cell, the box that moves (with `ow-collapsible__panel`), and the content |
 
 ## Accessibility [#accessibility]
@@ -169,7 +227,8 @@ It is a real table, so assistive technology gets its rows, columns, and headings
   already.
 - `Head` in the header has `scope="col"`, so each cell is read with its column.
 - Stacked, the table keeps its table roles and the header row stays for screen readers, so the
-  structure does not change when the width does.
+  structure does not change when the width does. A heading with `fit`, such as select-all, stays in
+  sight above the rows, so no control takes focus unseen.
 - Wider than the card, the card scrolls and takes the Tab key (`role="region"`, named by the
   Caption, `aria-label`, or `aria-labelledby`), and the arrow keys scroll it. When nothing
   overflows it is not in the tab order.
@@ -184,8 +243,25 @@ It is a real table, so assistive technology gets its rows, columns, and headings
   in the page, so it is neither read nor in the tab order.
 - A GroupLabel is a `th` with `scope="rowgroup"`, so each cell of its group is read with the
   group's name.
-- In forced colors, the hairlines and the card's edge take the system text color, and the trigger's
-  focus ring is the Highlight color.
+- In a `Table.Group` the label is a real `button` inside the group's heading cell, so the cell keeps
+  `scope="rowgroup"`. It has `aria-expanded` and `aria-controls` (the rows it folds), and Enter or
+  Space folds them. Folded rows are `inert` and hidden at once, so they are out of the tab order and
+  not read; if focus was in them, it moves to the button.
+- A selected row is only a look: say it with a checkbox, named after its row. Rows of a `table` have
+  no `aria-selected`.
+- A `RowAction` is named by the row's title. Its hit area covers the row, and the row's other
+  buttons, links, and checkboxes stay above it.
+- The add button is named by its label, and in a Group the group's label describes it, so buttons
+  with the same name can be told apart. Its plus is hidden from screen readers.
+- In forced colors, the hairlines and the card's edge take the system text color, the focus rings
+  are the Highlight color, and a selected row has a Highlight edge at its start, as the tint is gone.
+
+### Labels and translation [#labels]
+
+| Text | Default | Override |
+| --- | --- | --- |
+| The ExpandableTrigger with no children | "Details" | `aria-label` |
+| AddRow's label | "Add row" | `children` |
 
 ## Theming [#theming]
 
@@ -202,6 +278,7 @@ Table reads these theme tokens. Set one on a table, or on anything around it.
 | `--ow-muted` | The headings and the Caption |
 | `--ow-line` | The hairlines |
 | `--ow-focus` | The focus ring of a scrolling table |
+| `--ow-accent` | The tint of a selected row |
 
 <ForMode mode="isolated">
 
@@ -214,8 +291,14 @@ Table does not style `code` or other content in cells; do that in your own CSS. 
 
 ## Motion [#motion]
 
-Table's own parts do not move: its fades are static gradients. The scrollbar fades in and out as in
+The card and its fades are still. The scrollbar fades in and out as in
 [Scroll Area](/en/scroll-area), and only its opacity moves.
+
+The rows of a `Table.Group` fold in 300ms on `--ow-ease-drawer`: each value's box closes to no
+height with its paddings and hairline, the value fades, and the chevron turns on the Core spring.
+The columns keep their widths all the way, since folded cells still count toward them. Nothing moves
+on the first mount or when the layout changes, and with `prefers-reduced-motion` the group folds at
+once.
 
 A row that opens moves as a [Collapsible](/en/collapsible): the panel's height opens and closes in
 300ms on `--ow-ease-drawer` while its content fades, and the trigger's chevron turns from down to

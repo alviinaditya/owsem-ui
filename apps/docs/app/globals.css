@@ -5383,6 +5383,98 @@ body {
 }
 
 /* Table with TanStack Table: the search and the count, sort buttons, and the stacked rows. */
+/* Table's task list, column menu, and folding groups: the sample's tasks.css. */
+.demo-tasks {
+  display: grid;
+  gap: 12px;
+}
+
+.demo-tasks-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.demo-tasks-opened {
+  color: var(--ow-muted);
+  font-size: 0.8125rem;
+}
+
+.demo-tasks-bar > button {
+  margin-inline-start: auto;
+}
+
+.demo-tasks-group,
+.demo-tasks-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A ring by status: dashed, half, three quarters, and checked. */
+.demo-tasks-status {
+  inline-size: 14px;
+  block-size: 14px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.demo-tasks-status path {
+  stroke: none;
+}
+
+.demo-tasks-status[data-status="1"] {
+  color: var(--ow-warning);
+}
+
+.demo-tasks-status[data-status="2"] {
+  color: var(--ow-accent);
+}
+
+.demo-tasks-status[data-status="3"] {
+  color: var(--ow-good);
+}
+
+.demo-tasks-status .demo-tasks-check {
+  fill: none;
+  stroke: currentColor;
+}
+
+/* Three bars that climb. */
+.demo-tasks-priority {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 12px;
+}
+
+.demo-tasks-priority > span {
+  inline-size: 3px;
+  block-size: 4px;
+  border-radius: 1px;
+  background: color-mix(in oklab, var(--ow-fg) 18%, transparent);
+}
+
+.demo-tasks-priority > span:nth-child(2) {
+  block-size: 8px;
+}
+
+.demo-tasks-priority > span:nth-child(3) {
+  block-size: 12px;
+}
+
+.demo-tasks-priority > span[data-on] {
+  background: var(--ow-fg);
+}
+
+.demo-tasks-avatar {
+  inline-size: 20px;
+  block-size: 20px;
+  font-size: 0.625rem;
+}
+
 .demo-tanstack {
   display: grid;
   gap: 12px;

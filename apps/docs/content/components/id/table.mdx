@@ -55,6 +55,39 @@ Tabel yang tampil per halaman menaruh pager-nya di `Footer`, dalam satu `Cell` d
 selebar semua kolom; contoh "Dengan halaman" memakai [Pagination](/id/pagination) dan
 [Select](/id/select) untuk baris per halaman.
 
+### Grup yang melipat, baris tambah, dan pilihan [#groups]
+
+Pakai `Table.Group` di tempat `Body`, dan `Table.GroupLabel`-nya menjadi tombol yang melipat baris
+di bawahnya. `count` tampil di samping label, dan `Table.AddRow` menutup sebuah grup (atau `Body`)
+dengan tombol tenang selebar tabel.
+
+```tsx
+<Table.Group>
+  <Table.GroupLabel count={1}>Akan dikerjakan</Table.GroupLabel>
+  <Table.Row selected>
+    <Table.Cell fit>
+      <Checkbox.Root aria-label="Pilih Rencanakan peluncuran" defaultChecked />
+    </Table.Cell>
+    <Table.Cell>
+      <Table.RowAction onClick={open}>Rencanakan peluncuran</Table.RowAction>
+    </Table.Cell>
+  </Table.Row>
+  <Table.AddRow onClick={add}>Tambah tugas</Table.AddRow>
+</Table.Group>
+```
+
+`selected` pada `Row` mewarnainya; checkbox-lah yang menyatakannya, jadi pertahankan (pilih semua
+adalah checkbox di header, dengan `indeterminate` saat hanya sebagian terpilih). `fit` pada `Head`
+atau `Cell` membuat kolomnya hanya selebar isinya, jadi kolom checkbox tidak pernah bergeser; saat
+bertumpuk, sel pertama yang fit berada di samping judul, dan header yang berisi sel fit tetap tampil sebagai bilah sel fit-nya,
+jadi pilih semua tetap terjangkau. `Table.RowAction` di sel judul membuat
+seluruh baris bisa diklik, sementara checkbox, link, dan tombolnya tetap menjadi target sendiri.
+
+Untuk menyembunyikan kolom, simpan yang tersembunyi di state dan jangan gambar `Head` serta `Cell`
+miliknya; kontrolnya sebuah [Menu](/id/menu) berisi `CheckboxItem` (contoh "Menyembunyikan kolom").
+Dengan TanStack Table, gerakkan item yang sama dari `column.getIsVisible()` dan
+`column.toggleVisibility()`. Label grup dan baris tambah menghitung ulang kolomnya sendiri.
+
 ### TanStack Table [#tanstack-table]
 
 Table hanya mengurus markup, jadi library headless bisa menggerakkannya. Pasang dengan
@@ -63,7 +96,7 @@ dan `Table.Cell`, memakai `table.FlexRender` untuk isinya serta id judul, baris,
 key. Untuk mengurutkan, taruh tombol di dalam `Table.Head` dan beri `aria-sort` pada `Head`-nya.
 Judul yang berisi kontrol harus tetap terlihat, jadi contohnya memakai `layout="table"` dengan
 `nowrap`: di kartu yang sempit tabel menggulir, bukan bertumpuk, karena bertumpuk menyembunyikan
-judul. Contoh
+judul kolom. Contoh
 "TanStack Table" menambahkan pencarian, pilihan baris, dan halaman.
 
 ## Contoh [#examples]
@@ -91,6 +124,11 @@ di atas kartu.
 | <Part name="Panel" /> | `tr.ow-table__panel-row > td.ow-table__panel-cell` | `Table.ExpandablePanel`: satu sel selebar semua kolom; di dalamnya `div.ow-table__panel`, yang tingginya bergerak, dan `div.ow-table__panel-content` |
 | <Part name="GroupLabel" /> | `tr.ow-table__group-row > th.ow-table__group-label` | `Table.GroupLabel`: baris pertama sebuah `Body`, satu judul selebar semua kolom yang menamai kelompoknya |
 | <Part name="Footer" /> | `tfoot.ow-table__footer` | Baris penutup, seperti total, di dalam lembaran di bawah garis tipis |
+| <Part name="Group" /> | `tbody.ow-table__body[data-slot="table-group"]` | `Table.Group`: kelompok baris yang melipat |
+| <Part name="GroupTrigger" /> | `button.ow-table__group-trigger` | Di dalam Group, tombol milik `Table.GroupLabel`: `span.ow-table__group-chevron`, label di `span.ow-table__group-text`, dan jumlahnya |
+| <Part name="GroupCount" /> | `span.ow-table__group-count` | `count` milik `GroupLabel` |
+| <Part name="AddRow" /> | `tr.ow-table__add-row > td.ow-table__add-cell > button.ow-table__add-button` | `Table.AddRow`: satu tombol selebar semua kolom, dengan `span.ow-table__add-icon` |
+| <Part name="RowAction" /> | `button.ow-table__action` | `Table.RowAction`: judul baris sebagai tombol atau link yang area kliknya menutupi baris |
 
 ## Referensi API [#api]
 
@@ -126,10 +164,15 @@ di atas kartu.
 | --- | --- | --- |
 | `Table.Caption` | `caption` | `visuallyHidden`: menyembunyikannya dari pandangan dan tetap jadi nama |
 | `Table.Head` | `th` | `scope`: `"col"` di header, `"row"` di tempat lain |
-| `Table.Header`, `Table.Body`, `Table.Footer`, `Table.Row`, `Table.Cell` | `thead`, `tbody`, `tfoot`, `tr`, `td` | Tidak ada |
+| `Table.Header`, `Table.Body`, `Table.Footer` | `thead`, `tbody`, `tfoot` | Tidak ada |
+| `Table.Row` | `tr` | `selected`: tampilan terpilih, `data-selected` |
+| `Table.Head`, `Table.Cell` | `th`, `td` | `fit`: kolom hanya selebar isinya |
+| `Table.Group` | `tbody` | `open`, `defaultOpen` (`true`), `onOpenChange(open, eventDetails)`; `eventDetails.cancel()` membiarkan grup seperti adanya |
+| `Table.RowAction` | `button` | `render`, seperti `<a href="..." />`, untuk link |
+| `Table.AddRow` | `tr > td > button` | `onClick`, `disabled`, `children` (labelnya, `"Add row"`), `icon` (tanda plus; `null` tanpa ikon), `colSpan` (semua kolom); `triggerProps`, untuk tombolnya (`render={<a href="..." />}` untuk link). `ref`, `render`, `className`, dan prop lain diteruskan ke `tr` |
 | `Table.Expandable` | `tbody` | Milik Collapsible.Root: `open`, `defaultOpen`, `onOpenChange`, `disabled`. Tanpa `render`: selalu sebuah `tbody` |
 | `Table.ExpandableTrigger` | `button` | Milik Collapsible.Trigger. Children-nya adalah judul baris, yang menjadi namanya; tanpa children ia bernama "Details" |
-| `Table.GroupLabel` | `tr > th` | `colSpan`, bawaannya semua kolom: mencakup tabel selebar apa pun sampai browser menghitung, seperti milik panel. `ref`, `render`, dan prop lain diteruskan ke `th` |
+| `Table.GroupLabel` | `tr > th` | `count`; `triggerProps`, untuk tombol di dalam Group, termasuk `render` (`preventDefault` pada `onClick`-nya membiarkan grup seperti adanya); `colSpan`, bawaannya semua kolom: mencakup tabel selebar apa pun sampai browser menghitung, seperti milik panel. `ref`, `render`, dan prop lain diteruskan ke `th` |
 | `Table.ExpandablePanel` | `tr > td > div` | Milik Collapsible.Panel (`keepMounted`, `hiddenUntilFound`), pada `div`; `colSpan` mengatur jumlah kolom yang dicakup, bawaannya dihitung dari baris pertama tabel. Sebelum browser menghitung, di server dan sebelum hidrasi, ia mencakup tabel selebar apa pun, jadi tampilan pertamanya sudah benar; `colSpan` yang eksplisit menang, dan tabel dengan `table-layout: fixed` sebaiknya memberikannya, karena di sana span itu mengambil bagian lebar |
 
 Setiap bagian menerima `className`, `style`, `render`, dan `ref` ke elemennya; prop lain diteruskan
@@ -144,6 +187,17 @@ apa adanya. Tiga bagian Expandable menerima `className` dan `ref` (pada `tbody`,
 | `data-open`, `data-closed` | Di `div.ow-table__panel`, sesuai keadaannya |
 | `data-starting-style`, `data-ending-style` | Di `div.ow-table__panel`, selama ia membuka dan menutup |
 | `data-disabled` | Di ExpandableTrigger, dengan `disabled` |
+
+#### Data attribute grup dan pilihan
+
+| Atribut | Ada saat |
+| --- | --- |
+| `data-closed` | Di `tbody` milik `Table.Group`, selama terlipat |
+| `data-folded` | Di baris dan baris tambahnya, selama terlipat |
+| `data-folding` | Di baris itu, hanya selama melipat atau membuka |
+| `data-collapsible` | Di `th` GroupLabel yang memuat tombol |
+| `data-selected` | Di `Row` dengan `selected` |
+| `data-fit` | Di `Head` atau `Cell` dengan `fit` |
 
 ### Kelas CSS
 
@@ -160,6 +214,10 @@ apa adanya. Tiga bagian Expandable menerima `className` dan `ref` (pada `tbody`,
 | `ow-table__expandable` | Expandable, bersama `ow-table__body` |
 | `ow-table__trigger`, `ow-table__indicator` | ExpandableTrigger dan chevronnya |
 | `ow-table__group-row`, `ow-table__group-label` | GroupLabel: barisnya dan `th`-nya |
+| `ow-table__group-trigger`, `ow-table__group-chevron`, `ow-table__group-text`, `ow-table__group-count` | Di dalam Group, tombol label, chevronnya, teksnya, dan jumlahnya |
+| `ow-table__fold` | Di dalam Group, kotak di sekitar tiap nilai, yang tingginya melipat |
+| `ow-table__add-row`, `ow-table__add-cell`, `ow-table__add-button`, `ow-table__add-icon` | AddRow |
+| `ow-table__action` | RowAction |
 | `ow-table__panel-row`, `ow-table__panel-cell`, `ow-table__panel`, `ow-table__panel-content` | ExpandablePanel: barisnya, selnya, kotak yang bergerak (bersama `ow-collapsible__panel`), dan isinya |
 
 ## Aksesibilitas [#accessibility]
@@ -170,7 +228,8 @@ Ini tabel sungguhan, jadi teknologi bantu mendapat baris, kolom, dan judulnya.
   sudah menyebutnya.
 - `Head` di header punya `scope="col"`, jadi tiap sel dibaca bersama kolomnya.
 - Saat bertumpuk, tabel tetap punya role tabelnya dan baris header tetap ada untuk pembaca layar,
-  jadi strukturnya tidak berubah saat lebarnya berubah.
+  jadi strukturnya tidak berubah saat lebarnya berubah. Judul ber-`fit`, seperti pilih semua, tetap
+  terlihat di atas baris, jadi tidak ada kontrol yang menerima fokus tanpa terlihat.
 - Lebih lebar dari kartu, kartu menggulir dan menerima tombol Tab (`role="region"`, dinamai Caption,
   `aria-label`, atau `aria-labelledby`), dan tombol panah menggulirnya. Bila tidak ada yang meluap,
   ia tidak masuk urutan tab.
@@ -185,8 +244,25 @@ Ini tabel sungguhan, jadi teknologi bantu mendapat baris, kolom, dan judulnya.
   ada di halaman, jadi tidak dibaca dan tidak masuk urutan tab.
 - GroupLabel adalah `th` dengan `scope="rowgroup"`, jadi tiap sel di kelompoknya dibacakan bersama
   nama kelompok itu.
-- Pada forced colors, garis tipis dan tepi kartu memakai warna teks sistem, dan cincin fokus
-  trigger memakai warna Highlight.
+- Di dalam `Table.Group`, labelnya `button` sungguhan di dalam sel judul grup, jadi selnya tetap
+  `scope="rowgroup"`. Ia punya `aria-expanded` dan `aria-controls` (baris yang dilipatnya), dan
+  Enter atau Spasi melipatnya. Baris terlipat langsung `inert` dan tersembunyi, jadi keluar dari
+  urutan tab dan tidak dibacakan; bila fokus ada di dalamnya, fokus pindah ke tombol itu.
+- Baris terpilih hanya tampilan: nyatakan dengan checkbox yang dinamai sesuai barisnya. Baris di
+  `table` tidak punya `aria-selected`.
+- `RowAction` dinamai judul barisnya. Area kliknya menutupi baris, dan tombol, link, serta checkbox
+  lain di baris itu tetap di atasnya.
+- Tombol tambah dinamai labelnya, dan di dalam Group label grup menjadi deskripsinya, jadi tombol
+  dengan nama sama bisa dibedakan. Tanda plusnya disembunyikan dari pembaca layar.
+- Pada forced colors, garis tipis dan tepi kartu memakai warna teks sistem, cincin fokus memakai
+  warna Highlight, dan baris terpilih mendapat tepi Highlight di awalnya, karena tint-nya hilang.
+
+### Label dan terjemahan [#labels]
+
+| Teks | Bawaan | Ganti dengan |
+| --- | --- | --- |
+| ExpandableTrigger tanpa children | "Details" | `aria-label` |
+| Label AddRow | "Add row" | `children` |
 
 ## Tema [#theming]
 
@@ -203,6 +279,7 @@ Table membaca token tema ini. Atur satu pada sebuah tabel, atau pada apa pun di 
 | `--ow-muted` | Judul kolom dan Caption |
 | `--ow-line` | Garis tipis |
 | `--ow-focus` | Cincin fokus tabel yang menggulir |
+| `--ow-accent` | Tint baris terpilih |
 
 <ForMode mode="isolated">
 
@@ -215,8 +292,14 @@ Table tidak menata `code` atau isi lain di sel; lakukan di CSS Anda sendiri. Jar
 
 ## Gerak [#motion]
 
-Part Table sendiri tidak bergerak: pudarnya adalah gradien statis. Scrollbar memudar masuk dan keluar
-seperti di [Scroll Area](/id/scroll-area), dan hanya opasitasnya yang bergerak.
+Kartu dan pudarnya diam. Scrollbar memudar masuk dan keluar seperti di
+[Scroll Area](/id/scroll-area), dan hanya opasitasnya yang bergerak.
+
+Baris milik `Table.Group` melipat dalam 300ms memakai `--ow-ease-drawer`: kotak tiap nilai menutup
+sampai tanpa tinggi bersama padding dan garis tipisnya, nilainya memudar, dan chevron berbalik
+dengan pegas Core. Lebar kolom tetap selama itu, karena sel yang terlipat masih ikut dihitung. Tidak
+ada yang bergerak saat pertama tampil atau saat tata letak berubah, dan dengan
+`prefers-reduced-motion` grup melipat seketika.
 
 Baris yang bisa dibuka bergerak seperti [Collapsible](/id/collapsible): tinggi panel membuka dan
 menutup dalam 300ms memakai `--ow-ease-drawer` sementara isinya memudar, dan chevron trigger berbalik

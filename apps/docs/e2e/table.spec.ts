@@ -12,6 +12,10 @@ pageTests("table", {
     "Grouped rows",
     "With pages",
     "TanStack Table",
+    "Task list",
+    "Collapsible groups",
+    "Add row",
+    "Hiding columns",
   ],
   parts: [
     "Root",
@@ -26,6 +30,11 @@ pageTests("table", {
     "Panel",
     "GroupLabel",
     "Footer",
+    "Group",
+    "GroupTrigger",
+    "GroupCount",
+    "AddRow",
+    "RowAction",
   ],
   specimen: ".ow-table__cell",
 });
@@ -206,4 +215,71 @@ test("TanStack Table: headings sort, the search filters, rows select, and pages 
   await expect(first).toContainText("INV-006");
   await stage.getByRole("button", { name: "Previous", exact: true }).click();
   await expect(first).toContainText("INV-001");
+});
+
+test("a group folds by click and by keyboard, and its folded rows cannot be focused", async ({
+  page,
+}) => {
+  await visit(page, "/en/table");
+  await pick(page, "Task list");
+  const stage = demo(page);
+  const toDo = stage.getByRole("button", { name: "To do 3", exact: true });
+  const box = stage.getByRole("checkbox", { name: "Select Design the pricing page", exact: true });
+  await expect(toDo).toHaveAttribute("aria-expanded", "true");
+  await toDo.click();
+  await expect(toDo).toHaveAttribute("aria-expanded", "false");
+  await expect(box).toHaveCount(0);
+  await toDo.focus();
+  await page.keyboard.press("Tab");
+  await expect(stage.getByRole("button", { name: "In progress 2", exact: true })).toBeFocused();
+  await toDo.press("Enter");
+  await expect(toDo).toHaveAttribute("aria-expanded", "true");
+  await expect(box).toBeVisible();
+  await toDo.press("Space");
+  await expect(toDo).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the add row adds a task to its group", async ({ page }) => {
+  await visit(page, "/en/table");
+  await pick(page, "Task list");
+  const stage = demo(page);
+  await stage.getByRole("button", { name: "Add task", exact: true }).first().click();
+  await expect(stage.getByRole("button", { name: "To do 4", exact: true })).toBeVisible();
+  await expect(stage.getByRole("button", { name: "New task 10", exact: true })).toBeVisible();
+});
+
+test("the column menu hides a column and leaves no cell behind", async ({ page }) => {
+  await visit(page, "/en/table");
+  await pick(page, "Task list");
+  const stage = demo(page);
+  const heads = stage.getByRole("columnheader");
+  await expect(heads).toHaveCount(6);
+  await stage.getByRole("button", { name: "Columns", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Assignee", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(heads).toHaveCount(5);
+  await expect(stage.getByRole("columnheader", { name: "Assignee", exact: true })).toHaveCount(0);
+  await expect(stage.locator('[data-slot="table-group-label"]').first()).toHaveAttribute(
+    "colspan",
+    "5",
+  );
+});
+
+test("select-all is mixed while some rows are selected, then selects them all", async ({
+  page,
+}) => {
+  await visit(page, "/en/table");
+  await pick(page, "Task list");
+  const stage = demo(page);
+  const all = stage.getByRole("checkbox", { name: "Select all tasks", exact: true });
+  await stage
+    .getByRole("checkbox", { name: "Select Design the pricing page", exact: true })
+    .click();
+  await expect(all).toHaveAttribute("aria-checked", "mixed");
+  await expect(stage.locator("tr[data-selected]")).toHaveCount(1);
+  await all.click();
+  await expect(all).toHaveAttribute("aria-checked", "true");
+  await expect(stage.locator("tr[data-selected]")).toHaveCount(9);
+  await stage.getByRole("button", { name: "Test the checkout flow", exact: true }).click();
+  await expect(stage.getByRole("status")).toHaveText("Opened: Test the checkout flow");
 });

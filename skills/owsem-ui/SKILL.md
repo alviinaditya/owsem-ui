@@ -2391,10 +2391,54 @@ import { Table } from "owsem-ui/owsem"; // or "@/components/owsem/table"
 - Groups: a `Body` per group, `Table.GroupLabel` first (`<Table.GroupLabel>November 2026</Table.GroupLabel>`):
   a `th scope="rowgroup"` across every column (`colSpan` as the panel's), a band of the tint with
   12px muted text. Rows that open cannot be in a group: `Expandable` is a `tbody` of its own.
+- Folding groups: `Table.Group` (`open`, `defaultOpen` true, `onOpenChange(open, eventDetails)`,
+  where `eventDetails.cancel()` refuses) in place of `Body`; its `GroupLabel` becomes a button with a
+  chevron (`count` shows beside the label; `triggerProps` reaches the button, `render` too). Folded
+  rows are `inert`, focus in them moves to the button, and the columns keep their widths.
+- `Table.AddRow`: a last row in a `Group` or `Body` with one button across the table (`onClick`,
+  `disabled`, `children` as the label, default "Add row"; `icon`, `colSpan`). `className`, `style`,
+  `ref`, and `render` are the row's, `triggerProps` the button's
+  (`triggerProps={{ render: <a href="..." /> }}` for a link). In a `Group` the label describes it.
+- Selection: `<Table.Row selected>` tints the row; say it with a `Checkbox` (select-all in the header
+  with `indeterminate`). `fit` on `Head`/`Cell` makes the column as narrow as its content; stacked,
+  a fit first cell sits beside the title, and a header with a fit cell stays as a bar of its fit
+  cells (select-all). `Table.RowAction` around the title makes the row clickable
+  (`render={<a href="..." />}` for a link); checkboxes and buttons stay their own targets.
+- Hiding columns: keep the hidden ones in state and leave out their `Head` and `Cell`s, toggled from
+  a `Menu` of `CheckboxItem`s (with TanStack, `column.toggleVisibility()`). No helper is needed.
+
+```tsx
+import { Checkbox } from "owsem-ui/base";
+import { Table } from "owsem-ui/owsem";
+
+export function Tasks({ done, onDone, onOpen, onAdd }: {
+  done: boolean;
+  onDone: (done: boolean) => void;
+  onOpen: () => void;
+  onAdd: () => void;
+}) {
+  return (
+    <Table.Root layout="table" aria-label="Tasks">
+      <Table.Group>
+        <Table.GroupLabel count={1}>To do</Table.GroupLabel>
+        <Table.Row selected={done}>
+          <Table.Cell fit>
+            <Checkbox.Root aria-label="Select Plan" checked={done} onCheckedChange={onDone} />
+          </Table.Cell>
+          <Table.Cell>
+            <Table.RowAction onClick={onOpen}>Plan</Table.RowAction>
+          </Table.Cell>
+        </Table.Row>
+        <Table.AddRow onClick={onAdd}>Add task</Table.AddRow>
+      </Table.Group>
+    </Table.Root>
+  );
+}
+```
 - Paging: put the range, a `Select size="sm"` for the rows per page, and `Pagination size="sm"` in
   one `Table.Cell colSpan={columns}` in `Table.Footer`; go back to page 1 when the page size changes.
 - Reads `--ow-panel`, `--ow-surface-shadow`, `--ow-radius`, `--ow-fg`, `--ow-muted`, `--ow-line`,
-  and `--ow-focus`. It does not style `code` in cells; do that in your CSS.
+  `--ow-focus`, and `--ow-accent` (a selected row). It does not style `code` in cells; do that in your CSS.
 
 ### Table of Contents
 

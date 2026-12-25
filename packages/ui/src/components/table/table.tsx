@@ -5,7 +5,10 @@ import { useRender } from "@base-ui/react/use-render";
 import {
   type ComponentPropsWithRef,
   createContext,
+  type FocusEvent,
   type ReactElement,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -43,6 +46,99 @@ const TableContext = createContext<TableContextValue>({
 });
 type Section = "head" | "body" | "foot";
 const SectionContext = createContext<Section>("body");
+
+/** How `Table.Group`'s `onOpenChange` learns why, as `Table.Expandable`'s does. */
+export type TableGroupChangeEventDetails = BaseCollapsible.Root.ChangeEventDetails;
+
+function changeDetails(event: MouseEvent, trigger: Element): TableGroupChangeEventDetails {
+  let canceled = false;
+  let propagates = false;
+  return {
+    reason: "trigger-press",
+    event,
+    trigger,
+    cancel: () => {
+      canceled = true;
+    },
+    allowPropagation: () => {
+      propagates = true;
+    },
+    get isCanceled() {
+      return canceled;
+    },
+    get isPropagationAllowed() {
+      return propagates;
+    },
+  };
+}
+
+interface FoldContextValue {
+  open: boolean;
+  /** While the rows fold or unfold: the only time they transition. */
+  folding: boolean;
+  /** The id of the label's text, which describes the add row's button. */
+  labelId: string;
+  /** Adds a row's id; returns its removal. */
+  addRow: (id: string) => () => void;
+  toggle: (event: MouseEvent, trigger: Element) => void;
+}
+
+/** The collapsible group around, if any: `Table.Group`'s. */
+const FoldContext = createContext<FoldContextValue | null>(null);
+/** Whether there is one, apart, so the cells render again for nothing else. */
+const InGroupContext = createContext(false);
+/** The ids of the rows that fold, for the trigger's `aria-controls`: only the label reads them. */
+const RowsContext = createContext<readonly string[]>([]);
+
+/** What a row of a Group carries so it folds; nothing outside a Group. */
+function useFold(ownId: string | undefined) {
+  const group = useContext(FoldContext);
+  const generated = useId();
+  const id = ownId ?? generated;
+  const addRow = group?.addRow;
+  useLayoutEffect(() => addRow?.(id), [addRow, id]);
+  if (!group) return { id: ownId };
+  return {
+    id,
+    "data-folded": group.open ? undefined : "",
+    "data-folding": group.folding ? "" : undefined,
+    // Out of the tab order and hidden from assistive technology at once, while it still folds.
+    inert: !group.open,
+  };
+}
+
+/** In a Group, the box whose height folds around a cell's value. */
+function useFoldBox(value: ReactNode): ReactNode {
+  return useContext(InGroupContext) ? (
+    <span data-slot="table-fold" className={tableSlots.fold}>
+      {value}
+    </span>
+  ) : (
+    value
+  );
+}
+
+// The most a cell can span (HTML clamps colSpan to 1000). A span past the last column adds no
+// column to an automatic layout without border spacing, so it covers any table until counted. With
+// `table-layout: fixed` it would, so such a table passes `colSpan`.
+const ANY_TABLE = 1000;
+
+/** The table's columns, counted by its Root for the cells that span them all. */
+const ColumnsContext = createContext(ANY_TABLE);
+
+/** Rows of a table that are not a full row of their own: a panel's, a group's label. */
+const SPANNING = new Set(["table-panel-row", "table-group-row", "table-add-row"]);
+
+/** The columns of the first row of cells, the header's when there is one. */
+function countColumns(table: HTMLTableElement): number {
+  for (const row of table.rows) {
+    if (SPANNING.has(row.dataset.slot ?? "")) continue;
+    let count = 0;
+    for (const cell of row.cells) count += cell.colSpan;
+    return Math.max(1, count);
+  }
+  return ANY_TABLE;
+}
 
 /** In a stacked table the display types are overridden, so the table roles are stated again. */
 const useRole = (role: string) => (useContext(TableContext).stacked ? role : undefined);
@@ -119,6 +215,19 @@ export function TableRoot({
     return () => observer.disconnect();
   }, [layout, stackBelow]);
 
+  // Counted again when rows or cells come and go, whichever part rendered them. On the server, and
+  // until this count, a spanning cell covers any table, so the first paint is right.
+  const [columns, setColumns] = useState(ANY_TABLE);
+  useLayoutEffect(() => {
+    const table = scroller.current?.querySelector("table");
+    if (!table) return;
+    const count = () => setColumns(countColumns(table));
+    count();
+    const observer = new MutationObserver(count);
+    observer.observe(table, { childList: true, subtree: true, attributeFilter: ["colspan"] });
+    return () => observer.disconnect();
+  }, []);
+
   // Whether it scrolls, for the keyboard stop's name; and the Caption's id.
   const [captionId, setCaptionId] = useState<string>();
   useEffect(() => {
@@ -145,41 +254,47 @@ export function TableRoot({
     "aria-labelledby": name,
   };
   const { className: tableClass, role, ...table } = tableProps ?? {};
+  const card = useRender({
+    defaultTagName: "div",
+    render,
+    ref: merged,
+    props: {
+      "data-slot": "table",
+      ...props,
+      className: cn(tableVariants({ size }), className),
+      "data-layout": stacked ? "stack" : "table",
+      "data-size": size,
+      "data-nowrap": nowrap ? "" : undefined,
+      children: (
+        <ScrollAreaRoot data-slot="table-scroller" className={tableSlots.scroller} fade>
+          {/* Scroll Area's Viewport takes the keyboard stop only while it scrolls. */}
+          <ScrollAreaViewport
+            ref={scroller}
+            className={tableSlots.scroll}
+            {...(overflowing ? region : null)}
+          >
+            <table
+              data-slot="table-table"
+              {...table}
+              className={cn(tableSlots.table, tableClass)}
+              role={role ?? (stacked ? "table" : undefined)}
+            >
+              {children}
+            </table>
+          </ScrollAreaViewport>
+          <ScrollAreaScrollbar orientation="horizontal" />
+        </ScrollAreaRoot>
+      ),
+    },
+  });
+  // A table inside a cell of a Group is its own: nothing in it folds with the rows around it.
   return (
     <TableContext.Provider value={context}>
-      {useRender({
-        defaultTagName: "div",
-        render,
-        ref: merged,
-        props: {
-          "data-slot": "table",
-          ...props,
-          className: cn(tableVariants({ size }), className),
-          "data-layout": stacked ? "stack" : "table",
-          "data-size": size,
-          "data-nowrap": nowrap ? "" : undefined,
-          children: (
-            <ScrollAreaRoot data-slot="table-scroller" className={tableSlots.scroller} fade>
-              {/* Scroll Area's Viewport takes the keyboard stop only while it scrolls. */}
-              <ScrollAreaViewport
-                ref={scroller}
-                className={tableSlots.scroll}
-                {...(overflowing ? region : null)}
-              >
-                <table
-                  data-slot="table-table"
-                  {...table}
-                  className={cn(tableSlots.table, tableClass)}
-                  role={role ?? (stacked ? "table" : undefined)}
-                >
-                  {children}
-                </table>
-              </ScrollAreaViewport>
-              <ScrollAreaScrollbar orientation="horizontal" />
-            </ScrollAreaRoot>
-          ),
-        },
-      })}
+      <ColumnsContext.Provider value={columns}>
+        <FoldContext.Provider value={null}>
+          <InGroupContext.Provider value={false}>{card}</InGroupContext.Provider>
+        </FoldContext.Provider>
+      </ColumnsContext.Provider>
     </TableContext.Provider>
   );
 }
@@ -286,6 +401,127 @@ export function TableExpandable({ className, ...props }: TableExpandableProps): 
   );
 }
 
+export interface TableGroupProps extends Omit<useRender.ComponentProps<"tbody">, "className"> {
+  className?: string | undefined;
+  /** Whether its rows show, when controlled. */
+  open?: boolean | undefined;
+  /** Whether its rows show at first. @default true */
+  defaultOpen?: boolean | undefined;
+  /** Called when the label's button asks to open or close; `eventDetails.cancel()` refuses. */
+  onOpenChange?: ((open: boolean, eventDetails: TableGroupChangeEventDetails) => void) | undefined;
+}
+
+/**
+ * A group of rows that folds: a row group (`tbody`) whose `GroupLabel` becomes a button, folding
+ * the rows and the add row under it. Folded rows keep their cells' widths, so the columns never
+ * move, and leave the tab order and the accessibility tree. Put it where a `Body` would go.
+ */
+export function TableGroup({
+  className,
+  render,
+  open: openProp,
+  defaultOpen = true,
+  onOpenChange,
+  onFocus,
+  onBlur,
+  ref,
+  ...props
+}: TableGroupProps): ReactElement {
+  const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  const open = openProp ?? ownOpen;
+  // Set in the render that changes `open`, so the rows have their transition when they change; a
+  // mount or a change of layout never animates.
+  const [shown, setShown] = useState(open);
+  // The state the rows are on their way to, while they move.
+  const [target, setTarget] = useState<boolean | null>(null);
+  if (shown !== open) {
+    setShown(open);
+    setTarget(open);
+  }
+  const folding = target !== null;
+  const body = useRef<HTMLTableSectionElement | null>(null);
+  const merged = useMergedRefs(body, ref);
+  useEffect(() => {
+    const el = body.current;
+    if (!el || target === null) return;
+    let live = true;
+    // Only transitions: a spinner in a cell never finishes. With reduced motion there are none.
+    const moving = el
+      .getAnimations({ subtree: true })
+      .filter((animation) => "transitionProperty" in animation);
+    Promise.allSettled(moving.map((animation) => animation.finished)).then(() => {
+      if (live) setTarget(null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [target]);
+
+  // Focus inside a row that folds goes to the group's button, not to the document's start. It is
+  // remembered, since a browser may take it from an inert row before this effect runs.
+  const held = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    const el = body.current;
+    const focused = held.current;
+    if (open || !el || !focused?.closest("[data-folded]")) return;
+    const active = el.ownerDocument.activeElement;
+    if (active !== focused && active !== el.ownerDocument.body) return;
+    el.querySelector<HTMLElement>(
+      ':scope > [data-slot="table-group-row"] [data-slot="table-group-trigger"]',
+    )?.focus();
+  }, [open]);
+
+  const [rows, setRows] = useState<readonly string[]>([]);
+  const addRow = useCallback((id: string) => {
+    setRows((current) => [...current, id]);
+    return () => setRows((current) => current.filter((row) => row !== id));
+  }, []);
+  const toggle = useCallback(
+    (event: MouseEvent, trigger: Element) => {
+      const details = changeDetails(event, trigger);
+      onOpenChange?.(!open, details);
+      if (!details.isCanceled) setOwnOpen(!open);
+    },
+    [open, onOpenChange],
+  );
+  const labelId = useId();
+  const group = useMemo(
+    () => ({ open, folding, labelId, addRow, toggle }),
+    [open, folding, labelId, addRow, toggle],
+  );
+  const role = useRole("rowgroup");
+  const element = useRender({
+    defaultTagName: "tbody",
+    render,
+    ref: merged,
+    props: {
+      "data-slot": "table-group",
+      role,
+      ...props,
+      onFocus: (event: FocusEvent<HTMLTableSectionElement>) => {
+        onFocus?.(event);
+        held.current = event.target;
+      },
+      onBlur: (event: FocusEvent<HTMLTableSectionElement>) => {
+        onBlur?.(event);
+        // Taken by `inert`, it is still to be moved.
+        if (!event.target.closest("[inert]")) held.current = null;
+      },
+      className: cn(tableSlots.body, className),
+      "data-closed": open ? undefined : "",
+    },
+  });
+  return (
+    <SectionContext.Provider value="body">
+      <FoldContext.Provider value={group}>
+        <InGroupContext.Provider value>
+          <RowsContext.Provider value={rows}>{element}</RowsContext.Provider>
+        </InGroupContext.Provider>
+      </FoldContext.Provider>
+    </SectionContext.Provider>
+  );
+}
+
 /** A chevron of two strokes that turn about their own centers: down, flat, then up. */
 function Chevron(): ReactElement {
   return (
@@ -302,35 +538,6 @@ function Chevron(): ReactElement {
       <path className={collapsibleSlots.stroke} data-side="end" d="m12 15 6-6" />
     </svg>
   );
-}
-
-/** Rows of a table that are not a full row of their own: a panel's, a group's label. */
-const SPANNING = new Set(["table-panel-row", "table-group-row"]);
-
-// The most a cell can span (HTML clamps colSpan to 1000). A span past the last column adds no
-// column to an automatic layout without border spacing, so it covers any table until counted. With
-// `table-layout: fixed` it would, so such a table passes `colSpan`.
-const ANY_TABLE = 1000;
-
-/**
- * The columns of the table, counted in the browser from its first row of cells; `colSpan` wins.
- * On the server, and until that count, the cell spans any table, so the first paint is right.
- */
-function useColumns(ref: { current: HTMLElement | null }, colSpan: number | undefined): number {
-  const [measured, setMeasured] = useState(ANY_TABLE);
-  // Counted again on each render: a column can come or go.
-  useLayoutEffect(() => {
-    const table = ref.current?.closest("table");
-    if (colSpan !== undefined || !table) return;
-    for (const row of table.rows) {
-      if (SPANNING.has(row.dataset.slot ?? "")) continue;
-      let count = 0;
-      for (const cell of row.cells) count += cell.colSpan;
-      setMeasured(Math.max(1, count));
-      return;
-    }
-  });
-  return colSpan ?? measured;
 }
 
 export interface TableExpandableTriggerProps
@@ -381,16 +588,15 @@ export function TableExpandablePanel({
   children,
   ...props
 }: TableExpandablePanelProps): ReactElement {
-  const row = useRef<HTMLTableRowElement | null>(null);
-  const columns = useColumns(row, colSpan);
+  const counted = useContext(ColumnsContext);
   const rowRole = useRole("row");
   const cellRole = useRole("cell");
   return (
-    <tr ref={row} data-slot="table-panel-row" role={rowRole} className={tableSlots.panelRow}>
+    <tr data-slot="table-panel-row" role={rowRole} className={tableSlots.panelRow}>
       <td
         data-slot="table-panel-cell"
         role={cellRole}
-        colSpan={columns}
+        colSpan={colSpan ?? counted}
         className={tableSlots.panelCell}
       >
         <BaseCollapsible.Panel
@@ -407,27 +613,84 @@ export function TableExpandablePanel({
   );
 }
 
+/** Props for the button inside a part: any of a button's, `render` and `ref` too. */
+export type TableTriggerProps = Omit<useRender.ComponentProps<"button">, "className"> & {
+  className?: string | undefined;
+};
+
 export interface TableGroupLabelProps extends Omit<useRender.ComponentProps<"th">, "className"> {
   className?: string | undefined;
   /** The columns it spans; by default the table's, counted in the browser. */
   colSpan?: number | undefined;
+  /** How many the group holds, shown after the label. */
+  count?: ReactNode;
+  /** Props for the button that folds a `Table.Group`. */
+  triggerProps?: TableTriggerProps | undefined;
 }
 
 /**
- * The label of a group of rows: the first row of a `Body`, one heading cell across every column
- * (`th scope="rowgroup"`), so each cell of the group is read with it. One `Body` to a group.
+ * The label of a group of rows: the first row of a `Body` or a `Group`, one heading cell across
+ * every column (`th scope="rowgroup"`), so each cell of the group is read with it. In a `Group` it
+ * holds the button that folds the rows.
  */
 export function TableGroupLabel({
   className,
   colSpan,
+  count,
+  triggerProps,
+  children,
   render,
   ref,
   ...props
 }: TableGroupLabelProps): ReactElement {
-  const row = useRef<HTMLTableRowElement | null>(null);
-  const columns = useColumns(row, colSpan);
+  const columns = useContext(ColumnsContext);
   const rowRole = useRole("row");
   const headRole = useRole("rowheader");
+  const group = useContext(FoldContext);
+  const rows = useContext(RowsContext);
+  const counted =
+    count === undefined || count === null ? null : (
+      <span data-slot="table-group-count" className={tableSlots.groupCount}>
+        {count}
+      </span>
+    );
+  const {
+    className: triggerClass,
+    render: triggerRender,
+    ref: triggerRef,
+    onClick,
+    ...trigger
+  } = triggerProps ?? {};
+  const button = useRender({
+    defaultTagName: "button",
+    render: triggerRender,
+    ref: triggerRef,
+    enabled: group !== null,
+    props: {
+      type: triggerRender ? undefined : "button",
+      "aria-expanded": group?.open,
+      "aria-controls": rows.join(" ") || undefined,
+      children: (
+        <>
+          <span data-slot="table-group-chevron" className={tableSlots.groupChevron}>
+            <Chevron />
+          </span>
+          <span data-slot="table-group-text" id={group?.labelId} className={tableSlots.groupText}>
+            {children}
+          </span>
+          {counted}
+        </>
+      ),
+      ...trigger,
+      // Found by this, so it stays.
+      "data-slot": "table-group-trigger",
+      className: cn(tableSlots.groupTrigger, triggerClass),
+      onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) group?.toggle(event.nativeEvent, event.currentTarget);
+      },
+    },
+  });
   const label = useRender({
     defaultTagName: "th",
     render,
@@ -436,16 +699,169 @@ export function TableGroupLabel({
       "data-slot": "table-group-label",
       role: headRole,
       scope: "rowgroup",
-      colSpan: columns,
+      colSpan: colSpan ?? columns,
+      "data-collapsible": group ? "" : undefined,
+      children: group ? (
+        button
+      ) : counted ? (
+        <>
+          {children} {counted}
+        </>
+      ) : (
+        children
+      ),
       ...props,
       className: cn(tableSlots.groupLabel, className),
     },
   });
   return (
-    <tr ref={row} data-slot="table-group-row" role={rowRole} className={tableSlots.groupRow}>
+    <tr data-slot="table-group-row" role={rowRole} className={tableSlots.groupRow}>
       {label}
     </tr>
   );
+}
+
+/** The add row's sign, for the eye only. */
+function Plus(): ReactElement {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+export interface TableAddRowProps
+  extends Omit<useRender.ComponentProps<"tr">, "className" | "onClick"> {
+  className?: string | undefined;
+  /** The columns it spans; by default the table's, counted in the browser. */
+  colSpan?: number | undefined;
+  /** Before the label; `null` leaves it out. @default a plus */
+  icon?: ReactNode;
+  /** When the button is pressed. */
+  onClick?: ComponentPropsWithRef<"button">["onClick"] | undefined;
+  /** Turns the button off. */
+  disabled?: boolean | undefined;
+  /** Props for the button; `render={<a href="..." />}` makes it a link. */
+  triggerProps?: TableTriggerProps | undefined;
+}
+
+/**
+ * A last row holding one quiet button across the table, to add to a group or to the body. `ref`,
+ * `render`, `className`, and other props are the row's; `triggerProps` are the button's. Its label,
+ * the children, is "Add row" by default. In a `Group` the group's label describes it.
+ */
+export function TableAddRow({
+  className,
+  colSpan,
+  icon = <Plus />,
+  children = "Add row",
+  onClick,
+  disabled,
+  triggerProps,
+  render,
+  id,
+  ref,
+  ...props
+}: TableAddRowProps): ReactElement {
+  const columns = useContext(ColumnsContext);
+  const rowRole = useRole("row");
+  const cellRole = useRole("cell");
+  const fold = useFold(id);
+  const labelId = useContext(FoldContext)?.labelId;
+  const {
+    className: triggerClass,
+    render: triggerRender,
+    ref: triggerRef,
+    onClick: onTriggerClick,
+    "aria-describedby": describedBy,
+    ...trigger
+  } = triggerProps ?? {};
+  const button = useRender({
+    defaultTagName: "button",
+    render: triggerRender,
+    ref: triggerRef,
+    props: {
+      "data-slot": "table-add-button",
+      type: triggerRender ? undefined : "button",
+      disabled,
+      children: (
+        <>
+          {icon === null ? null : (
+            <span data-slot="table-add-icon" className={tableSlots.addIcon}>
+              {icon}
+            </span>
+          )}
+          {children}
+        </>
+      ),
+      ...trigger,
+      "aria-describedby": [labelId, describedBy].filter(Boolean).join(" ") || undefined,
+      className: cn(tableSlots.addButton, triggerClass),
+      onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
+        onTriggerClick?.(event);
+        if (!event.defaultPrevented) onClick?.(event);
+      },
+    },
+  });
+  return useRender({
+    defaultTagName: "tr",
+    render,
+    ref,
+    props: {
+      "data-slot": "table-add-row",
+      role: rowRole,
+      ...props,
+      ...fold,
+      className: cn(tableSlots.addRow, className),
+      children: (
+        <td
+          data-slot="table-add-cell"
+          role={cellRole}
+          colSpan={colSpan ?? columns}
+          className={tableSlots.addCell}
+        >
+          <span data-slot="table-fold" className={tableSlots.fold}>
+            {button}
+          </span>
+        </td>
+      ),
+    },
+  });
+}
+
+export interface TableRowActionProps extends Omit<useRender.ComponentProps<"button">, "className"> {
+  className?: string | undefined;
+}
+
+/**
+ * Makes a row clickable: put the row's title in it, in the title cell. It reads as that text, and
+ * its hit area stretches over the whole row, while the row's other controls, such as a checkbox,
+ * stay their own targets. A button; `render={<a href="..." />}` makes it a link.
+ */
+export function TableRowAction({
+  className,
+  render,
+  ref,
+  ...props
+}: TableRowActionProps): ReactElement {
+  return useRender({
+    defaultTagName: "button",
+    render,
+    ref,
+    props: {
+      "data-slot": "table-row-action",
+      type: render ? undefined : "button",
+      ...props,
+      className: cn(tableSlots.action, className),
+    },
+  });
 }
 
 export interface TableFooterProps extends Omit<useRender.ComponentProps<"tfoot">, "className"> {
@@ -474,21 +890,40 @@ export function TableFooter({ className, render, ref, ...props }: TableFooterPro
 
 export interface TableRowProps extends Omit<useRender.ComponentProps<"tr">, "className"> {
   className?: string | undefined;
+  /** Marks it as selected: an accent tint. Say it to assistive technology with a checkbox. */
+  selected?: boolean | undefined;
 }
 
 /** A row. Stacked, it is a block with its first cell as the title. */
-export function TableRow({ className, render, ref, ...props }: TableRowProps): ReactElement {
+export function TableRow({
+  className,
+  render,
+  selected,
+  id,
+  ref,
+  ...props
+}: TableRowProps): ReactElement {
   const role = useRole("row");
+  const fold = useFold(id);
   return useRender({
     defaultTagName: "tr",
     render,
     ref,
-    props: { "data-slot": "table-row", role, ...props, className: cn(tableSlots.row, className) },
+    props: {
+      "data-slot": "table-row",
+      role,
+      "data-selected": selected ? "" : undefined,
+      ...props,
+      ...fold,
+      className: cn(tableSlots.row, className),
+    },
   });
 }
 
 export interface TableHeadProps extends Omit<useRender.ComponentProps<"th">, "className"> {
   className?: string | undefined;
+  /** Makes its column only as wide as its content, such as a column of checkboxes. */
+  fit?: boolean | undefined;
 }
 
 /**
@@ -499,6 +934,8 @@ export function TableHead({
   className,
   render,
   scope,
+  fit,
+  children,
   ref,
   ...props
 }: TableHeadProps): ReactElement {
@@ -512,6 +949,16 @@ export function TableHead({
     if (cell && kind === "head") setLabel(cell.cellIndex, cell.textContent?.trim() ?? "");
   });
   const role = useRole(kind === "head" ? "columnheader" : "rowheader");
+  const inGroup = useContext(InGroupContext);
+  const content = useFoldBox(
+    inGroup ? (
+      <span data-slot="table-value" className={tableSlots.value}>
+        {children}
+      </span>
+    ) : (
+      children
+    ),
+  );
   return useRender({
     defaultTagName: "th",
     render,
@@ -520,14 +967,18 @@ export function TableHead({
       "data-slot": "table-head",
       role,
       scope: scope ?? (kind === "head" ? "col" : "row"),
+      "data-fit": fit ? "" : undefined,
       ...props,
       className: cn(tableSlots.head, className),
+      children: content,
     },
   });
 }
 
 export interface TableCellProps extends Omit<useRender.ComponentProps<"td">, "className"> {
   className?: string | undefined;
+  /** Makes its column only as wide as its content, such as a column of checkboxes. */
+  fit?: boolean | undefined;
 }
 
 /** A data cell (`td`). Stacked, it shows its column's heading before its value. */
@@ -535,6 +986,7 @@ export function TableCell({
   className,
   render,
   children,
+  fit,
   ref,
   ...props
 }: TableCellProps): ReactElement {
@@ -547,6 +999,12 @@ export function TableCell({
     setLabel(index === undefined ? undefined : labels[index]);
   }, [labels]);
   const role = useRole("cell");
+  // One box for the value, so stacked it sits beside its heading, however it is made up.
+  const content = useFoldBox(
+    <span data-slot="table-value" className={tableSlots.value}>
+      {children}
+    </span>,
+  );
   return useRender({
     defaultTagName: "td",
     render,
@@ -555,14 +1013,10 @@ export function TableCell({
       "data-slot": "table-cell",
       role,
       "data-label": label || undefined,
+      "data-fit": fit ? "" : undefined,
       ...props,
       className: cn(tableSlots.cell, className),
-      // One box for the value, so stacked it sits beside its heading, however it is made up.
-      children: (
-        <span data-slot="table-value" className={tableSlots.value}>
-          {children}
-        </span>
-      ),
+      children: content,
     },
   });
 }

@@ -8,7 +8,7 @@
  * sheet of the panel color whose top corners curve away from the header under a hairline. Rows are
  * split by hairlines, with no vertical lines. The caption is a title above the card. Wider than the card, the table scrolls
  * inside it as a Scroll Area does, with a fade on the sides that have more; narrow, the rows stack: the first cell is the
- * title and the others carry their column's heading. Nothing moves, so nothing animates.
+ * title and the others carry their column's heading. Only the rows of a group move, as it folds.
  */
 @layer owsem.components {
   .ow-table {
@@ -19,6 +19,9 @@
     --_muted: var(--ow-muted);
     --_line: var(--ow-line);
     --_focus: var(--ow-focus);
+    --_accent: var(--ow-accent);
+    /* A group folds in Collapsible's time. */
+    --_fold: calc(300ms * var(--ow-motion-scale));
     --_radius: var(--ow-radius);
     /* The header, and a stacked footer: a faint tint of the text color. */
     --_tint: color-mix(in oklab, var(--_fg) 4%, transparent);
@@ -143,13 +146,14 @@
   /*
    * The trigger is the row's title, a button that reads as text; its ::after stretches over the
    * whole row, so a click anywhere on it toggles the panel, and that is where the hover, the press,
-   * and the focus ring show. The row is its box.
+   * and the focus ring show. The row is its box. A RowAction is the same, with no panel.
    */
-  :where(.ow-table__expandable) > .ow-table__row {
+  :where(.ow-table__expandable) > .ow-table__row,
+  .ow-table__row:where(:has(.ow-table__action)) {
     position: relative;
   }
 
-  .ow-table__trigger {
+  :is(.ow-table__trigger, .ow-table__action) {
     margin: 0;
     padding: 0;
     border: 0;
@@ -158,13 +162,14 @@
     font: inherit;
     letter-spacing: inherit;
     text-align: inherit;
+    text-decoration: none;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
 
   /* Rounded like the sheet, so the ring and the tints fit inside it and its bottom corners. */
-  .ow-table__trigger::after {
+  :is(.ow-table__trigger, .ow-table__action)::after {
     position: absolute;
     inset: 0;
     border-radius: var(--_sheet-radius);
@@ -172,31 +177,52 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .ow-table__trigger:hover:not(:active, [data-disabled])::after {
+    :is(.ow-table__trigger, .ow-table__action):hover:not(
+        :active,
+        [data-disabled],
+        :disabled,
+        [aria-disabled="true"]
+      )::after {
       background-color: var(--ow-hover);
     }
   }
 
-  .ow-table__trigger:active:not([data-disabled])::after {
+  :is(.ow-table__trigger, .ow-table__action):active:not(
+    [data-disabled],
+    :disabled,
+    [aria-disabled="true"]
+  )::after {
     background-color: color-mix(in oklab, var(--_fg) 8%, transparent);
   }
 
-  .ow-table__trigger:focus-visible {
+  :is(.ow-table__trigger, .ow-table__action):focus-visible {
     outline: none;
   }
 
-  .ow-table__trigger:focus-visible::after {
+  :is(.ow-table__trigger, .ow-table__action):focus-visible::after {
     outline: 2px solid var(--_focus);
     outline-offset: -2px;
   }
 
-  .ow-table__trigger:where([data-disabled])::after {
+  :is(.ow-table__trigger, .ow-table__action):where(
+    [data-disabled],
+    :disabled,
+    [aria-disabled="true"]
+  ),
+  :is(.ow-table__trigger, .ow-table__action):where(
+    [data-disabled],
+    :disabled,
+    [aria-disabled="true"]
+  )::after {
     cursor: default;
   }
 
   /* What else in the row takes a click, such as a link or a menu, sits over the trigger. */
-  :where(.ow-table__expandable > .ow-table__row)
-  :where(a[href], button, input, select, textarea, [tabindex]):not(.ow-table__trigger) {
+  :where(.ow-table__expandable > .ow-table__row, .ow-table__row:has(.ow-table__action))
+  :where(a[href], button, input, select, textarea, [tabindex]):not(
+    .ow-table__trigger,
+    .ow-table__action
+  ) {
     position: relative;
     z-index: 1;
   }
@@ -286,27 +312,216 @@
   /* The sheet's top edge: a hairline under the header that curves down at both ends. */
   .ow-table:where(:not([data-layout="stack"]))
     :where(
-      .ow-table__header + .ow-table__body > :is(.ow-table__row, .ow-table__group-row):first-child
+      .ow-table__header
+        + .ow-table__body
+        > :is(.ow-table__row, .ow-table__group-row, .ow-table__add-row):first-child
     )
-    > :is(.ow-table__head, .ow-table__cell, .ow-table__group-label) {
+    > :is(.ow-table__head, .ow-table__cell, .ow-table__group-label, .ow-table__add-cell) {
     border-block-start-width: 1px;
     border-block-start-style: solid;
   }
 
   .ow-table:where(:not([data-layout="stack"]))
     :where(
-      .ow-table__header + .ow-table__body > :is(.ow-table__row, .ow-table__group-row):first-child
+      .ow-table__header
+        + .ow-table__body
+        > :is(.ow-table__row, .ow-table__group-row, .ow-table__add-row):first-child
     )
-    > :is(.ow-table__head, .ow-table__cell, .ow-table__group-label):first-child {
+    > :is(
+      .ow-table__head,
+      .ow-table__cell,
+      .ow-table__group-label,
+      .ow-table__add-cell
+    ):first-child {
     border-start-start-radius: var(--_sheet-radius);
   }
 
   .ow-table:where(:not([data-layout="stack"]))
     :where(
-      .ow-table__header + .ow-table__body > :is(.ow-table__row, .ow-table__group-row):first-child
+      .ow-table__header
+        + .ow-table__body
+        > :is(.ow-table__row, .ow-table__group-row, .ow-table__add-row):first-child
     )
-    > :is(.ow-table__head, .ow-table__cell, .ow-table__group-label):last-child {
+    > :is(
+      .ow-table__head,
+      .ow-table__cell,
+      .ow-table__group-label,
+      .ow-table__add-cell
+    ):last-child {
     border-start-end-radius: var(--_sheet-radius);
+  }
+
+  /*
+   * A group that folds: its label is one button across the band, with a chevron, the label, and
+   * the count.
+   */
+  .ow-table .ow-table__group-label[data-collapsible] {
+    padding: 0;
+  }
+
+  .ow-table__group-count {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ow-table__group-trigger {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 8px;
+    inline-size: 100%;
+    min-block-size: 24px;
+    margin: 0;
+    padding: calc(var(--_py) - 4px) var(--_px);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-table__group-trigger:hover:not(:active, :disabled) {
+      background-color: var(--ow-hover);
+      color: var(--_fg);
+    }
+  }
+
+  .ow-table__group-trigger:active:not(:disabled) {
+    background-color: color-mix(in oklab, var(--_fg) 8%, transparent);
+  }
+
+  .ow-table__group-trigger:focus-visible {
+    outline: 2px solid var(--_focus);
+    outline-offset: -2px;
+  }
+
+  .ow-table__group-chevron {
+    --_flip: 0;
+    display: block;
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  .ow-table__group-trigger[aria-expanded="true"] > .ow-table__group-chevron {
+    --_flip: 1;
+  }
+
+  .ow-table__group-chevron > svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* The last group, folded, ends the card with its label. */
+  .ow-table__body:where([data-closed]):last-of-type .ow-table__group-label {
+    border-block-end: 0;
+  }
+
+  /* The add row: one quiet button across the table, in a row as tall as the others. */
+  .ow-table__add-cell {
+    padding: 4px;
+    border-block-end: 1px solid var(--_line);
+    border-block-start-color: var(--_line);
+    background-color: var(--_panel);
+  }
+
+  :where(.ow-table__body:last-of-type > .ow-table__add-row:last-child) > .ow-table__add-cell {
+    border-block-end: 0;
+  }
+
+  .ow-table__add-button {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 8px;
+    inline-size: 100%;
+    min-block-size: 24px;
+    margin: 0;
+    padding: calc(var(--_py) - 4px) calc(var(--_px) - 4px);
+    border: 0;
+    border-radius: var(--_sheet-radius);
+    background: none;
+    color: var(--_muted);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ow-table__add-button:hover:not(:active, :disabled) {
+      background-color: var(--ow-hover);
+      color: var(--_fg);
+    }
+  }
+
+  .ow-table__add-button:active:not(:disabled) {
+    background-color: color-mix(in oklab, var(--_fg) 8%, transparent);
+  }
+
+  .ow-table__add-button:focus-visible {
+    outline: 2px solid var(--_focus);
+    outline-offset: -2px;
+  }
+
+  .ow-table__add-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .ow-table__add-icon {
+    display: block;
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+  }
+
+  .ow-table__add-icon > svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* A column only as wide as what is in it, such as checkboxes. */
+  :is(.ow-table__head, .ow-table__cell):where([data-fit]) {
+    inline-size: 1px;
+    white-space: nowrap;
+  }
+
+  /* Stacked, a cell is as wide as its place and wraps, fit or not. */
+  .ow-table:where([data-layout="stack"]) :is(.ow-table__head, .ow-table__cell):where([data-fit]) {
+    inline-size: auto;
+    white-space: normal;
+  }
+
+  /* A selected row: an accent tint over its cells. */
+  .ow-table__row:where([data-selected]) > :is(.ow-table__head, .ow-table__cell) {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--_accent) 10%, transparent),
+      color-mix(in oklab, var(--_accent) 10%, transparent)
+    );
+  }
+
+  /*
+   * A row of a group folds by its parts, so the cells keep their widths and the columns never move:
+   * the box around each value goes from its height to none, with the paddings and the hairline.
+   */
+  .ow-table__fold {
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+
+  :where(.ow-table__fold > *) {
+    min-block-size: 0;
   }
 
   /* The footer is in the sheet, under a hairline. */
@@ -404,6 +619,10 @@
     padding-block: calc(var(--_py) - 2px);
   }
 
+  .ow-table:where([data-layout="stack"]) .ow-table__group-trigger {
+    padding-block: calc(var(--_py) - 2px);
+  }
+
   .ow-table:where([data-layout="stack"]) .ow-table__footer > .ow-table__row {
     border-block-end: 0;
     background-color: var(--_tint);
@@ -437,6 +656,36 @@
     overflow-wrap: break-word;
   }
 
+  .ow-table:where([data-layout="stack"]) :is(.ow-table__add-row, .ow-table__add-cell) {
+    display: block;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__add-cell {
+    padding: 4px;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__add-row {
+    border-block-end: 1px solid var(--_line);
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__add-cell,
+  .ow-table:where([data-layout="stack"])
+    .ow-table__body:last-of-type
+    > .ow-table__add-row:last-child {
+    border-block-end: 0;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__row:where([data-selected]) {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--_accent) 10%, transparent),
+      color-mix(in oklab, var(--_accent) 10%, transparent)
+    );
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__row[data-selected] > * {
+    background-image: none;
+  }
+
   /* The title: the whole row's width, no heading. */
   .ow-table:where([data-layout="stack"]) :is(.ow-table__head, .ow-table__cell):first-child {
     display: block;
@@ -449,8 +698,159 @@
   }
 
   /* A cell with nothing in it, such as no default, leaves no heading either. */
-  .ow-table:where([data-layout="stack"]) .ow-table__cell:has(> .ow-table__value:empty) {
+  .ow-table:where([data-layout="stack"])
+  .ow-table__cell:has(> .ow-table__value:empty, > .ow-table__fold > .ow-table__value:empty) {
     display: none;
+  }
+
+  /*
+   * A fit heading, such as select-all, stays in sight and in reach: a slim bar above the rows that
+   * holds only the fit cells. The others stay for screen readers.
+   */
+  .ow-table:where([data-layout="stack"]) .ow-table__header:has([data-fit]:not(:empty)) {
+    position: relative;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    border-block-end: 1px solid var(--_line);
+    background-color: var(--_tint);
+  }
+
+  .ow-table:where([data-layout="stack"])
+    .ow-table__header:has([data-fit]:not(:empty))
+    > .ow-table__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
+    padding: var(--_py) var(--_px);
+    border: 0;
+  }
+
+  .ow-table:where([data-layout="stack"])
+    .ow-table__header:has([data-fit]:not(:empty))
+    > .ow-table__row
+    > :not([data-fit]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    padding: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+   * A fit first cell, such as a checkbox, sits before the title, which is then the next cell; the
+   * other cells stay under the title.
+   */
+  .ow-table:where([data-layout="stack"]) .ow-table__row:has(> [data-fit]:first-child) {
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__row:has(> [data-fit]:first-child) > * {
+    grid-column: 2 / -1;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__row > [data-fit]:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    padding-block-end: 0;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__row > [data-fit]:first-child + * {
+    display: block;
+    padding-block-end: 4px;
+    font-weight: 600;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__row > [data-fit]:first-child + *::before {
+    content: none;
+  }
+
+  /*
+   * Folded, and while it folds or unfolds. Only then do the rows transition, so neither a mount nor
+   * a change of layout animates.
+   */
+  :is(.ow-table__row, .ow-table__add-row):is([data-folded], [data-folding]) .ow-table__fold > * {
+    overflow: clip;
+  }
+
+  :is(.ow-table__row, .ow-table__add-row)[data-folded] {
+    visibility: hidden;
+  }
+
+  :is(.ow-table__row, .ow-table__add-row)[data-folded] .ow-table__fold {
+    grid-template-rows: 0fr;
+  }
+
+  :is(.ow-table__row, .ow-table__add-row)[data-folded] .ow-table__fold > * {
+    min-block-size: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+
+  .ow-table .ow-table__body > :is(.ow-table__row, .ow-table__add-row)[data-folded] > * {
+    padding-block: 0;
+    border-block-width: 0;
+  }
+
+  .ow-table:where([data-layout="stack"])
+    .ow-table__body
+    > :is(.ow-table__row, .ow-table__add-row)[data-folded] {
+    row-gap: 0;
+    padding-block: 0;
+    border-block-width: 0;
+  }
+
+  /* Baselines would hold a folded cell open. */
+  .ow-table:where([data-layout="stack"])
+    .ow-table__body
+    > .ow-table__row[data-folded]
+    > :is(.ow-table__head, .ow-table__cell) {
+    align-items: start;
+  }
+
+  .ow-table:where([data-layout="stack"]) .ow-table__row[data-folded] > .ow-table__cell::before {
+    overflow: clip;
+    line-height: 0;
+    opacity: 0;
+  }
+
+  /* With reduced motion there is no transition: a group folds at once. */
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.ow-table__row, .ow-table__add-row)[data-folding] {
+      transition:
+        visibility var(--_fold),
+        padding var(--_fold) var(--ow-ease-drawer),
+        row-gap var(--_fold) var(--ow-ease-drawer),
+        border-width var(--_fold) var(--ow-ease-drawer);
+    }
+
+    :is(.ow-table__row, .ow-table__add-row)[data-folding] > * {
+      transition:
+        padding var(--_fold) var(--ow-ease-drawer),
+        border-width var(--_fold) var(--ow-ease-drawer);
+    }
+
+    :is(.ow-table__row, .ow-table__add-row)[data-folding] .ow-table__fold {
+      transition: grid-template-rows var(--_fold) var(--ow-ease-drawer);
+    }
+
+    :is(.ow-table__row, .ow-table__add-row)[data-folding] .ow-table__fold > * {
+      transition:
+        padding var(--_fold) var(--ow-ease-drawer),
+        min-height var(--_fold) var(--ow-ease-drawer),
+        opacity var(--_fold) var(--ow-ease-out);
+    }
+
+    .ow-table__row[data-folding] > .ow-table__cell::before {
+      transition:
+        line-height var(--_fold) var(--ow-ease-drawer),
+        opacity var(--_fold) var(--ow-ease-out);
+    }
   }
 
   @media (forced-colors: active) {
@@ -461,14 +861,25 @@
 
     .ow-table__head,
     .ow-table__cell,
+    .ow-table__add-cell,
     .ow-table__group-label,
     .ow-table__panel-cell,
-    .ow-table:where([data-layout="stack"]) :is(.ow-table__row, .ow-table__panel-row) {
+    .ow-table:where([data-layout="stack"])
+      :is(.ow-table__header, .ow-table__row, .ow-table__panel-row) {
       border-color: CanvasText;
     }
 
-    .ow-table__trigger:focus-visible::after {
+    :is(.ow-table__trigger, .ow-table__action):focus-visible::after,
+    .ow-table__group-trigger:focus-visible,
+    .ow-table__add-button:focus-visible {
       outline-color: Highlight;
+    }
+
+    /* The tint is gone: a selected row has an edge at its start. */
+    .ow-table:where(:not([data-layout="stack"])) .ow-table__row[data-selected] > :first-child,
+    .ow-table:where([data-layout="stack"]) .ow-table__row[data-selected] {
+      border-inline-start: 3px solid Highlight;
+      padding-inline-start: calc(var(--_px) - 3px);
     }
 
     .ow-table__trigger:where([data-disabled]) .ow-table__indicator {

@@ -12,6 +12,7 @@ import {
   classNames,
   expectStyles,
   frame,
+  measure,
   PROPS,
   PSEUDO,
   setMedia,
@@ -99,6 +100,10 @@ interface TableProps {
   plainFirst?: boolean;
   /** Two bodies, each with a GroupLabel first. */
   groups?: boolean;
+  /** Two groups that fold, open or not, each with an add row. */
+  folding?: [boolean, boolean];
+  /** Checkbox-like first column, the first row selected, and titles that are row actions. */
+  select?: boolean;
   dir?: "rtl";
   className?: string;
 }
@@ -128,13 +133,47 @@ function Data({ kit, ...table }: TableProps): ReactElement {
       {table.headless ? null : (
         <Table.Header>
           <Table.Row>
+            {table.select ? (
+              <Table.Head fit>
+                <input type="checkbox" aria-label="All" />
+              </Table.Head>
+            ) : null}
             <Table.Head>{table.rowHeadings ? "Member" : "Name"}</Table.Head>
             <Table.Head>Role</Table.Head>
-            {three ? <Table.Head>Status</Table.Head> : null}
+            {three && !table.select ? <Table.Head>Status</Table.Head> : null}
           </Table.Row>
         </Table.Header>
       )}
-      {table.expandable ? (
+      {table.folding ? (
+        [PEOPLE.slice(0, 2), PEOPLE.slice(2)].map((people, i) => (
+          <Table.Group key={people[0]?.[0]} defaultOpen={table.folding?.[i]}>
+            <Table.GroupLabel count={people.length}>{i ? "Retired" : "Staff"}</Table.GroupLabel>
+            {people.map(([name, role, status]) => (
+              <Table.Row key={name} id={`row-${name}`}>
+                <Table.Cell>{name}</Table.Cell>
+                <Table.Cell>{role}</Table.Cell>
+                {three ? <Table.Cell>{status}</Table.Cell> : null}
+              </Table.Row>
+            ))}
+            <Table.AddRow>Add person</Table.AddRow>
+          </Table.Group>
+        ))
+      ) : table.select ? (
+        <Table.Body>
+          {PEOPLE.map(([name, role], i) => (
+            <Table.Row key={name} selected={i === 0}>
+              <Table.Cell fit>
+                <input type="checkbox" aria-label={name} />
+              </Table.Cell>
+              <Table.Cell>
+                <Table.RowAction>{name}</Table.RowAction>
+              </Table.Cell>
+              <Table.Cell>{role}</Table.Cell>
+            </Table.Row>
+          ))}
+          <Table.AddRow icon={null}>Add person</Table.AddRow>
+        </Table.Body>
+      ) : table.expandable ? (
         <>
           {table.plainFirst ? (
             <Table.Body>
@@ -229,6 +268,14 @@ const cases: Case[] = [
   make("groups, sm", { layout: "table", size: "sm", groups: true }),
   make("groups, no header", { layout: "table", groups: true, headless: true }),
   make("groups, stacked", { layout: "stack", groups: true }),
+  make("folding, open", { layout: "table", folding: [true, true] }),
+  make("folding, the first closed", { layout: "table", folding: [false, true] }),
+  make("folding, the last closed", { layout: "table", folding: [true, false] }),
+  make("folding, sm", { layout: "table", size: "sm", folding: [true, false] }),
+  make("folding, stacked", { layout: "stack", folding: [true, false] }),
+  make("folding, stacked, all closed", { layout: "stack", folding: [false, false] }),
+  make("selected, with row actions", { layout: "table", select: true }),
+  make("selected, stacked", { layout: "stack", select: true }),
   make("stack", { layout: "stack" }),
   make("stack, sm", { layout: "stack", size: "sm" }),
   make("stack with a footer", { layout: "stack", footer: true, caption: "shown" }),
@@ -323,6 +370,57 @@ describe("Table states, with real input, in Tailwind CSS v4", () => {
 
   test("the trigger of an open row with keyboard focus, in the dark theme", async () => {
     await tw.states(cases, "expandable, the first open", "focus", { ...trigger, theme: "dark" });
+  });
+
+  test("a group's button and an add row on hover, held, and with keyboard focus", async () => {
+    for (const target of ["group-trigger", "add-button"]) {
+      for (const state of ["hover", "held", "focus"] as const) {
+        await tw.states(cases, "folding, open", state, {
+          target: `[data-slot=table-${target}]`,
+          props,
+          pseudo,
+        });
+      }
+    }
+  });
+
+  // Part way through a fold, so a transition that one flavor lacks shows.
+  test("a group part way through its fold", async () => {
+    const name = "folding, open";
+    const screen = await tw.mount(
+      cases.filter((one) => one.name === name),
+      { live: true },
+    );
+    const sides = ["css", "tw"].map((id) => {
+      const side = screen.container.querySelector<HTMLElement>(`[data-side="${id}"]`);
+      if (!side) throw new Error(`no ${id} side`);
+      return side;
+    });
+    for (const side of sides) {
+      side.style.setProperty("--ow-motion-scale", "100");
+      side.querySelector<HTMLElement>('[data-slot="table-group-trigger"]')?.click();
+      await frame();
+      const running = side
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation instanceof CSSTransition);
+      expect(running.length).toBeGreaterThan(0);
+      for (const animation of running) {
+        animation.pause();
+        animation.currentTime = Number(animation.effect?.getComputedTiming().duration) * 0.3;
+      }
+    }
+    const [css, tailwind] = sides.map((side) => measure(side, props, pseudo));
+    tw.expectParts(`${name}, at 0.3`, css ?? [], tailwind ?? []);
+  });
+
+  test("a row action with keyboard focus and on hover", async () => {
+    for (const state of ["hover", "focus"] as const) {
+      await tw.states(cases, "selected, with row actions", state, {
+        target: "[data-slot=table-row-action]",
+        props,
+        pseudo,
+      });
+    }
   });
 
   test("keyboard focus with forced colors", async () => {

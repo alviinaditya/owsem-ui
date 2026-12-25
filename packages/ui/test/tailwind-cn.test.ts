@@ -340,6 +340,7 @@ const BUILT_IN: Record<string, string> = {
   pt: "pt-1",
   my: "my-1",
   "backdrop-blur": "backdrop-blur-none",
+  opacity: "opacity-50",
   origin: "origin-center",
   outline: "outline-red-500",
   p: "p-1",

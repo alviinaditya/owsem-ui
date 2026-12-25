@@ -449,7 +449,40 @@
 );
 
 /* A Sidebar row that shows as active: the active item the liquid has not left, or the one it is on. */
-@custom-variant ow-sidebar-lit (&:where([data-active]:not([data-away]), [data-landed]));
+@custom-variant ow-sidebar-lit (
+  &:where([data-active]:not([data-away]), [data-active-child]:not([data-away]), [data-landed])
+);
+
+/* A Sidebar row whose actions show: hovered, focused, with a popup of theirs open, or for good. */
+@custom-variant ow-sidebar-acting {
+  &:where(
+    :hover,
+    :has(:focus-visible),
+    [data-show-actions="always"],
+    :has(> [data-slot="sidebar-item-actions"] :is([data-popup-open], [aria-expanded="true"]))
+  ) {
+    @slot;
+  }
+
+  @media (hover: none), (any-pointer: coarse) {
+    & {
+      @slot;
+    }
+  }
+}
+
+/* One whose actions only visit, so its badge gives way to them. */
+@custom-variant ow-sidebar-yield {
+  @media (hover: hover) and (not (any-pointer: coarse)) {
+    &:where(:not([data-show-actions="always"])):where(
+        :hover,
+        :has(:focus-visible),
+        :has(> [data-slot="sidebar-item-actions"] :is([data-popup-open], [aria-expanded="true"]))
+      ) {
+      @slot;
+    }
+  }
+}
 
 /* Progress's indeterminate segment travels from before the track's start to past its end. */
 @keyframes ow-progress-travel {

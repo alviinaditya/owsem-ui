@@ -2326,7 +2326,8 @@ import { Sidebar } from "owsem-ui/owsem"; // or "@/components/owsem/sidebar"
 
 - Parts: `Provider`, `Root` (`nav`), `Header`, `Content` (the scroller), `Footer`, `Group`,
   `GroupLabel`, `List`, `Item` (`li` with an `<a>`; every prop goes to the link, `render` swaps it
-  for a router link; text children are truncated), `ItemIcon`, `ItemBadge`, `Indicator`, `Trigger`, and the
+  for a router link; text children are truncated), `ItemIcon`, `ItemBadge`, `ItemAction`, `SubMenu`,
+  `SubMenuTrigger`, `SubList`, `Indicator`, `Trigger`, and the
   `useSidebar()` hook (`open`, `setOpen`, `toggle`, `mobile`, `mobileOpen`, `setMobileOpen`).
 - `Provider` takes `open`/`defaultOpen`/`onOpenChange` (desktop), `mobileOpen`/`defaultMobileOpen`/
   `onMobileOpenChange`, `mobileQuery` (default `(max-width: 767px)`, the drawer), and `shortcut`
@@ -2339,8 +2340,55 @@ import { Sidebar } from "owsem-ui/owsem"; // or "@/components/owsem/sidebar"
   `Content` only. Render `<Sidebar.Indicator />` once inside `Content`: a pill in the gutter that
   travels to the active item (stretching from its leading edge), jumps to a clicked item at once
   and returns after 3 s if `active` does not follow.
+- Folding branch: `SubMenu` (a Base UI Collapsible `li`: `open`, `defaultOpen`, `onOpenChange`) holds a
+  `SubMenuTrigger` (a button that looks like an item) and a `SubList` of `Item`s; it nests. It starts
+  folded, also over the current page: pass `defaultOpen`. Folded over the current page the trigger has
+  `data-active-child`, is described as "Contains the current page" (`labels.activeChild`), and the
+  `Indicator` rests on it. The trigger does not navigate; give a branch
+  page its own first item.
+- Row buttons: `actions` on `Item`, `SubMenuTrigger`, or `GroupLabel` takes up to three
+  `ItemAction`s (`aria-label` required; `render={<Menu.Trigger />}` opens a menu). They show on hover,
+  keyboard focus, and while their popup is open, and always with a touch screen; `showActions="always"` keeps them. Never
+  put a button inside an `Item`'s children: it would sit inside the link.
 - Reads `--ow-fg`, `--ow-muted`, `--ow-hover`, `--ow-focus`, `--ow-radius`, `--ow-raised-bg`,
-  `--ow-popup-shadow`, and `--ow-backdrop`.
+  `--ow-popup-shadow`, `--ow-backdrop`, `--ow-line`, and the settle spring.
+
+```tsx
+import { Menu } from "owsem-ui/base"; // or "@/components/owsem/menu"
+import { Sidebar } from "owsem-ui/owsem"; // or "@/components/owsem/sidebar"
+
+export function Projects({ path }: { path: string }) {
+  return (
+    <Sidebar.List>
+      <Sidebar.SubMenu defaultOpen={path.startsWith("/projects")}>
+        <Sidebar.SubMenuTrigger
+          actions={<Sidebar.ItemAction aria-label="New project">+</Sidebar.ItemAction>}
+        >
+          Projects
+        </Sidebar.SubMenuTrigger>
+        <Sidebar.SubList>
+          <Sidebar.Item
+            href="/projects/atlas"
+            active={path === "/projects/atlas"}
+            actions={
+              <Menu.Root>
+                <Sidebar.ItemAction aria-label="Options for Atlas" render={<Menu.Trigger />}>
+                  …
+                </Sidebar.ItemAction>
+                <Menu.Popup>
+                  <Menu.Item>Rename</Menu.Item>
+                </Menu.Popup>
+              </Menu.Root>
+            }
+          >
+            Atlas
+          </Sidebar.Item>
+        </Sidebar.SubList>
+      </Sidebar.SubMenu>
+    </Sidebar.List>
+  );
+}
+```
 
 ### Table
 

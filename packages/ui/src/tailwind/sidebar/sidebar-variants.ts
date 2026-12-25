@@ -104,16 +104,45 @@ const groupLabel = [
 
 const list = ["flex flex-col gap-[2px] m-0 p-0 ps-(--_gutter) list-none"];
 
-// The row spans the gutter too, so the active background and the hover highlight share one box.
+// A row with actions. --_room is what its buttons take, --_on whether they show; the parts read
+// them, so nothing changes the row's height or moves another row.
+const actionRow = (on: string) =>
+  [
+    `${on}[--_on:0]`,
+    `${on}[--_events:none]`,
+    `${on}[--_room:calc(24em_/_14)]`,
+    `${on}ow-sidebar-acting:[--_on:1]`,
+    `${on}ow-sidebar-acting:[--_events:auto]`,
+    // While they only visit, the badge gives way. Where they stay, it sits before them.
+    `${on}ow-sidebar-yield:[--_badge-position:absolute]`,
+    `${on}ow-sidebar-yield:[--_badge-opacity:0]`,
+    `${on}ow-sidebar-yield:[--_chevron-start:auto]`,
+  ].join(" ");
+
+// Two buttons take more room, and three more.
+const room = (on: string) =>
+  [
+    `${on}has-[>[data-slot=sidebar-item-actions]>[data-slot=sidebar-item-action]~[data-slot=sidebar-item-action]]:[--_room:calc(50em_/_14)]`,
+    `${on}has-[>[data-slot=sidebar-item-actions]>[data-slot=sidebar-item-action]~[data-slot=sidebar-item-action]~[data-slot=sidebar-item-action]]:[--_room:calc(76em_/_14)]`,
+  ].join(" ");
+
+// A row spans the gutter too, so the active background and the hover highlight share one box.
+const row = ["relative ms-[calc(var(--_gutter)_*_-1)]"];
+
+// The link of an item, and the button of a folding row.
 // The active look arrives with the liquid (data-landed); an active item it left is data-away.
 const link = [
   // Box.
-  "flex items-center gap-[8px] box-border h-[calc(32em_/_14)] ms-[calc(var(--_gutter)_*_-1)]",
+  "flex items-center gap-[8px] box-border h-[calc(32em_/_14)]",
   "ps-[calc(var(--_gutter)_+_10em_/_14)] pe-[calc(10em_/_14)] rounded-(--_radius)",
   // Type.
   "text-[color:color-mix(in_oklab,var(--_fg)_80%,transparent)] font-normal no-underline",
   "cursor-pointer [-webkit-tap-highlight-color:transparent]",
   "hover:text-(color:--_fg)",
+  // The pointer on a row's action is still on the row.
+  "[@media(hover:hover)]:[:where([data-actions]:hover)>&:where(:not([data-disabled]))]:text-(color:--_fg)",
+  // Room for the actions while they show.
+  "[:where([data-slot=sidebar-item][data-actions])>&]:pe-[calc(10em_/_14_+_var(--_on)_*_(var(--_room)_-_2em_/_14))]",
   "ow-sidebar-lit:text-(color:--_fg) ow-sidebar-lit:font-medium",
   "data-disabled:text-(color:--_muted) data-disabled:cursor-default",
   // Inside, so the scrolling content never cuts it.
@@ -124,10 +153,92 @@ const label = ["min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"];
 
 const icon = ["inline-flex flex-none size-[1rem] [&>svg]:size-full"];
 
+// It gives way to a row's actions: out of the flow, unseen, and still part of the name.
 const badge = [
+  "[position:var(--_badge-position,static)] [opacity:var(--_badge-opacity,1)]",
   "[--_badge:color-mix(in_oklab,var(--_fg)_8%,transparent)]",
   "flex-none ms-auto px-[6px] py-[1px] rounded-(--ow-radius) bg-(color:--_badge)",
   "text-(color:--_fg) text-[0.6875rem] font-medium leading-[1rem]",
+];
+
+// A row that folds is a button that looks like a link; these are its own classes over the link's.
+const subMenuTrigger = [
+  "w-full m-0 py-0 border-0 bg-transparent text-start",
+  "font-[family-name:inherit] text-[length:inherit] leading-[inherit]",
+  // Without a chevron, the trigger itself keeps the room of the row's actions.
+  "[:where([data-slot=sidebar-sub-row][data-actions])>&:not(:has(>[data-slot=sidebar-chevron]))]:pe-[calc(10em_/_14_+_var(--_on)_*_(var(--_room)_-_2em_/_14))]",
+];
+
+// At the end of the row, with the room of the row's actions before it. A badge already sits there,
+// so the chevron follows it, unless the badge has given way.
+const chevron = [
+  "[--_flip:0] in-[[data-slot=sidebar-sub-menu-trigger][data-panel-open]]:[--_flip:1]",
+  "inline-flex flex-none box-content size-[calc(16em_/_14)] ms-auto",
+  "ps-[calc(var(--_on,0)_*_var(--_room,0px))]",
+  "[:where([data-slot=sidebar-item-badge])~&]:ms-[var(--_chevron-start,0px)]",
+  "text-(color:--_muted) [&>:where(svg,img)]:size-full",
+];
+
+// Each stroke turns a quarter about its own center: down, flat halfway, then up.
+const stroke = [
+  "[--_turn:-1] data-[side=end]:[--_turn:1] [transform-box:fill-box] origin-center",
+  "rotate-[calc(var(--_flip)_*_var(--_turn)_*_90deg)] will-change-[rotate] transition-[rotate]",
+  "duration-[calc(var(--ow-spring-settle-duration)_*_var(--ow-motion-scale))]",
+  "ease-(--ow-spring-settle) motion-reduce:transition-none",
+];
+
+// The guide line runs under the middle of the parent's icon; each level indents as much again.
+// The folding box, as Collapsible's: clipped, with the height from Base UI and the items fading
+// with it. No display utility here, so `hidden` still folds it away.
+const subList = [
+  "ms-[calc(18em_/_14)] ps-[3px] border-0 border-s border-solid border-(color:--ow-line)",
+  "[--_duration:calc(300ms_*_var(--ow-motion-scale))] h-(--collapsible-panel-height) overflow-hidden",
+  "supports-[interpolate-size:allow-keywords]:[interpolate-size:allow-keywords]",
+  "supports-[interpolate-size:allow-keywords]:h-auto",
+  "supports-[interpolate-size:allow-keywords]:data-starting-style:h-0",
+  "supports-[interpolate-size:allow-keywords]:data-ending-style:h-0",
+  "transition-[block-size,opacity] duration-[var(--_duration),calc(var(--_duration)_*_0.7)]",
+  "ease-[var(--ow-ease-drawer),var(--ow-ease-out)]",
+  "data-starting-style:h-0 data-starting-style:opacity-0",
+  "data-ending-style:h-0 data-ending-style:opacity-0",
+  // The items appear at once, with a short fade.
+  "motion-reduce:transition-[opacity] motion-reduce:duration-[calc(120ms_*_var(--ow-motion-scale))]",
+  "motion-reduce:ease-(--ow-ease-out)",
+  "motion-reduce:data-starting-style:h-(--collapsible-panel-height)",
+  "motion-reduce:data-ending-style:h-(--collapsible-panel-height)",
+];
+
+const subItems = ["flex flex-col gap-[2px] m-0 list-none pt-[2px] pe-0 pb-0 ps-(--_gutter)"];
+
+// Before the chevron in a folding row, centred on the label's line in a group header.
+const actions = [
+  "absolute inset-y-0 end-[4px] flex items-center gap-[2px]",
+  "opacity-(--_on) [pointer-events:var(--_events)]",
+  "[:where([data-slot=sidebar-sub-row]:has(>*>[data-slot=sidebar-chevron]))>&]:end-[calc(30em_/_14)]",
+  "[:where([data-slot=sidebar-group-header])>&]:bottom-[6px]",
+];
+
+const action = [
+  // Box.
+  "inline-flex flex-none items-center justify-center box-border size-[calc(24em_/_14)] m-0 p-0",
+  "border-0 rounded-[max(0px,calc(var(--ow-radius)_-_8px))] bg-transparent",
+  // Type.
+  "text-(color:--_muted) font-[family-name:inherit] text-[length:inherit] leading-[inherit]",
+  "font-[weight:inherit]",
+  "cursor-pointer [-webkit-tap-highlight-color:transparent] [&>svg]:size-[calc(1em_+_2px)]",
+  "hover:not-disabled:bg-(color:--ow-hover) hover:not-disabled:text-(color:--_fg)",
+  "data-popup-open:bg-(color:--ow-hover) data-popup-open:text-(color:--_fg)",
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(color:--_focus)",
+  "disabled:opacity-50 disabled:cursor-not-allowed",
+];
+
+const groupHeader = [
+  actionRow(""),
+  room(""),
+  "relative pe-[calc(var(--_on)_*_(var(--_room)_+_8em_/_14))]",
+  "[&>[data-slot=sidebar-group-label]]:overflow-hidden",
+  "[&>[data-slot=sidebar-group-label]]:text-ellipsis",
+  "[&>[data-slot=sidebar-group-label]]:whitespace-nowrap",
 ];
 
 const trigger = [
@@ -196,6 +307,16 @@ export const sidebarSlots: Record<
   | "label"
   | "icon"
   | "badge"
+  | "actions"
+  | "action"
+  | "groupHeader"
+  | "subMenu"
+  | "subRow"
+  | "subMenuTrigger"
+  | "chevron"
+  | "stroke"
+  | "subList"
+  | "subItems"
   | "indicator"
   | "trigger"
   | "liquid"
@@ -213,11 +334,21 @@ export const sidebarSlots: Record<
   group: group.join(" "),
   groupLabel: groupLabel.join(" "),
   list: list.join(" "),
-  item: "",
+  item: [...row, actionRow("data-actions:"), room("data-actions:")].join(" "),
   link: link.join(" "),
   label: label.join(" "),
   icon: icon.join(" "),
   badge: badge.join(" "),
+  actions: actions.join(" "),
+  action: action.join(" "),
+  groupHeader: groupHeader.join(" "),
+  subMenu: "",
+  subRow: [...row, actionRow("data-actions:"), room("data-actions:")].join(" "),
+  subMenuTrigger: subMenuTrigger.join(" "),
+  chevron: chevron.join(" "),
+  stroke: stroke.join(" "),
+  subList: subList.join(" "),
+  subItems: subItems.join(" "),
   indicator: indicator.join(" "),
   trigger: trigger.join(" "),
   liquid: liquid.join(" "),

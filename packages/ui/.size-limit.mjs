@@ -94,6 +94,7 @@ export default [
   entry("icon-morph", "dist/components/icon-morph/index.js", "8 kB"),
   entry("lumen-rail-nav", "dist/components/lumen-rail-nav/index.js", "8 kB"),
   entry("number-ticker", "dist/components/number-ticker/index.js", "8 kB"),
+  // 7.57 kB with the folding branch and the row actions; CI measures about 0.11 kB more.
   entry("sidebar", "dist/components/sidebar/index.js", "8 kB"),
   entry("spotlight-card", "dist/components/spotlight-card/index.js", "3 kB"),
   entry("table", "dist/components/table/index.js", "8 kB"),

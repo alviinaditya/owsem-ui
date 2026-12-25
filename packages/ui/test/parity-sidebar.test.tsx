@@ -1,6 +1,6 @@
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { type ReactElement, useState } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Sidebar as CssSidebar } from "../src/components/sidebar/index";
@@ -852,4 +852,312 @@ describe("className on Sidebar in Tailwind CSS v4", () => {
     expect(cn(sidebarSlots.header, "p-0")).not.toContain("p-[12px]");
     expect(cn(sidebarSlots.trigger, "size-10 rounded-none")).not.toContain("size-[calc(");
   });
+});
+
+// Folding sub-items and the rows' actions.
+
+interface TreeProps {
+  kit: Kit;
+  open?: boolean;
+  active?: string;
+  always?: boolean;
+  disabled?: boolean;
+  indicator?: boolean;
+  actionClassName?: string;
+  /** Triggers without a chevron, with mixed text, and with an element and a badge. */
+  layouts?: boolean;
+}
+
+function Tree({
+  kit,
+  open = false,
+  active,
+  always,
+  disabled,
+  indicator,
+  actionClassName,
+  layouts,
+}: TreeProps): ReactElement {
+  const { Provider, Root, Content, Group, GroupLabel, List, Item, ItemAction, ItemBadge } = kit;
+  const { SubMenu, SubMenuTrigger, SubList, ItemIcon } = kit;
+  const show = always ? { showActions: "always" as const } : {};
+  const buttons = (...names: string[]) => (
+    <>
+      {names.map((name) => (
+        <ItemAction key={name} aria-label={name} className={actionClassName}>
+          <Dot />
+        </ItemAction>
+      ))}
+    </>
+  );
+  return (
+    <Provider shortcut={false}>
+      <Root style={{ blockSize: 440 }}>
+        <Content>
+          {indicator ? <kit.Indicator /> : null}
+          <Group>
+            <GroupLabel actions={buttons("New")} {...show}>
+              A workspace with a very long name indeed
+            </GroupLabel>
+            <List>
+              <Item href="/inbox" active={active === "/inbox"} actions={buttons("Mute")} {...show}>
+                <ItemIcon>
+                  <Dot />
+                </ItemIcon>
+                Inbox
+                <ItemBadge>8</ItemBadge>
+              </Item>
+              <Item href="/two" actions={buttons("A", "B")} {...show}>
+                A label that is far too long to fit in the row
+              </Item>
+              <Item href="/three" actions={buttons("C", "D", "E")} {...show}>
+                A label that is far too long to fit in the row
+              </Item>
+              <SubMenu defaultOpen={open} disabled={disabled}>
+                <SubMenuTrigger actions={buttons("Options", "Add")} {...show}>
+                  <ItemIcon>
+                    <Dot />
+                  </ItemIcon>
+                  Projects
+                  <ItemBadge>3</ItemBadge>
+                </SubMenuTrigger>
+                <SubList>
+                  <Item href="/atlas" active={active === "/atlas"}>
+                    Atlas
+                  </Item>
+                  <SubMenu defaultOpen={open}>
+                    <SubMenuTrigger>Beacon</SubMenuTrigger>
+                    <SubList>
+                      <Item href="/issues" active={active === "/issues"} actions={buttons("F")}>
+                        Issues
+                      </Item>
+                    </SubList>
+                  </SubMenu>
+                </SubList>
+              </SubMenu>
+              <Item href="/after">Settings</Item>
+              {layouts ? (
+                <>
+                  <SubMenu>
+                    <SubMenuTrigger icon={null} actions={buttons("G", "H")} {...show}>
+                      A label that is far too long to fit in the row
+                    </SubMenuTrigger>
+                  </SubMenu>
+                  <SubMenu>
+                    <SubMenuTrigger>Projects ({3})</SubMenuTrigger>
+                  </SubMenu>
+                  <SubMenu>
+                    <SubMenuTrigger actions={buttons("I")} {...show}>
+                      <span>Teams</span>
+                      <ItemBadge>4</ItemBadge>
+                    </SubMenuTrigger>
+                  </SubMenu>
+                </>
+              ) : null}
+            </List>
+          </Group>
+        </Content>
+      </Root>
+    </Provider>
+  );
+}
+
+const tree = (name: string, props: Omit<TreeProps, "kit">): Case => ({
+  name,
+  css: <Tree kit={css} {...props} />,
+  tw: <Tree kit={twind} {...props} />,
+});
+
+const trees: Case[] = [
+  tree("folded", {}),
+  tree("open", { open: true }),
+  tree("folded over the current page", { active: "/issues" }),
+  tree("open with the current page", { open: true, active: "/atlas" }),
+  tree("actions always", { open: true, always: true }),
+  tree("disabled", { disabled: true }),
+  tree("trigger layouts", { layouts: true }),
+  tree("trigger layouts, actions always", { layouts: true, always: true }),
+  tree("a user's class on an action", { actionClassName: "size-10 rounded-none bg-red-500" }),
+];
+
+const twTree = tailwindParity(
+  classNames(
+    ...Object.values(sidebarSlots),
+    ...Object.values(glideSlots),
+    "size-10 rounded-none bg-red-500",
+  ),
+  [
+    {
+      what: /^transition(Duration|TimingFunction)$/,
+      part: / path$/,
+      reason:
+        "With motion reduced the chevron has `transition-property: none`, which leaves these behind.",
+    },
+  ],
+);
+
+/** The page with the rule for no hover made to match, in both flavors. */
+function withoutHover(): void {
+  const find = (list: CSSRuleList): CSSMediaRule[] =>
+    [...list].flatMap((rule) =>
+      rule instanceof CSSMediaRule && rule.conditionText === "(hover: none), (any-pointer: coarse)"
+        ? [rule]
+        : "cssRules" in rule
+          ? find((rule as CSSGroupingRule).cssRules)
+          : [],
+    );
+  const rules = [...document.styleSheets].flatMap((sheet) => find(sheet.cssRules));
+  expect(rules.length).toBeGreaterThan(1);
+  for (const rule of rules) rule.media.mediaText = "all";
+  onTestFinished(() => {
+    for (const rule of rules) rule.media.mediaText = "(hover: none), (any-pointer: coarse)";
+  });
+}
+
+describe("Sidebar's sub-items and actions in Tailwind CSS v4 against sidebar.css", () => {
+  const props_ = { props, pseudo };
+  const first = (selector: string) => ({ ...props_, target: selector });
+
+  test.each(["ltr", "rtl"] as const)(
+    "every state at rest matches, %s",
+    {
+      timeout: 60_000,
+    },
+    async (dir) => {
+      await twTree.parity(trees, { ...props_, dir });
+    },
+  );
+
+  test("dark, forced colors, reduced motion", { timeout: 60_000 }, async () => {
+    await twTree.parity(trees, { ...props_, theme: "dark" });
+    await setMedia("forced-colors");
+    await twTree.parity(trees, props_);
+    await setMedia("reduced-motion");
+    await twTree.parity(trees, props_);
+  });
+
+  test("hover, on a row with actions and on a button", { timeout: 60_000 }, async () => {
+    for (const name of ["open", "actions always"]) {
+      await twTree.states(trees, name, "hover", first("[data-slot=sidebar-link][href='/inbox']"));
+      await twTree.states(trees, name, "hover", first("[data-slot=sidebar-sub-menu-trigger]"));
+      await twTree.states(trees, name, "hover", first("[data-slot=sidebar-group-label]"));
+    }
+    // At rest a button takes no pointer, so the ones that stay are hovered.
+    await twTree.states(trees, "actions always", "hover", first("[aria-label=Mute]"));
+    await twTree.states(trees, "disabled", "hover", first("[data-slot=sidebar-sub-menu-trigger]"));
+  });
+
+  test("keyboard focus on a row, a trigger and a button", { timeout: 60_000 }, async () => {
+    const screen = await twTree.mount(trees.filter((one) => one.name === "open"));
+    for (const target of [
+      "[data-slot=sidebar-link][href='/two']",
+      "[data-slot=sidebar-sub-menu-trigger]",
+      "[aria-label=Options]",
+    ]) {
+      const taken: Part[][] = [];
+      for (const flavor of ["css", "tw"]) {
+        const side = screen.container.querySelector(`[data-side=${flavor}]`) as Element;
+        const stops = [...side.querySelectorAll<HTMLElement>("a[href], button")];
+        const el = q(side, target);
+        // A real Tab from the stop before, so the ring is the keyboard's.
+        stops[stops.indexOf(el) - 1]?.focus();
+        await userEvent.tab();
+        expect(document.activeElement).toBe(el);
+        expect(el.matches(":focus-visible")).toBe(true);
+        taken.push(measure(side, props, pseudo));
+        el.blur();
+      }
+      twTree.expectParts(target, taken[0] as Part[], taken[1] as Part[]);
+    }
+  });
+
+  test("an open popup keeps the actions up", { timeout: 60_000 }, async () => {
+    await twTree.parity(trees, {
+      ...props_,
+      names: ["folded"],
+      prepare: (side) => {
+        side.querySelector("[aria-label=Mute]")?.setAttribute("data-popup-open", "");
+      },
+    });
+  });
+
+  test("where there is no hover they stay", { timeout: 60_000 }, async () => {
+    await twTree.mount(trees);
+    withoutHover();
+    const screen = await twTree.mount(trees);
+    for (const name of ["folded", "open"]) {
+      const row = screen.container.querySelector(`[data-case="${name}"]`) as Element;
+      const [a, b] = ["css", "tw"].map((flavor) =>
+        measure(row.querySelector(`[data-side=${flavor}]`) as Element, props, pseudo),
+      );
+      twTree.expectParts(name, a as Part[], b as Part[]);
+      const actions = row.querySelector("[data-side=tw] [data-slot=sidebar-item-actions]");
+      expect(getComputedStyle(actions as Element).opacity).toBe("1");
+    }
+  });
+
+  test("the folding transitions are the same", { timeout: 60_000 }, async () => {
+    const screen = await twTree.mount(trees, { live: true });
+    for (const media of [undefined, "reduced-motion"] as const) {
+      if (media) await setMedia(media);
+      for (const name of ["folded", "open"]) {
+        const row = screen.container.querySelector(`[data-case="${name}"]`) as Element;
+        const [a, b] = ["css", "tw"].map((flavor) =>
+          measure(row.querySelector(`[data-side=${flavor}]`) as Element, MOTION, MOTION),
+        );
+        twTree.expectParts(`${name} ${media}`, a as Part[], b as Part[]);
+      }
+    }
+  });
+
+  test.each([
+    ["unfolding", false],
+    ["folding", true],
+  ] as const)(
+    "half way through %s, both flavors stand at the same height",
+    {
+      timeout: 60_000,
+    },
+    async (_, open) => {
+      const screen = await twTree.mount(
+        [tree("fold", { open, active: "/atlas", indicator: true })],
+        {
+          live: true,
+        },
+      );
+      const sides = ["css", "tw"].map(
+        (flavor) => screen.container.querySelector(`[data-side=${flavor}]`) as Element,
+      );
+      const taken: Part[][] = [];
+      for (const side of sides) {
+        const button = q(side, "[data-slot=sidebar-sub-menu-trigger]");
+        const panel = q(side, "[data-slot=sidebar-sub-list]");
+        button.click();
+        // Its height, not only its opacity: a missing transition class jumps straight to the end.
+        const moving = () =>
+          panel.getAnimations().map((a) => (a as CSSTransition).transitionProperty);
+        await expect.poll(moving).toContain("height");
+        for (const animation of panel.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 90;
+        }
+        for (const animation of q(side, "[data-slot=sidebar-chevron]").getAnimations({
+          subtree: true,
+        })) {
+          animation.pause();
+          animation.currentTime = 90;
+        }
+        const height = panel.getBoundingClientRect().height;
+        expect(height).toBeGreaterThan(1);
+        expect(height).toBeLessThan(panel.scrollHeight - 1);
+        button.blur();
+        taken.push(
+          measureFrom(panel, panel, ["height", "opacity"], PSEUDO),
+          measureFrom(button, button, ["rotate"], PSEUDO),
+        );
+      }
+      twTree.expectParts("panel", taken[0] as Part[], taken[2] as Part[]);
+      twTree.expectParts("chevron", taken[1] as Part[], taken[3] as Part[]);
+    },
+  );
 });

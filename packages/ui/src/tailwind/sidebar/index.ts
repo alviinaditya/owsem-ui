@@ -7,12 +7,17 @@ export type {
   SidebarGroupProps,
   SidebarHeaderProps,
   SidebarIndicatorProps,
+  SidebarItemActionProps,
   SidebarItemBadgeProps,
   SidebarItemIconProps,
   SidebarItemProps,
   SidebarListProps,
   SidebarProviderProps,
   SidebarRootProps,
+  SidebarSubListProps,
+  SidebarSubMenuProps,
+  SidebarSubMenuTriggerLabels,
+  SidebarSubMenuTriggerProps,
   SidebarTriggerProps,
 } from "./sidebar";
 export { useSidebar } from "./sidebar";

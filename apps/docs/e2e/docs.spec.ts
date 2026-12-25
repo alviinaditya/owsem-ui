@@ -11,6 +11,7 @@ test("the sidebar lists the docs pages in order", async ({ page }, testInfo) => 
   await page.goto("/id/docs/theming");
   if (testInfo.project.name === "mobile-390") await showSidebar(page, "Navigasi dokumentasi");
   await expect(page.getByRole("group", { name: "Mulai" }).getByRole("link")).toHaveText([
+    "Semua komponen",
     "Pengenalan",
     "Tema",
     "Glide",

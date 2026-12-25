@@ -1,0 +1,674 @@
+/*
+ * The intro, remade from the owner's SVG prototype as plain CSS on the header's own logo
+ * (components/landing/lockup.tsx). <html data-intro> drives it: "play" holds the logo mid-screen
+ * and runs it, "fly" lets it go home to the header, and no attribute is the finished page.
+ * Every time below is a multiple of --u, so one value sets its pace.
+ */
+.lk {
+  display: block;
+  inline-size: auto;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.lk-ink,
+.lk-letter,
+.lk-shadow,
+.lk-dust {
+  fill: var(--docs-fg);
+}
+
+.lk-paper {
+  fill: var(--docs-bg);
+}
+
+.lk-accent,
+.lk-accent.lk-letter {
+  fill: var(--ow-accent);
+}
+
+.lk-bridge {
+  fill: none;
+  stroke: var(--ow-accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.lk-wink {
+  fill: none;
+  stroke: var(--docs-bg);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.lk-glint {
+  fill: rgb(255 255 255 / 0.6);
+}
+
+.lk-shadow {
+  fill-opacity: 0.14;
+}
+
+/* Only the intro shows these. */
+.lk-shadow,
+.lk-dust,
+.lk-wink,
+.lk-spark {
+  opacity: 0;
+}
+
+.lk-squash,
+.lk-grow,
+.lk-thud,
+.lk-boing {
+  transform-origin: 24px 42px;
+}
+
+.lk-drop,
+.lk-shades {
+  transform-origin: 24px 23px;
+}
+
+.lk-eye,
+.lk-blink,
+.lk-mouth,
+.lk-wink,
+.lk-spark,
+.lk-shadow,
+.lk-dust {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.lk-shades {
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) {
+  html:not([data-intro]) a:hover .lk-shades {
+    transform: translateY(-13.5px) rotate(-9deg);
+  }
+
+  html:not([data-intro]) a:hover .lk-boing {
+    animation: lk-boing 0.5s cubic-bezier(0.4, 0, 0.3, 1);
+  }
+}
+
+html:not([data-intro]) a:focus-visible .lk-shades {
+  transform: translateY(-13.5px) rotate(-9deg);
+}
+
+/* The logo's place in the header, and the way from there to the middle of the screen. */
+.lp-brand {
+  --brand-h: 32px;
+  --brand-w: calc(var(--brand-h) * 204 / 48);
+  --brand-scale: 3.6;
+  display: block;
+  flex: none;
+  inline-size: var(--brand-w);
+  block-size: var(--brand-h);
+  border-radius: 8px;
+}
+
+@media (width < 720px) {
+  .lp-brand {
+    --brand-scale: 2.1;
+  }
+}
+
+html[data-intro] .lp-brand {
+  pointer-events: none;
+}
+
+html[data-intro="play"] .lp-brand {
+  transform: translate(
+      calc(50vw - var(--lp-x) - var(--brand-w) / 2),
+      calc(50svh - var(--lp-bar) / 2)
+    )
+    scale(var(--brand-scale));
+}
+
+html[data-intro="fly"] .lp-brand {
+  transform: none;
+  transition: transform 0.8s var(--ow-ease-in-out);
+}
+
+.lp-curtain {
+  display: none;
+}
+
+html[data-intro] .lp-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: block;
+  padding: 0;
+  border: 0;
+  background-color: var(--docs-bg);
+  cursor: pointer;
+  /* If the page's script never arrives, the curtain opens by itself. */
+  animation: lp-curtain-out 0.4s 8s both;
+}
+
+html[data-intro="fly"] .lp-curtain {
+  animation: lp-curtain-out 0.5s 0.25s both;
+  pointer-events: none;
+}
+
+.lp-skip {
+  position: absolute;
+  inset-block-end: max(24px, env(safe-area-inset-bottom));
+  inset-inline: 0;
+  color: var(--docs-muted);
+  font-size: var(--docs-text-small);
+}
+
+/* Around the logo the header stays out of sight until it lands. */
+html[data-intro] .lp-header > :not(.lp-brand) {
+  opacity: 0;
+}
+
+html[data-intro="fly"] .lp-header > :not(.lp-brand) {
+  opacity: 1;
+  transition: opacity 0.4s 0.5s;
+}
+
+html[data-intro="fly"] .lp-rise {
+  animation: lp-rise 0.7s calc(0.35s + var(--i, 0) * 70ms) var(--ow-ease-out) both;
+}
+
+@keyframes lp-curtain-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The performance. */
+html[data-intro="play"] {
+  --u: 0.62s;
+}
+
+html[data-intro="play"] .lk-x {
+  animation: lk-bx calc(var(--u) * 1.51) cubic-bezier(0.25, 0.4, 0.5, 1) both;
+}
+
+html[data-intro="play"] .lk-y {
+  animation: lk-by calc(var(--u) * 1.6) linear both;
+}
+
+html[data-intro="play"] .lk-squash {
+  animation: lk-bs calc(var(--u) * 1.6) linear both;
+}
+
+html[data-intro="play"] .lk-shadow {
+  animation: lk-sd calc(var(--u) * 4.6) linear both;
+}
+
+html[data-intro="play"] .lk-dust {
+  animation: lk-du calc(var(--u) * 0.42) calc(var(--u) * 0.32) ease-out both;
+}
+
+html[data-intro="play"] .lk-grow {
+  animation: lk-gw calc(var(--u) * 0.5) calc(var(--u) * 1.58) cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+html[data-intro="play"] .lk-eye {
+  animation: lk-pop calc(var(--u) * 0.34) calc(var(--u) * 2.02) both;
+}
+
+html[data-intro="play"] .lk-eye + .lk-eye {
+  animation:
+    lk-pop calc(var(--u) * 0.34) calc(var(--u) * 2.12) both,
+    lk-we calc(var(--u) * 0.46) calc(var(--u) * 3.08);
+}
+
+html[data-intro="play"] .lk-mouth {
+  animation: lk-pop calc(var(--u) * 0.32) calc(var(--u) * 2.38) both;
+}
+
+html[data-intro="play"] .lk-wink {
+  animation: lk-wa calc(var(--u) * 0.46) calc(var(--u) * 3.08);
+}
+
+html[data-intro="play"] .lk-spark {
+  animation: lk-sp calc(var(--u) * 0.5) calc(var(--u) * 3.14) ease-out;
+}
+
+html[data-intro="play"] .lk-drop {
+  animation: lk-don calc(var(--u) * 0.64) calc(var(--u) * 3.66) both;
+}
+
+html[data-intro="play"] .lk-thud {
+  animation: lk-thud calc(var(--u) * 0.36) calc(var(--u) * 4.02) ease-out;
+}
+
+html[data-intro="play"] .lk-glint {
+  animation: lk-glint calc(var(--u) * 0.55) calc(var(--u) * 4.34) cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+
+html[data-intro="play"] .lk-slide {
+  animation: lk-lk calc(var(--u) * 0.75) calc(var(--u) * 4.2) cubic-bezier(0.65, 0, 0.25, 1.12) both;
+}
+
+html[data-intro="play"] .lk-letter {
+  animation: lk-lt calc(var(--u) * 0.55) calc(var(--u) * 4.26) cubic-bezier(0.2, 1.1, 0.3, 1) both;
+}
+
+html[data-intro="play"] .lk-dust ~ .lk-dust {
+  --dx: 9px;
+}
+
+html[data-intro="play"] .lk-letter:nth-child(2) {
+  animation-delay: calc(var(--u) * 4.32);
+}
+
+html[data-intro="play"] .lk-letter:nth-child(3) {
+  animation-delay: calc(var(--u) * 4.38);
+}
+
+html[data-intro="play"] .lk-letter:nth-child(4) {
+  animation-delay: calc(var(--u) * 4.44);
+}
+
+html[data-intro="play"] .lk-letter:nth-child(5) {
+  animation-delay: calc(var(--u) * 4.5);
+}
+
+html[data-intro="play"] .lk-letter:nth-child(6) {
+  animation-delay: calc(var(--u) * 4.56);
+}
+
+html[data-intro="play"] .lk-letter:nth-child(7) {
+  animation-delay: calc(var(--u) * 4.62);
+}
+
+@keyframes lk-bx {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lk-by {
+  0% {
+    transform: translateY(-66px);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+  }
+  5% {
+    opacity: 1;
+  }
+  20% {
+    transform: translateY(0);
+    animation-timing-function: linear;
+  }
+  23.12% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
+  }
+  38.75% {
+    transform: translateY(-40px);
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+  }
+  54.37% {
+    transform: translateY(0);
+    animation-timing-function: linear;
+  }
+  56.88% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
+  }
+  68.12% {
+    transform: translateY(-20px);
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+  }
+  79.38% {
+    transform: translateY(0);
+    animation-timing-function: linear;
+  }
+  81.25% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
+  }
+  88.12% {
+    transform: translateY(-7px);
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+  }
+  94.38% {
+    transform: translateY(0);
+    animation-timing-function: linear;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes lk-bs {
+  0% {
+    transform: scale(0.92, 1.1);
+  }
+  18.75% {
+    transform: scale(0.88, 1.14);
+  }
+  20.94% {
+    transform: scale(1.3, 0.7);
+  }
+  23.12% {
+    transform: scale(1.04, 0.96);
+  }
+  25.62% {
+    transform: scale(0.9, 1.12);
+  }
+  38.75% {
+    transform: scale(1, 1);
+  }
+  53.12% {
+    transform: scale(0.9, 1.1);
+  }
+  55.31% {
+    transform: scale(1.24, 0.76);
+  }
+  56.88% {
+    transform: scale(1.03, 0.97);
+  }
+  59.37% {
+    transform: scale(0.93, 1.08);
+  }
+  68.12% {
+    transform: scale(1, 1);
+  }
+  78.12% {
+    transform: scale(0.95, 1.06);
+  }
+  80.31% {
+    transform: scale(1.15, 0.85);
+  }
+  81.25% {
+    transform: scale(1.02, 0.98);
+  }
+  88.12% {
+    transform: scale(1, 1);
+  }
+  93.75% {
+    transform: scale(0.98, 1.03);
+  }
+  95.31% {
+    transform: scale(1.08, 0.92);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes lk-sd {
+  0% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  6.96% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  13.48% {
+    transform: scale(0.32);
+    opacity: 0.45;
+  }
+  18.91% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  23.7% {
+    transform: scale(0.4);
+    opacity: 0.65;
+  }
+  27.61% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  30.65% {
+    transform: scale(0.46);
+    opacity: 0.85;
+  }
+  32.83% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  36.09% {
+    transform: scale(0.58);
+    opacity: 1;
+  }
+  41.3% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  43.91% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  90.22% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  98.91% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes lk-du {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  15% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, -9px), -3.5px) scale(0.3);
+  }
+}
+
+@keyframes lk-gw {
+  0% {
+    transform: scale(0.5);
+  }
+  28% {
+    transform: scale(0.6, 0.4);
+  }
+  62% {
+    transform: scale(1.07, 1.1);
+  }
+  82% {
+    transform: scale(0.98, 0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes lk-pop {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes lk-we {
+  0%,
+  16% {
+    opacity: 1;
+  }
+  18%,
+  76% {
+    opacity: 0;
+  }
+  78%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes lk-wa {
+  0%,
+  16% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  18% {
+    opacity: 1;
+  }
+  42% {
+    transform: none;
+  }
+  76% {
+    opacity: 1;
+    transform: none;
+  }
+  78%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes lk-sp {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-40deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.9) rotate(15deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(40deg);
+  }
+}
+
+@keyframes lk-don {
+  0% {
+    opacity: 0;
+    transform: translateY(-52px) rotate(-360deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.55);
+  }
+  12% {
+    opacity: 1;
+  }
+  58% {
+    transform: translateY(1.8px) rotate(4deg);
+  }
+  76% {
+    transform: translateY(-1px) rotate(-1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lk-thud {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: scale(1.05, 0.94);
+  }
+  65% {
+    transform: scale(0.985, 1.02);
+  }
+}
+
+@keyframes lk-glint {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(64px);
+  }
+}
+
+@keyframes lk-lk {
+  from {
+    transform: translateX(78.5px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lk-lt {
+  0% {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lk-blink {
+  0%,
+  38%,
+  100% {
+    transform: scaleY(1);
+  }
+  44% {
+    transform: scaleY(0.12);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes lk-boing {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: scale(1.05, 0.93);
+  }
+  62% {
+    transform: scale(0.97, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk *,
+  .lp-brand {
+    animation: none !important;
+    transition: none !important;
+  }
+}

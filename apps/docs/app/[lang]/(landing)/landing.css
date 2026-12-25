@@ -1,0 +1,802 @@
+/*
+ * The landing page. Same materials as the library: tone instead of borders, one radius, hairlines
+ * only between things, and no motion that nobody asked for. Everything, the header included, sits
+ * in one centered column.
+ */
+.lp {
+  --lp-col: 1100px;
+  /* The space beside the column: a gutter, or what a wide screen leaves over. */
+  --lp-x: max(20px, (100vw - var(--lp-col)) / 2);
+  --lp-bar: 64px;
+  --lp-gap: clamp(88px, 10vw, 136px);
+  overflow-x: clip;
+}
+
+.lp h1,
+.lp h2,
+.lp h3,
+.lp p {
+  margin: 0;
+}
+
+.lp h2 {
+  font-size: clamp(1.875rem, 1.4rem + 1.8vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.lp-hero-foot > p,
+.lp-head > p {
+  max-inline-size: 56ch;
+  color: var(--docs-muted);
+  font-size: var(--docs-text-lead);
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+.lp .docs-code {
+  margin: 0;
+}
+
+/* Header */
+
+.lp-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  box-sizing: border-box;
+  block-size: var(--lp-bar);
+  padding-inline: var(--lp-x);
+  background-color: var(--docs-bg);
+}
+
+/* Above the curtain, so the logo plays on it. */
+html[data-intro] .lp-header {
+  z-index: 70;
+  background-color: transparent;
+  pointer-events: none;
+}
+
+.lp-nav {
+  display: flex;
+}
+
+.lp-nav a {
+  padding: 6px 12px;
+  border-radius: var(--ow-radius);
+  color: var(--docs-muted);
+  font-size: var(--docs-text-ui);
+  text-decoration: none;
+}
+
+.lp-header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.lp-header .sidebar-search {
+  inline-size: 176px;
+  margin: 0;
+}
+
+/* One quiet row: the tools take no surface of their own up here. */
+.lp-header .cp-tools {
+  background: none;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .lp-nav a:hover {
+    color: var(--docs-fg);
+  }
+}
+
+@media (width < 960px) {
+  .lp-header .sidebar-search {
+    display: none;
+  }
+}
+
+@media (width < 720px) {
+  .lp-nav a:not(:first-child),
+  .lp-start {
+    display: none;
+  }
+
+  .lp-header {
+    gap: 8px;
+  }
+}
+
+/* Hero */
+
+.lp-hero {
+  padding: clamp(48px, 5vw, 72px) var(--lp-x) 0;
+}
+
+.lp .lp-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.24em;
+  font-size: clamp(3rem, 1.6rem + 4.4vw, 5rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  cursor: default;
+}
+
+.lp-title-look {
+  position: relative;
+  white-space: nowrap;
+}
+
+.lp-word {
+  display: inline-block;
+}
+
+.lp-word + .lp-word {
+  margin-inline-start: 0.24em;
+}
+
+.lp-word[data-brand] {
+  color: var(--ow-accent);
+}
+
+.lp-word > span {
+  display: inline-block;
+  transition: transform var(--ow-spring-travel-duration) var(--ow-spring-travel);
+}
+
+.lp-hero-foot {
+  display: grid;
+  justify-items: center;
+  gap: 28px;
+  margin-block: 20px clamp(40px, 4vw, 56px);
+  text-align: center;
+}
+
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* The scope: a calm wall, and a pair of shades that shows it in color. */
+
+.lp-scope {
+  --tile-h: 152px;
+  --rows: 3;
+  position: relative;
+  container-type: inline-size;
+  block-size: calc(var(--rows) * var(--tile-h) + (var(--rows) - 1) * 16px);
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.lp-scope:active {
+  cursor: grabbing;
+}
+
+.lp-scope-calm,
+.lp-lens-wall {
+  display: grid;
+  gap: 16px;
+}
+
+.lp-scope-calm {
+  --ow-accent: var(--ow-edge);
+  position: relative;
+  overflow: hidden;
+}
+
+/* The ends fade under a cover: a mask would be redrawn with every step of the rows. */
+.lp-scope-calm::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--docs-bg),
+    transparent 14%,
+    transparent 86%,
+    var(--docs-bg)
+  );
+  pointer-events: none;
+}
+
+/* On what does not move inside its tile, so it is drawn once. */
+.lp-scope-calm .component-preview {
+  filter: grayscale(1) opacity(0.8);
+}
+
+.lp-scope-row {
+  position: relative;
+  block-size: var(--tile-h);
+}
+
+.lp-scope-tile {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 248px;
+  will-change: transform;
+}
+
+.lp-scope-tile a {
+  display: block;
+  color: inherit;
+  cursor: inherit;
+  text-decoration: none;
+}
+
+.lp-scope-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+
+.lp-lens {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 640px;
+  aspect-ratio: 43 / 12.4;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.lp-lens-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: url("#lp-lens");
+}
+
+.lp-lens-level {
+  position: absolute;
+  inset: 0;
+}
+
+.lp-lens-wall {
+  --docs-well: color-mix(in oklab, var(--ow-accent) 10%, var(--ow-panel));
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 100cqi;
+  /* The tint runs past the wall, for a lens hanging over its edge. */
+  outline: 400px solid color-mix(in oklab, var(--ow-accent) 24%, var(--ow-panel));
+  background-color: color-mix(in oklab, var(--ow-accent) 24%, var(--ow-panel));
+}
+
+.lp-lens-rim {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ow-accent);
+  stroke-width: 0.36;
+  stroke-linecap: round;
+}
+
+.lp-lens-rim [data-solid] {
+  fill: var(--ow-accent);
+}
+
+.lp-lens-name {
+  position: absolute;
+  inset-block-start: calc(100% - 20px);
+  inset-inline-start: 50%;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background-color: var(--ow-accent);
+  color: var(--ow-on-accent);
+  font-size: var(--docs-text-small);
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+@media (width < 760px) {
+  .lp-scope {
+    --rows: 2;
+  }
+
+  .lp-scope-row:nth-child(3) {
+    display: none;
+  }
+
+  .lp-lens {
+    inline-size: 336px;
+  }
+}
+
+/* Sections */
+
+.lp-section {
+  padding: var(--lp-gap) var(--lp-x) 0;
+}
+
+.lp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 48px;
+  margin-block-end: clamp(28px, 4vw, 48px);
+}
+
+.lp-head > h2 {
+  max-inline-size: 16ch;
+}
+
+.lp-head > p {
+  max-inline-size: 42ch;
+  font-size: var(--docs-text-body-compact);
+}
+
+/* The shades: loose parts that the scroll pulls into one panel. */
+
+.lp-scene {
+  padding: var(--lp-gap) var(--lp-x) 0;
+}
+
+.lp-scene h2 {
+  margin-block-end: clamp(32px, 4vw, 48px);
+  text-align: center;
+}
+
+@media (width >= 900px) and (height >= 760px) and (prefers-reduced-motion: no-preference) {
+  .lp-scene {
+    block-size: 230svh;
+    padding-block-start: 0;
+  }
+
+  .lp-scene-pin {
+    position: sticky;
+    inset-block-start: var(--lp-bar);
+    display: grid;
+    align-content: center;
+    min-block-size: calc(100svh - var(--lp-bar));
+  }
+}
+
+.lp-shades {
+  /* The page's own look, resolved here, for the parts to arrive at. */
+  --lp-accent: var(--ow-accent);
+  --lp-on-accent: var(--ow-on-accent);
+  --lp-radius: var(--ow-radius);
+  display: grid;
+  gap: 24px;
+}
+
+.lp-piece {
+  --ow-accent: color-mix(in oklab, var(--own-accent) calc(var(--away) * 100%), var(--lp-accent));
+  --ow-on-accent: color-mix(in oklab, #fff calc(var(--away) * 100%), var(--lp-on-accent));
+  --ow-radius: calc(var(--own-radius) * var(--away) + var(--lp-radius) * (1 - var(--away)));
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+}
+
+@media (width >= 900px) {
+  .lp-shades {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  }
+}
+
+.lp-surface {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ow-radius);
+  background-color: var(--ow-panel);
+  box-shadow: var(--ow-surface-shadow);
+}
+
+.lp-surface[data-well] {
+  background-color: var(--docs-well);
+  box-shadow: none;
+}
+
+.lp-shades-pick {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: 32px 24px;
+}
+
+.lp-model {
+  position: relative;
+  display: block;
+  inline-size: 168px;
+  block-size: 168px;
+  overflow: visible;
+}
+
+.lp-model-body,
+.lp-model-pupil {
+  fill: var(--docs-fg);
+}
+
+.lp-model-eye,
+.lp-model-mouth {
+  fill: var(--docs-well);
+}
+
+/* Ink is the mascot's own color, so the mascot steps back and the shades stay the darkest thing on
+   it (the lightest, in dark). The header's logo does the same. */
+.lp-model[data-shade="ink"] .lp-model-body,
+html[data-shade="ink"] path.lk-ink {
+  fill: light-dark(#c9c9d0, #55555e);
+}
+
+.lp-model[data-shade="ink"] .lp-model-mouth,
+html[data-shade="ink"] .lk-mouth .lk-paper,
+html[data-shade="ink"] .lk-mouth.lk-paper {
+  fill: var(--docs-fg);
+}
+
+.lp-pickers {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  inline-size: 100%;
+}
+
+.lp-swatch {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+}
+
+.lp-corners {
+  inline-size: min(100%, 280px);
+}
+
+.lp-shades-result {
+  display: grid;
+  gap: 24px;
+  min-inline-size: 0;
+}
+
+.lp-sample {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+}
+
+.lp-sample-head,
+.lp-sample-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lp-sample-foot label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--docs-text-ui);
+}
+
+/* A new shade spreads from the mascot over the old page. */
+html[data-spread]::view-transition-old(root),
+html[data-spread]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Still: a sentence afloat on the line under it. */
+
+.lp-still {
+  position: relative;
+}
+
+.lp .lp-still h2 {
+  font-size: clamp(2.375rem, 1rem + 4.2vw, 4.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+
+.lp-still-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.26em;
+}
+
+.lp-still-word {
+  white-space: nowrap;
+}
+
+.lp-still [data-letter] {
+  display: inline-block;
+}
+
+.lp-still-line {
+  display: block;
+  inline-size: 100%;
+  block-size: 160px;
+  margin-block-start: -48px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ow-accent);
+  stroke-width: 2;
+}
+
+.lp-still-line path {
+  vector-effect: non-scaling-stroke;
+}
+
+.lp-rules {
+  display: grid;
+  gap: 28px 48px;
+  margin: 0;
+}
+
+@media (width >= 760px) {
+  .lp-rules {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+.lp-rules dt {
+  font-size: var(--docs-text-ui);
+  font-weight: 600;
+}
+
+.lp-rules dd {
+  margin: 6px 0 0;
+  color: var(--docs-muted);
+  font-size: var(--docs-text-small);
+  line-height: 1.6;
+}
+
+/* The wall */
+
+.lp-wall {
+  position: relative;
+}
+
+.lp-names {
+  display: flex;
+  flex-wrap: wrap;
+  /* The highlight's own padding hangs outside the column, so the letters line up with it. */
+  margin: 0 -14px;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-names > [role="presentation"] {
+  display: contents;
+}
+
+.lp-names a {
+  display: block;
+  margin: 2px;
+  padding: 0.12em 12px 0.16em;
+  border-radius: max(0px, var(--ow-radius) - 4px);
+  color: var(--docs-fg);
+  font-size: clamp(1.375rem, 1rem + 1.7vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+  transition: color 160ms;
+}
+
+.lp-chaser {
+  display: none;
+}
+
+@media (hover: hover) and (width >= 760px) {
+  .lp-wall[data-lit] a:not([data-glide-active]) {
+    color: color-mix(in oklab, var(--docs-muted) 60%, var(--docs-bg));
+  }
+
+  .lp-chaser {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 5;
+    display: block;
+    pointer-events: none;
+  }
+
+  .lp-chaser-card {
+    position: absolute;
+    inline-size: 288px;
+    border-radius: var(--ow-radius);
+    box-shadow: var(--ow-popup-shadow);
+  }
+
+  .lp-chaser .component-preview {
+    block-size: 184px;
+    background-color: var(--ow-raised-bg);
+  }
+}
+
+/* The doors */
+
+.lp-own {
+  padding-block-end: var(--lp-gap);
+}
+
+.lp-doors {
+  display: flex;
+  gap: 12px;
+  block-size: 340px;
+}
+
+.lp-door {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--ow-radius);
+  background-color: var(--docs-well);
+  transition:
+    background-color 240ms,
+    color 240ms;
+}
+
+.lp-door[data-open] {
+  background-color: var(--ow-accent);
+  color: var(--ow-on-accent);
+}
+
+.lp-door h3 {
+  margin: 0;
+  color: inherit;
+}
+
+.lp-door button[aria-expanded] {
+  display: flex;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 24px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.lp-door button[aria-expanded="false"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.lp-door button[aria-expanded]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -6px;
+  border-radius: inherit;
+}
+
+.lp-door-body {
+  position: absolute;
+  inset: auto auto 24px 24px;
+  display: grid;
+  gap: 20px;
+  /* Its final width from the start, so the text does not rewrap while the door opens. */
+  inline-size: 600px;
+}
+
+.lp-door-body > p {
+  max-inline-size: 36ch;
+  font-size: var(--docs-text-lead);
+  line-height: 1.45;
+}
+
+.lp-door-body .docs-code {
+  color: var(--docs-fg);
+}
+
+@media (hover: hover) {
+  .lp-door:not([data-open]):hover {
+    background-color: var(--ow-pressed-bg);
+  }
+}
+
+@media (width < 760px) {
+  .lp-doors {
+    flex-direction: column;
+    block-size: auto;
+  }
+
+  .lp-door {
+    flex: none;
+  }
+
+  .lp-door button[aria-expanded] {
+    padding: 18px 20px;
+    font-size: 1.25rem;
+  }
+
+  .lp-door-body {
+    position: static;
+    inline-size: auto;
+    padding: 0 20px 20px;
+  }
+}
+
+.lp .lp-own-note {
+  margin-block-start: 16px;
+  color: var(--docs-muted);
+  font-size: var(--docs-text-small);
+}
+
+.lp-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--docs-text-ui);
+  font-weight: 500;
+}
+
+.lp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-inline: var(--lp-x);
+  padding-block: 24px 32px;
+  border-block-start: 1px solid var(--docs-line);
+  color: var(--docs-muted);
+  font-size: var(--docs-text-small);
+}
+
+.lp-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.lp-footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lp-footer a:hover,
+.lp-replay:hover {
+  color: var(--docs-fg);
+}
+
+.lp-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-word > span {
+    transition: none;
+  }
+
+  .lp-replay {
+    display: none;
+  }
+}

@@ -2,6 +2,7 @@
 // short link /<component> keeps working), or registry file names. Add new routes here.
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "api",
+  "components",
   "docs",
   "r",
   "registry",

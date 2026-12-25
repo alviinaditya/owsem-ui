@@ -7,13 +7,16 @@ import { CATEGORIES, catalog, FAMILIES, isAvailable } from "@/lib/catalog";
 import { format, getDictionary } from "@/lib/dictionaries";
 import { isLang, localeAlternates } from "@/lib/i18n";
 
-export async function generateMetadata(props: PageProps<"/[lang]">): Promise<Metadata> {
+export async function generateMetadata(props: PageProps<"/[lang]/components">): Promise<Metadata> {
   const { lang } = await props.params;
   if (!isLang(lang)) notFound();
-  return { alternates: localeAlternates(lang, "") };
+  return {
+    title: getDictionary(lang).nav.components,
+    alternates: localeAlternates(lang, "/components"),
+  };
 }
 
-export default async function IndexPage(props: PageProps<"/[lang]">) {
+export default async function IndexPage(props: PageProps<"/[lang]/components">) {
   const { lang } = await props.params;
   if (!isLang(lang)) notFound();
   const dict = getDictionary(lang);
@@ -39,7 +42,7 @@ export default async function IndexPage(props: PageProps<"/[lang]">) {
   return (
     <PageMain className="page">
       <header className="page-header">
-        <h1>OwsemUI</h1>
+        <h1>{dict.nav.components}</h1>
         <p className="lead">{dict.site.description}</p>
         <p>
           {format(dict.catalog.progress, {

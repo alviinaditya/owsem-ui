@@ -7,7 +7,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { CSPProvider } from "owsem-ui/core";
 import { RootState } from "@/components/root-state";
-import { SiteShell } from "@/components/site-shell";
 import { ThemeScript } from "@/components/theme-script";
 import { getDictionary } from "@/lib/dictionaries";
 import { i18n, isLang } from "@/lib/i18n";
@@ -36,7 +35,8 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
-// The root layout lives under [lang] so <html lang> matches the page language.
+// The root layout lives under [lang] so <html lang> matches the page language. The docs' own frame
+// (SiteShell) is in (site)/layout.tsx, so the landing page is drawn without it.
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
@@ -59,7 +59,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
               <a className="skip-link" href="#content">
                 {dict.nav.skip}
               </a>
-              <SiteShell lang={lang}>{children}</SiteShell>
+              {children}
             </div>
           </NextProvider>
         </CSPProvider>

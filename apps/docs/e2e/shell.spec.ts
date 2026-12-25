@@ -68,7 +68,7 @@ test("a component page links the components before and after it, as Buttons", as
 });
 
 test("the index shows Base, then Owsem, and filters by family", async ({ page }) => {
-  await page.goto("/en");
+  await page.goto("/en/components");
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: "Separator", exact: true })).toBeVisible();
   await expect(main.getByRole("heading", { level: 2 })).toHaveText([
@@ -103,7 +103,7 @@ test("the index shows Base, then Owsem, and filters by family", async ({ page })
 });
 
 test("every component on the index is a live preview, with no sketch left", async ({ page }) => {
-  await page.goto("/en");
+  await page.goto("/en/components");
   const main = page.getByRole("main");
   await expect(main.locator(".component-preview-soon")).toHaveCount(0);
   await expect(main.locator(".component-preview-sketch")).toHaveCount(0);
@@ -113,7 +113,7 @@ test("every component on the index is a live preview, with no sketch left", asyn
 });
 
 test("the index shows a grid or a list, and keeps the choice", async ({ page }) => {
-  await page.goto("/en");
+  await page.goto("/en/components");
   const main = page.getByRole("main");
   const view = main.getByRole("group", { name: "View" });
   const preview = main.locator(".component-preview").first();

@@ -56,6 +56,7 @@ export function SiteSidebar({ lang }: { lang: Lang }) {
         <Sidebar.Group>
           <Sidebar.GroupLabel>{dict.nav.gettingStarted}</Sidebar.GroupLabel>
           <Sidebar.List>
+            <SidebarLink href={`/${lang}/components`}>{dict.nav.components}</SidebarLink>
             {treePages(source.getPageTree(lang).children).map((page) => (
               <SidebarLink key={page.url} href={page.url}>
                 {page.name}

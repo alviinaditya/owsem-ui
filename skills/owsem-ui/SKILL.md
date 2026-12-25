@@ -2652,6 +2652,33 @@ import { SelectPanel } from "owsem-ui/owsem"; // or "@/components/owsem/select-p
 - Parts to compose: `Trigger`, `Value`, `Popup`, `Search`, `Empty`, `List`, `Item`, `Create`,
   `Group`, `GroupLabel`, `Collection`, `Separator`, `ItemIndicator`, `Portal`, `Positioner`.
 
+### Filter Bar
+
+A Filter button, a removable chip per filter (field, operator, values), and Clear, over a task list
+or table. Options and date fields.
+
+```tsx
+import { type Filter, FilterBar, type FilterField, filterItems } from "owsem-ui/owsem"; // or "@/components/owsem/filter-bar"
+
+const fields: FilterField<Task>[] = [
+  { id: "status", label: "Status", type: "options", options: statuses, getValue: (t) => t.status },
+  { id: "due", label: "Due date", type: "date", getValue: (t) => t.due },
+];
+
+<FilterBar.Root fields={fields} value={filters} onValueChange={setFilters} />;
+const visible = filterItems(tasks, filters, fields);
+```
+
+- An option is a string or `{ value | id, label }`; else give `getLabel` and `getOptionValue`.
+  `renderOption` draws a row and the chip.
+- A filter is `{ id, field, operator, value: string[] }`; operators `is`, `is-not`, or for dates
+  `on`, `before`, `after` with `value` `["YYYY-MM-DD"]`.
+- `null` matches no `is`: return a value of its own, such as `"none"`, with an option for it.
+- A chip's field is text; its operator, values, and remove segments are buttons.
+- `locale` and `labels` translate it. `defaultValue` for uncontrolled.
+- Parts to compose: `Add`, `Chips` (a function of each filter), `Chip`, `Field`, `Operator`,
+  `Value`, `Remove`, `Clear`.
+
 ### Password Input
 
 An Input with a ghost IconButton over its end that shows and hides the password, a separate

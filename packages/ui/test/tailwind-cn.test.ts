@@ -56,6 +56,7 @@ import {
   fileUploadSlots,
   fileUploadVariants,
 } from "../src/tailwind/file-upload/file-upload-variants";
+import { filterBarSlots } from "../src/tailwind/filter-bar/filter-bar-variants";
 import { formSlots } from "../src/tailwind/form/form-variants";
 import { iconMorphSlots } from "../src/tailwind/icon-morph/icon-morph-variants";
 import {
@@ -222,6 +223,7 @@ const all = classNames(
     spinnerSlots,
     tagInputSlots,
     selectPanelSlots,
+    filterBarSlots,
     textareaSlots,
     lumenRailNavSlots,
   ].flatMap((slots) => Object.values(slots)),

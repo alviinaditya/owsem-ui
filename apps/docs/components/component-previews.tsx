@@ -60,6 +60,7 @@ import {
   ColorPicker,
   CommandMenu,
   CopyButton,
+  FilterBar,
   LumenRailNav,
   NumberTicker,
   PasswordInput,
@@ -1403,6 +1404,20 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       aria-label={t.password}
       defaultValue="hunter2"
       labels={{ show: t.showPassword }}
+    />
+  ),
+  "filter-bar": (t) => (
+    <FilterBar.Root
+      fields={[
+        {
+          id: "status",
+          label: t.stepBuild,
+          type: "options",
+          options: [t.stepRelease],
+          getValue: () => null,
+        },
+      ]}
+      defaultValue={[{ id: "1", field: "status", operator: "is", value: [t.stepRelease] }]}
     />
   ),
   "select-panel": (t) => (

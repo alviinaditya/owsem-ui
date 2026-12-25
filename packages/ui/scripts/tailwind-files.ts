@@ -84,6 +84,7 @@ export const components: string[] = [
   "date-picker",
   "date-range-picker",
   "select-panel",
+  "filter-bar",
 ];
 
 const HEADER = "// Generated from";

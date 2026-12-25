@@ -129,6 +129,8 @@ for (const path of [
   "/id/tag-input",
   "/en/select-panel",
   "/id/select-panel",
+  "/en/filter-bar",
+  "/id/filter-bar",
   "/en/textarea",
   "/id/textarea",
   "/en/file-upload",

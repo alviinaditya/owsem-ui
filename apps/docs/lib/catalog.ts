@@ -107,6 +107,7 @@ export const catalog = [
   { name: "password-input", title: "Password Input", family: "owsem", category: "form", expressions: ["kinetic"], status: "prototype" },
   { name: "search-input", title: "Search Input", family: "owsem", category: "form", status: "prototype" },
   { name: "select-panel", title: "Select Panel", family: "owsem", category: "form", status: "prototype" },
+  { name: "filter-bar", title: "Filter Bar", family: "owsem", category: "form", status: "prototype" },
 ] as const satisfies readonly CatalogEntry[];
 
 export type ComponentName = (typeof catalog)[number]["name"];

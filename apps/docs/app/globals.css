@@ -5520,6 +5520,44 @@ body {
   background: currentColor;
 }
 
+/*
+ * Filter Bar: the bar over what it filters. The width is the stage's, not the content's: a table
+ * sized by its content stacks into cards.
+ */
+.demo-filter {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  inline-size: min(44rem, calc(100cqw - 32px));
+}
+
+.demo-filter > :where([data-slot="filter-bar"], .ow-table, .ow-empty-state) {
+  justify-self: stretch;
+}
+
+/* The last chip leaves room for Clear, so Clear does not wrap onto a line of its own. */
+.demo-filter .ow-filter-bar__chips > :last-child {
+  max-inline-size: calc(100% - 4.5rem);
+}
+
+/* Chips composed by hand, in a bordered toolbar as wide as they are. */
+.demo-filter-custom {
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: calc(100cqw - 32px);
+  padding: 8px;
+  border: 1px solid var(--ow-line);
+  border-radius: var(--ow-radius);
+}
+
+.demo-filter-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  white-space: nowrap;
+}
+
 /* Select Panel's demos: the task's property rows, a small form, and the held panel Inspect shows. */
 .demo-picker-row {
   display: flex;

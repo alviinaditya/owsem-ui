@@ -254,6 +254,8 @@ export const en = {
       "A field of free-text tags: Enter, a comma, or a paste turns text into chips you can remove from the keyboard.",
     textarea: "Multi-line text that looks like Input and grows with its content.",
     "password-input": "A password field with a show/hide toggle and a strength meter.",
+    "filter-bar":
+      "A Filter button and removable chips that narrow a list by field, operator, and value.",
     "select-panel":
       "A button that opens a searchable list to pick one value or several, as a task's property.",
     "search-input":

@@ -24,6 +24,7 @@ import { Icon } from "@/components/icons/icon";
 import { defineComponent, exampleFile, importPath, literal } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import { isDefaultSetup, type TokenSetup, withPrefix } from "@/lib/token-setup";
+import { taskExamples } from "./table-tasks";
 
 const TEXT = {
   id: {
@@ -70,6 +71,7 @@ const TEXT = {
 /** What a row that opens shows, and the pager's words. */
 const MORE = {
   id: {
+    addRow: "Tambah tagihan",
     groups: ["November 2026", "Oktober 2026"],
     customer: "Pelanggan",
     due: "Jatuh tempo",
@@ -82,6 +84,7 @@ const MORE = {
     range: (from: number, to: number, total: number) => `${from}–${to} dari ${total}`,
   },
   en: {
+    addRow: "Add invoice",
     groups: ["November 2026", "October 2026"],
     customer: "Customer",
     due: "Due",
@@ -262,11 +265,11 @@ function Grouped({ lang }: { lang: Lang }) {
   );
 }
 
-/** Every part in one table, for Inspect: a row that is open, a group of one row, then the total. */
+/** Every part in one table, for Inspect: a row that is open, a body, a group that folds, the total. */
 function Specimen({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
   const more = MORE[lang];
-  const [first, second] = rows(lang) as [string[], string[]];
+  const [first, second, third] = rows(lang) as [string[], string[], string[]];
   const [id, ...rest] = second;
   return (
     <Table.Root layout="table" style={{ inlineSize: 440 }}>
@@ -295,13 +298,23 @@ function Specimen({ lang }: { lang: Lang }) {
         </Table.ExpandablePanel>
       </Table.Expandable>
       <Table.Body>
-        <Table.GroupLabel>{more.groups[1]}</Table.GroupLabel>
         <Table.Row>
           {first.map((value) => (
             <Table.Cell key={value}>{value}</Table.Cell>
           ))}
         </Table.Row>
       </Table.Body>
+      <Table.Group>
+        <Table.GroupLabel count={1}>{more.groups[1]}</Table.GroupLabel>
+        <Table.Row>
+          {third.map((value, i) => (
+            <Table.Cell key={value}>
+              {i === 0 ? <Table.RowAction>{value}</Table.RowAction> : value}
+            </Table.Cell>
+          ))}
+        </Table.Row>
+        <Table.AddRow>{more.addRow}</Table.AddRow>
+      </Table.Group>
       <Table.Footer>
         <Table.Row>
           {[t.total, "", "", "$400.00"].map((value, i) => (
@@ -1446,6 +1459,7 @@ export const tableDefinition = defineComponent({
       demo: (lang) => <Headless lang={lang} />,
       code: headlessSample,
     },
+    ...taskExamples,
   ],
   anatomy: {
     specimen: (lang) => <Specimen lang={lang} />,
@@ -1475,15 +1489,6 @@ export const tableDefinition = defineComponent({
       tokens: { "--ow-muted": "--_muted" },
     },
     {
-      name: "Header",
-      selector: ".ow-table__header",
-      note: {
-        id: "Baris judul kolom, di atas tint 4% dari warna teks milik tabel. Bertumpuk, ia tetap ada untuk pembaca layar.",
-        en: "The column headings, on the table's 4% tint of the text color. Stacked, it stays for screen readers.",
-      },
-      tokens: { "--ow-line": "--_line" },
-    },
-    {
       name: "Head",
       selector: ".ow-table__head",
       note: {
@@ -1491,6 +1496,15 @@ export const tableDefinition = defineComponent({
         en: 'A heading cell (th): 13px muted text at weight 500, scope="col". Its text labels that column\'s cells when stacked.',
       },
       tokens: { "--ow-muted": "--_muted" },
+    },
+    {
+      name: "Header",
+      selector: ".ow-table__header",
+      note: {
+        id: "Baris judul kolom, di atas tint 4% dari warna teks milik tabel. Bertumpuk, ia tetap ada untuk pembaca layar.",
+        en: "The column headings, on the table's 4% tint of the text color. Stacked, it stays for screen readers.",
+      },
+      tokens: { "--ow-line": "--_line" },
     },
     {
       name: "Body",
@@ -1557,6 +1571,46 @@ export const tableDefinition = defineComponent({
       note: {
         id: "Baris penutup seperti total, di dalam lembaran dengan garis tipis di atasnya.",
         en: "Closing rows such as a total, in the sheet with a hairline above.",
+      },
+    },
+    {
+      name: "Group",
+      selector: '[data-slot="table-group"]',
+      note: {
+        id: "Table.Group: kelompok baris yang melipat (open, defaultOpen, onOpenChange). Kolomnya tidak bergeser.",
+        en: "Table.Group: a row group that folds (open, defaultOpen, onOpenChange). Its columns never move.",
+      },
+    },
+    {
+      name: "GroupTrigger",
+      selector: ".ow-table__group-trigger",
+      note: {
+        id: "Tombol pada label grup: chevron, label, dan jumlah; aria-expanded dan aria-controls.",
+        en: "The group label's button: chevron, label, and count; aria-expanded and aria-controls.",
+      },
+    },
+    {
+      name: "GroupCount",
+      selector: ".ow-table__group-count",
+      note: {
+        id: "Jumlah dari prop count, di samping label.",
+        en: "The count prop, beside the label.",
+      },
+    },
+    {
+      name: "AddRow",
+      selector: ".ow-table__add-button",
+      note: {
+        id: "Table.AddRow: satu tombol tenang selebar semua kolom, di baris setinggi baris lain.",
+        en: "Table.AddRow: one quiet button across every column, in a row as tall as the others.",
+      },
+    },
+    {
+      name: "RowAction",
+      selector: ".ow-table__action",
+      note: {
+        id: "Table.RowAction: judul baris sebagai tombol atau link yang area kliknya menutupi baris.",
+        en: "Table.RowAction: the row's title as a button or link whose hit area covers the row.",
       },
     },
   ],

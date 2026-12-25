@@ -62,6 +62,8 @@ test("renders a component page in each language", async ({ page }) => {
 
 for (const path of [
   "/id",
+  "/en",
+  "/id/components",
   "/en/docs",
   "/id/docs/theming",
   "/id/docs/glide",

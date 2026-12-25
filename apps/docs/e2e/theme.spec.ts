@@ -49,7 +49,12 @@ test("every kind of page has a Theme button, a narrow component page's in its Me
     await expect(theme(page)).toBeVisible();
   }
   // A narrow preview keeps Theme in its toolbar menu (component-page.spec.ts).
-  for (const path of ["/en", "/en/docs/theming", ...(narrow ? [] : ["/en/switch"])]) {
+  for (const path of [
+    "/en",
+    "/en/components",
+    "/en/docs/theming",
+    ...(narrow ? [] : ["/en/switch"]),
+  ]) {
     await page.goto(path);
     await expect(theme(page), path).toBeVisible();
   }

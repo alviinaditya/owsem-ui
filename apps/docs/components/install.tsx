@@ -21,7 +21,7 @@ export const ADD: Record<PackageManager, string> = {
   yarn: "yarn add",
   bun: "bun add",
 };
-const DLX: Record<PackageManager, string> = {
+export const DLX: Record<PackageManager, string> = {
   pnpm: "pnpm dlx",
   npm: "npx",
   yarn: "yarn dlx",

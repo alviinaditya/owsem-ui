@@ -200,7 +200,7 @@ test("Inspect's stack is held in its own window: inert, no timers, nothing focus
 });
 
 test("the index card shows a static stack kept inside it, and takes no focus", async ({ page }) => {
-  await page.goto("/en");
+  await page.goto("/en/components");
   const card = page.locator('.component-preview-live[data-preview="toast"]').locator("..");
   await card.scrollIntoViewIfNeeded();
   await expect(card.locator(".ow-toast")).toHaveCount(3);

@@ -7,6 +7,14 @@ import { Icon } from "@/components/icons/icon";
 import { defineComponent, exampleFile } from "@/lib/examples";
 import type { Lang } from "@/lib/i18n";
 import { isDefaultSetup, type TokenSetup } from "@/lib/token-setup";
+import {
+  ItemActions,
+  itemActionsCode,
+  SubItems,
+  subItemsCode,
+  Workspace,
+  workspaceCode,
+} from "./sidebar-work";
 
 const TEXT = {
   id: {
@@ -29,9 +37,13 @@ const TEXT = {
     roadmap: "Peta jalan",
     badge: "Baru",
     version: "Versi 0.1",
+    add: "Tambah",
+    recent: "Terbaru",
     page: "Halaman",
     pageText: "Tombol di sudut membuka dan menutup sidebar.",
     open: "Buka menu",
+    toggle: "Buka atau tutup sidebar",
+    activeChild: "Berisi halaman saat ini",
   },
   en: {
     nav: "Documentation",
@@ -53,9 +65,13 @@ const TEXT = {
     roadmap: "Roadmap",
     badge: "New",
     version: "Version 0.1",
+    add: "Add",
+    recent: "Recent",
     page: "Page",
     pageText: "The button in the corner opens and closes the sidebar.",
     open: "Open menu",
+    toggle: "Toggle sidebar",
+    activeChild: "Contains the current page",
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -71,6 +87,10 @@ type Page = Exclude<
   | "page"
   | "pageText"
   | "open"
+  | "add"
+  | "recent"
+  | "toggle"
+  | "activeChild"
 >;
 
 const GROUPS: { label: "start" | "components" | "more"; pages: Page[] }[] = [
@@ -162,7 +182,7 @@ function Collapsing({ lang }: { lang: Lang }) {
         <Sidebar.Footer>{t.version}</Sidebar.Footer>
       </Sidebar.Root>
       <div style={{ flex: "1 1 0", minInlineSize: 0, padding: 12 }}>
-        <Sidebar.Trigger />
+        <Sidebar.Trigger aria-label={t.toggle} />
         <p style={{ margin: "12px 0 0" }}>{t.pageText}</p>
       </div>
     </Sidebar.Provider>
@@ -200,26 +220,43 @@ function Specimen({ lang }: { lang: Lang }) {
     <Sidebar.Provider
       shortcut={false}
       mobileQuery={INLINE}
-      style={{ ...COLUMN, blockSize: 300, backgroundColor: "transparent" }}
+      style={{ ...COLUMN, blockSize: 380, backgroundColor: "transparent" }}
     >
       <Sidebar.Root aria-label={t.nav} style={ROOT_FILL}>
         <Sidebar.Header>
-          <Sidebar.Trigger />
+          <Sidebar.Trigger aria-label={t.toggle} />
         </Sidebar.Header>
         <Sidebar.Content>
           <Sidebar.Indicator />
           <Sidebar.Group>
             <Sidebar.GroupLabel>{t.start}</Sidebar.GroupLabel>
             <Sidebar.List>
-              <Sidebar.Item href="#overview">
-                {icon("monitor")}
-                {t.overview}
-              </Sidebar.Item>
               <Sidebar.Item href="#install" active>
                 {icon("code-xml")}
                 {t.install}
                 <Sidebar.ItemBadge>{t.badge}</Sidebar.ItemBadge>
               </Sidebar.Item>
+              <Sidebar.Item href="#overview">
+                {icon("monitor")}
+                {t.overview}
+              </Sidebar.Item>
+              <Sidebar.SubMenu defaultOpen>
+                <Sidebar.SubMenuTrigger
+                  labels={{ activeChild: t.activeChild }}
+                  showActions="always"
+                  actions={
+                    <Sidebar.ItemAction aria-label={t.add}>
+                      <Icon name="plus" size={16} />
+                    </Sidebar.ItemAction>
+                  }
+                >
+                  {icon("monitor")}
+                  {t.components}
+                </Sidebar.SubMenuTrigger>
+                <Sidebar.SubList>
+                  <Sidebar.Item href="#recent">{t.recent}</Sidebar.Item>
+                </Sidebar.SubList>
+              </Sidebar.SubMenu>
             </Sidebar.List>
           </Sidebar.Group>
         </Sidebar.Content>
@@ -286,17 +323,18 @@ const sidebarFile = (
   const root = v.collapse
     ? [`  <Sidebar.Root aria-label="${t.nav}" space="release">`]
     : [`  <Sidebar.Root aria-label="${t.nav}"${v.drawer ? " container={frame}" : ""}>`];
+  const toggle = lang === "id" ? ` aria-label="${t.toggle}"` : "";
   const body = [
     ...(v.drawer ? ["<div ref={setFrame}>"] : []),
     `<Sidebar.Provider${v.provider ?? ""}>`,
-    ...(v.drawer ? ["  <Sidebar.Trigger />"] : []),
+    ...(v.drawer ? [`  <Sidebar.Trigger${toggle} />`] : []),
     ...root,
     ...(v.header ? [`    <Sidebar.Header>${t.brand}</Sidebar.Header>`] : []),
     ...rows(lang, "    "),
     ...(v.footer ? [`    <Sidebar.Footer>${t.version}</Sidebar.Footer>`] : []),
     "  </Sidebar.Root>",
     ...(v.trigger
-      ? ["  <main>", "    <Sidebar.Trigger />", `    <p>${t.pageText}</p>`, "  </main>"]
+      ? ["  <main>", `    <Sidebar.Trigger${toggle} />`, `    <p>${t.pageText}</p>`, "  </main>"]
       : []),
     "</Sidebar.Provider>",
     ...(v.drawer ? ["</div>"] : []),
@@ -366,6 +404,39 @@ export const sidebarDefinition = defineComponent({
           provider: ' mobileQuery="(max-width: 767px)"',
         }),
       ],
+    },
+    {
+      id: "sub-items",
+      title: { id: "Sub-item", en: "Sub-items" },
+      description: {
+        id: "SubMenu melipat daftar di dalamnya. Lipat cabang yang memuat halaman saat ini, maka penandanya pindah ke pemicunya.",
+        en: "A SubMenu folds the list inside it. Fold the branch that holds the current page and the marker moves to its trigger.",
+      },
+      uses: ["Sidebar"],
+      demo: (lang) => <SubItems lang={lang} />,
+      code: subItemsCode,
+    },
+    {
+      id: "item-actions",
+      title: { id: "Aksi baris", en: "Row actions" },
+      description: {
+        id: 'Tombol "…" dan "+" muncul saat baris disorot atau difokuskan, dan selalu di layar sentuh; label terpotong sebelum mencapainya.',
+        en: 'The "…" and "+" buttons show while a row is hovered or focused, and always on touch; the label is cut before them.',
+      },
+      uses: ["Sidebar", "Menu"],
+      demo: (lang) => <ItemActions lang={lang} />,
+      code: itemActionsCode,
+    },
+    {
+      id: "workspace",
+      title: { id: "Ruang kerja", en: "Workspace" },
+      description: {
+        id: "Sidebar aplikasi tugas: lencana jumlah, cabang dua tingkat, dan aksi per proyek.",
+        en: "The sidebar of a task app: a count badge, branches two levels deep, and actions per project.",
+      },
+      uses: ["Sidebar", "Button", "Menu"],
+      demo: (lang) => <Workspace lang={lang} />,
+      code: workspaceCode,
     },
   ],
   anatomy: {
@@ -439,6 +510,38 @@ export const sidebarDefinition = defineComponent({
       note: {
         id: "Satu entri: li berisi tautan. active memasang aria-current dan data-active.",
         en: "One entry: an li holding a link. active sets aria-current and data-active.",
+      },
+    },
+    {
+      name: "ItemAction",
+      selector: ".ow-sidebar__action",
+      note: {
+        id: "Tombol ikon di ujung baris, di samping tautannya, bukan di dalamnya.",
+        en: "An icon button at the end of a row, beside its link and not inside it.",
+      },
+    },
+    {
+      name: "SubMenu",
+      selector: ".ow-sidebar__sub-menu",
+      note: {
+        id: "li yang bisa dilipat: Collapsible dari Base UI.",
+        en: "An li that folds: a Base UI Collapsible.",
+      },
+    },
+    {
+      name: "SubMenuTrigger",
+      selector: ".ow-sidebar__sub-menu-trigger",
+      note: {
+        id: "Baris yang melipat daftarnya, dengan chevron di ujung.",
+        en: "The row that folds its list, with a chevron at the end.",
+      },
+    },
+    {
+      name: "SubList",
+      selector: ".ow-sidebar__sub-list",
+      note: {
+        id: "Daftar yang menjorok dengan garis pandu di sisi awal.",
+        en: "The indented list, with a guide line at its start.",
       },
     },
     {

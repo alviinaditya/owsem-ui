@@ -1,0 +1,189 @@
+---
+title: Select Panel
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the
+`select-panel` item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { SelectPanel } from "owsem-ui/owsem";
+import { useState } from "react";
+
+const statuses = [{ label: "To do" }, { label: "In progress" }, { label: "Done" }];
+
+export function TaskStatus() {
+  const [status, setStatus] = useState<(typeof statuses)[number] | null>(null);
+  return (
+    <SelectPanel.Root items={statuses} value={status} onValueChange={setStatus} aria-label="Status" />
+  );
+}
+```
+
+Select Panel is the property picker of a task app: a quiet button that shows the pick, and a panel
+with a search field and a list behind it, for one value or several. It is Base UI's Combobox with
+the input inside the popup, so typing filters, arrows move, and Enter picks.
+
+`items` are any values, or groups of `{ label, items }`. An item's text is its `label` (or the item
+itself, if it is a string); give `getLabel` for anything else. `renderItem` draws a row, icon and
+all, and the trigger shows the pick the same way.
+
+With `multiple` the panel stays open and a pick toggles. The trigger shows one pick as its row, and
+more as the first two and `+N`: each as `renderItem` draws it, dot or avatar and all, or their
+labels joined without one. `renderValue` shows them your way, such as stacked avatars.
+
+Items are told apart by their `id`, or else their `value`, so a list built again on each render
+keeps its selection. Give `isItemEqualToValue` for another rule.
+
+`onCreate` adds a `Create “query”` row while nothing has exactly that name. Add the new item to
+`items` and return it to have it picked, or return nothing and take it from there.
+
+To type into a field and pick from a list under it, use Combobox. For a short list with no search,
+use Select or Menu.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+Without children the Root draws a Trigger and a Popup, and a Popup without children draws the
+Search, the Empty, and the List. Compose them to change one:
+
+```tsx
+<SelectPanel.Root items={statuses} aria-label="Status">
+  <SelectPanel.Trigger variant="outline">
+    <SelectPanel.Value />
+  </SelectPanel.Trigger>
+  <SelectPanel.Popup>
+    <SelectPanel.Search />
+    <SelectPanel.Empty />
+    <SelectPanel.List create={<SelectPanel.Create />}>
+      {(status) => <SelectPanel.Item key={status.label} value={status} />}
+    </SelectPanel.List>
+  </SelectPanel.Popup>
+</SelectPanel.Root>
+```
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | none | Holds the items, the value, and whether it is open |
+| <Part name="Trigger" /> | `button.ow-select-panel__trigger` | A Button with `role="combobox"`: it takes `variant`, `size`, `startIcon`, and `endIcon`. `data-open`, `data-multiple`, `data-placeholder` |
+| <Part name="Value" /> | `span.ow-select-panel__value` | The pick, or `placeholder`. Children replace it; a function gets the value |
+| <Part name="Popup" /> | `div.ow-select-panel__popup` | Combobox's panel, a `dialog`. `data-open`, `data-empty`, `data-multiple` |
+| <Part name="Search" /> | `div.ow-select-panel__search` | The magnifier and the input; its props, `className` among them, go to the input |
+| Empty | `div.ow-select-panel__empty` | Shows while nothing matches |
+| List | `div.ow-select-panel__list` | The scrolling list. A function child gets each item, and groups are drawn around them |
+| <Part name="Item" /> | `div.ow-select-panel__item` | One choice. Without children it shows its value; `indicator` replaces the check, or `null` hides it |
+| <Part name="Create" /> | `div.ow-select-panel__create` | The create row. Its children replace the text; a function gets what was typed |
+
+`Group`, `GroupLabel`, `Collection`, `Separator`, `ItemIndicator`, `Portal`, and `Positioner` are
+Combobox's parts, for composing a list or placing the panel.
+
+## API reference [#api]
+
+<BaseUiReference />
+
+### Root
+
+It takes Base UI Combobox's Root props. These are the ones OwsemUI adds or changes.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | `Item[] \| { label?, items: Item[] }[]` | | What to choose from |
+| `value`, `defaultValue` | `Item \| null`, or `Item[]` with `multiple` | `null`, `[]` | The pick, controlled or not |
+| `onValueChange` | `(value, details) => void` | | After a pick; `details.cancel()` keeps the old value |
+| `getLabel` | `(item) => string` | its `label` | An item's text: what typing searches |
+| `renderItem` | `(item, { selected }) => ReactNode` | its label | What a row shows, and the trigger |
+| `renderValue` | `(value) => ReactNode` | | What the trigger shows for a pick |
+| `placeholder` | `ReactNode` | `"Select"` | The trigger with nothing picked |
+| `searchPlaceholder` | `string` | `"Search…"` | The search field's placeholder |
+| `onCreate` | `(query) => Item \| void` | | Adds the create row; what it returns is picked |
+| `variant` | Button's variants | `"ghost"` | The trigger's look |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | The trigger's height and the panel's type: 32, 40, or 48px |
+| `aria-label`, `aria-labelledby` | `string` | | Names the trigger and the panel; not needed inside a Field |
+| `autoHighlight` | `boolean` | `true` | Lights the first match as you type, so Enter picks it |
+| `labels` | `SelectPanelLabels` | English | `search`, `empty`, `create(query)`, `more(count)` |
+
+For a form, give `name` (or a `Field.Root`) and `itemToStringValue`, which turns an item into what
+is submitted.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-open` | On the trigger and the popup, while open |
+| `data-placeholder` | On the trigger and the value, while nothing is picked |
+| `data-multiple` | On the trigger and the popup, with `multiple` |
+| `data-empty` | On the popup, while nothing matches |
+| `data-invalid`, `data-disabled`, `data-readonly` | On the trigger, from a Field or its own props |
+| `data-slot` | Always: `select-panel-` and `trigger`, `value`, `pick`, `more`, `popup`, `search`, `input`, `empty`, `list`, `item`, `content`, `create` |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-select-panel__trigger` | Trigger, with Button's classes |
+| `ow-select-panel__value`, `ow-select-panel__pick`, `ow-select-panel__more` | Value, and its `+N` |
+| `ow-select-panel__popup` | Popup, with Combobox's classes |
+| `ow-select-panel__search`, `ow-select-panel__search-icon`, `ow-select-panel__input` | Search's row, magnifier, and input |
+| `ow-select-panel__empty`, `ow-select-panel__list` | Empty, and List |
+| `ow-select-panel__item`, `ow-select-panel__content`, `ow-select-panel__label` | Item, what it shows, and a label cut with an ellipsis |
+| `ow-select-panel__create`, `ow-select-panel__create-icon` | Create, and its plus |
+
+## Accessibility [#accessibility]
+
+| Key | Action |
+| --- | --- |
+| Enter, Space, Down Arrow, Up Arrow | On the trigger, opens the panel with focus in the search field |
+| Typing | Filters the list and lights the first match |
+| Down Arrow, Up Arrow | Move the highlight |
+| Enter | Picks the highlighted item. A single pick closes; with `multiple` it toggles and stays |
+| Escape | Closes and returns focus to the trigger |
+
+- Name it with `aria-label`, `aria-labelledby`, or a `Field.Label`. The trigger is a `combobox`, and
+  what it shows is its value.
+- The panel is a `dialog` with the search field and a `listbox`. Picked options have
+  `aria-selected`, and carry a check.
+- "No results" is announced, as Base UI's Empty is.
+- Every word can be replaced: `placeholder`, `searchPlaceholder`, and `labels`.
+- In forced colors the panel draws its edge and the highlighted item an outline.
+
+## Theming [#theming]
+
+Select Panel reads these theme tokens, besides Button's and Combobox's. Set one on the trigger or
+the popup, or on anything around them.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The text |
+| `--ow-muted` | The placeholders, the magnifier, and `+N` |
+| `--ow-line` | The hairline under the search field |
+| `--ow-critical` | The invalid tint |
+| `--ow-focus` | The trigger's focus ring |
+| `--ow-radius` | The corners |
+| `--ow-raised-bg`, `--ow-popup-shadow` | The panel |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each component's root, so set yours on the popup and trigger.
+
+</ForMode>
+
+## Motion [#motion]
+
+The panel fades and grows from the trigger as Combobox's does, and a pick's check pops in. The
+trigger presses as a Button. With `prefers-reduced-motion` they only fade. Nothing runs while it is
+idle.

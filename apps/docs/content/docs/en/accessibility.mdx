@@ -135,6 +135,7 @@ translate the rest of the page.
 | Pie Chart | `Slices` (the legend's group), `Category`, `Value`, `Share` (the hidden table's headings), `No data yet`, `Loading chart` | `aria-label` on the Legend, and `nameLabel`, `valueLabel`, `shareLabel`, `emptyLabel`, `loadingLabel` on the Root |
 | Progress Steps | `Pending`, `In progress`, `Done`, `Failed`, `Skipped` (read after each step's label, and shown by Status) | `statusLabels` on the Root, an object with any of those keys |
 | Search Input | `Clear search` (the clear button) | `labels={{ clear }}` |
+| Select Panel | `Select` (placeholder), `Search…`, `Search` (the search field, and the panel's name without `aria-label`), `No results`, `Create “<query>”`, `+<count>` | `placeholder`, `searchPlaceholder`, `labels={{ search, empty, create, more }}` |
 | Sidebar | `Sidebar` (Root's `nav`), `Toggle sidebar` (Trigger with no children) | `aria-label` on the Root or the Trigger |
 | Spinner | `Loading` (a visually hidden status text) | `label` on `Spinner` |
 | Table | `Details` (ExpandableTrigger with no children) | `aria-label` on the trigger |

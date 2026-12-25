@@ -83,6 +83,7 @@ export const components: string[] = [
   "calendar",
   "date-picker",
   "date-range-picker",
+  "select-panel",
 ];
 
 const HEADER = "// Generated from";

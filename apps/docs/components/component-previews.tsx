@@ -65,6 +65,7 @@ import {
   PasswordInput,
   ProgressSteps,
   SearchInput,
+  SelectPanel,
   Sidebar,
   SpotlightCard,
   Table,
@@ -1402,6 +1403,15 @@ const LIVE: Partial<Record<ComponentName, (t: Text) => ReactNode>> = {
       aria-label={t.password}
       defaultValue="hunter2"
       labels={{ show: t.showPassword }}
+    />
+  ),
+  "select-panel": (t) => (
+    <SelectPanel.Root
+      size="sm"
+      variant="outline"
+      items={[t.stepBuild, t.stepRelease, t.stepCheck]}
+      defaultValue={t.stepRelease}
+      aria-label={t.stepRelease}
     />
   ),
   "search-input": (t) => (

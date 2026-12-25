@@ -32,6 +32,8 @@ const DELIBERATE: Record<string, string> = {
     "the range's band reaches the last column's edge, the first column has only an inset chevron",
   "calendar / Sizes":
     "calendars of three sizes in a row: each size insets its chevrons differently",
+  "select-panel / Sizes":
+    "outline triggers of three sizes: the edge is an inset shadow, each size insets its text",
 };
 /** A bound looser than LOOSE, for an example whose lopsidedness is larger and still has a limit. */
 const BOUNDS: Record<string, number> = { "breadcrumb / Long labels": 42 };

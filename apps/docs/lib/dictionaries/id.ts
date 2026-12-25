@@ -263,6 +263,8 @@ export const id = {
     textarea: "Kolom teks beberapa baris yang tampil seperti Input dan memanjang mengikuti isinya.",
     "password-input":
       "Kolom kata sandi dengan tombol tampilkan/sembunyikan dan meter kekuatan sandi.",
+    "select-panel":
+      "Tombol yang membuka daftar berpencarian untuk memilih satu nilai atau beberapa, seperti properti tugas.",
     "search-input":
       "Kolom pencarian dengan ikon cari, tombol hapus, Escape untuk mengosongkan, dan petunjuk pintasan.",
   } satisfies Record<ComponentName, string>,

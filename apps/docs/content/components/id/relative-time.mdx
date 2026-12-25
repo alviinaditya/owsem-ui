@@ -1,0 +1,94 @@
+---
+title: Relative Time
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Instalasi [#installation]
+
+<Install />
+
+Impor dari `owsem-ui/owsem`. Untuk menyalin kodenya ke proyek Anda, pakai item `relative-time` di
+registry.
+
+## Penggunaan [#usage]
+
+```tsx
+import { RelativeTime } from "owsem-ui/owsem";
+
+export function Edited({ at }: { at: string }) {
+  return <RelativeTime date={at} locale="id-ID" />;
+}
+```
+
+Relative Time menulis "38 menit yang lalu", "dalam 2 hari", atau "kemarin" lewat
+`Intl.RelativeTimeFormat`, di dalam `<time>` dengan tanggal mesin di `dateTime` dan tanggal serta jam
+lengkap di `title`. Berjarak seminggu atau lebih, ia menulis tanggalnya.
+
+Ia memperbarui dirinya. Satu timer melayani semua Relative Time di halaman dan tidur sampai yang
+pertama waktunya berubah: awalnya per detik, lalu menit, jam, dan hari. Ia tidur selama tab
+tersembunyi, dan hilang saat yang terakhir meninggalkan halaman.
+
+Server tidak tahu jam dan zona waktu pembaca, jadi ia menulis tanggalnya (dalam UTC, atau
+`timeZone` Anda), dan teks relatif menggantikannya setelah halaman terhidrasi, tanpa peringatan
+hidrasi. Berikan `now` agar server juga menulis teks relatif; teksnya lalu diam.
+
+Hari dihitung menurut kalender: 30 jam lalu bisa berarti "2 hari yang lalu".
+
+## Contoh [#examples]
+
+<Examples />
+
+## Anatomi [#anatomy]
+
+<InspectButton />
+
+| Bagian | Elemen | Catatan |
+| --- | --- | --- |
+| <Part name="Root" /> | `time.ow-relative-time` | Seluruh komponen |
+
+## Referensi API [#api]
+
+### Props
+
+| Prop | Tipe | Default | Keterangan |
+| --- | --- | --- | --- |
+| `date` | `Date \| number \| string` | | Momennya |
+| `now` | `Date \| number \| string` | jam saat ini | Dibaca terhadap waktu ini, dan diam |
+| `locale` | `string` | `"en-US"` | Kata dan bentuk tanggal |
+| `timeZone` | `string` | milik browser | Zona tanggal dan hari kalender |
+| `formatStyle` | `"long" \| "short" \| "narrow"` | `"long"` | style milik `Intl.RelativeTimeFormat` (`style` adalah milik CSS) |
+| `absoluteAfter` | `number` | `604800000` | Jarak dalam milidetik, lalu atau mendatang, mulai menampilkan tanggal |
+| `format` | `(date: Date, now: Date) => ReactNode` | | Menulis teks sebagai ganti teks relatif |
+
+Ia juga menerima `className`, `style`, `ref`, `render`, dan atribut `<time>` apa pun; `title` Anda
+menggantikan tanggal lengkap.
+
+### Atribut data
+
+| Atribut data | Ada ketika |
+| --- | --- |
+| `data-slot="relative-time"` | Selalu |
+
+### Kelas CSS
+
+| Kelas CSS | Bagian |
+| --- | --- |
+| `ow-relative-time` | Root |
+
+## Aksesibilitas [#accessibility]
+
+- Teks dibaca seperti tertulis: "38 menit yang lalu". `formatStyle="narrow"` bisa terdengar janggal;
+  pakai `long` atau `short` di tempat kalimatnya didengar.
+- Perubahan teks tidak diumumkan: ini bukan live region.
+- `title` hanya tampil saat hover. Bila waktu persisnya penting bagi semua orang, tuliskan.
+
+## Tema [#theming]
+
+Relative Time tidak menetapkan warna atau ukuran: ia mengikuti teks di sekitarnya.
+
+<Tokens />
+
+## Gerak [#motion]
+
+Tidak ada. Teksnya diganti di tempat.

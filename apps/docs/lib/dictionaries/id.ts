@@ -267,6 +267,8 @@ export const id = {
       "Kolom pencarian dengan ikon cari, tombol hapus, Escape untuk mengosongkan, dan petunjuk pintasan.",
     "mention-input":
       "Kotak komentar: @ membuka daftar di posisi kursor, dan setiap pilihan menjadi sebutan berbentuk chip.",
+    "relative-time":
+      'Waktu yang terbaca "2 jam yang lalu" atau "dalam 3 hari" dan memperbarui dirinya.',
   } satisfies Record<ComponentName, string>,
 };
 

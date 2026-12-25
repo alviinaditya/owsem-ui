@@ -5354,6 +5354,28 @@ body {
   margin-block-start: 8px;
 }
 
+/* Relative Time's demos. */
+.demo-relative {
+  display: grid;
+  gap: 8px;
+}
+
+.demo-relative-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0;
+}
+
+.demo-relative-sentence {
+  margin: 0;
+}
+
+.demo-relative-row > span,
+.demo-relative-sentence > span {
+  color: var(--ow-muted);
+}
+
 /* Tag Input's demos. */
 .demo-tag-input {
   inline-size: min(360px, calc(100cqw - 64px));

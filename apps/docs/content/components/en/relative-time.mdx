@@ -1,0 +1,94 @@
+---
+title: Relative Time
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the
+`relative-time` item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { RelativeTime } from "owsem-ui/owsem";
+
+export function Edited({ at }: { at: string }) {
+  return <RelativeTime date={at} />;
+}
+```
+
+Relative Time writes "38 minutes ago", "in 2 days", or "yesterday" through
+`Intl.RelativeTimeFormat`, in a `<time>` with the machine date in `dateTime` and the full date and
+time in `title`. A week away or more, it writes the date.
+
+It keeps itself up to date. One timer serves every Relative Time on the page and sleeps until the
+first of them is due to change: seconds at first, then minutes, hours, and days. It sleeps while
+the tab is hidden, and is gone when the last one leaves the page.
+
+A server cannot know the reader's clock or time zone, so it writes the date (in UTC, or your
+`timeZone`), and the relative text takes its place once the page has hydrated, with no hydration
+warning. Give `now` to have the server write the relative text too; it then holds still.
+
+Days are calendar days: 30 hours ago can be "2 days ago".
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `time.ow-relative-time` | The whole component |
+
+## API reference [#api]
+
+### Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `date` | `Date \| number \| string` | | The moment |
+| `now` | `Date \| number \| string` | the clock | Reads against this time, and holds still |
+| `locale` | `string` | `"en-US"` | The words and the date's form |
+| `timeZone` | `string` | the browser's | The zone of dates and calendar days |
+| `formatStyle` | `"long" \| "short" \| "narrow"` | `"long"` | `Intl.RelativeTimeFormat`'s style (`style` is the CSS one) |
+| `absoluteAfter` | `number` | `604800000` | Milliseconds away, past or ahead, from which it shows the date |
+| `format` | `(date: Date, now: Date) => ReactNode` | | Writes the text in place of the relative one |
+
+It also takes `className`, `style`, `ref`, `render`, and any attribute of a `<time>`; your `title`
+replaces the full date.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-slot="relative-time"` | Always |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-relative-time` | Root |
+
+## Accessibility [#accessibility]
+
+- The text is read as written: "38 minutes ago". `formatStyle="narrow"` can read oddly ("38m ago");
+  keep `long` or `short` where the sentence is heard.
+- A change of text is not announced: it is not a live region.
+- `title` shows on hover only. Where the exact time matters to everyone, write it out.
+
+## Theming [#theming]
+
+Relative Time sets no color or size: it takes those of the text around it.
+
+<Tokens />
+
+## Motion [#motion]
+
+None. The text is replaced in place.

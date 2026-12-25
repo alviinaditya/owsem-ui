@@ -77,6 +77,7 @@ export const components: string[] = [
   "tag-input",
   "mention-input",
   "relative-time",
+  "activity-feed",
   "textarea",
   "password-input",
   "search-input",

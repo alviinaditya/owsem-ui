@@ -1,0 +1,201 @@
+---
+title: Activity Feed
+---
+
+import { Examples, Install, InspectButton, Part, Tokens } from "@/components/component-page/docs";
+import { ForMode } from "@/components/token-setup";
+
+## Installation [#installation]
+
+<Install />
+
+Import it from `owsem-ui/owsem`. To copy the source into your project instead, use the
+`activity-feed` item of the registry.
+
+## Usage [#usage]
+
+```tsx
+import { ActivityFeed } from "owsem-ui/owsem";
+
+interface Activity {
+  id: string;
+  who: string;
+  what: string;
+  note?: string;
+  at: string;
+  read?: boolean;
+}
+
+export function ActivityList({ events }: { events: Activity[] }) {
+  return (
+    <ActivityFeed.Root
+      items={events}
+      renderItem={(event) => (
+        <ActivityFeed.Item unread={!event.read}>
+          <ActivityFeed.Avatar name={event.who} />
+          <ActivityFeed.Content>
+            {event.who} {event.what}
+            <ActivityFeed.Excerpt>{event.note}</ActivityFeed.Excerpt>
+          </ActivityFeed.Content>
+          <ActivityFeed.Time date={event.at} />
+        </ActivityFeed.Item>
+      )}
+    />
+  );
+}
+```
+
+Activity Feed lists things that happened, grouped by day, for an activity page, notifications, or an
+inbox. Give it `items`, newest first, and draw each with `renderItem`. It reads the day from an
+item's `at` or `date` and tells items apart by `id`; `getDate` and `getKey` read anything else.
+
+Days are calendar days: "Today", "Yesterday", the weekday within the week, then the date. They turn
+over at midnight. `groupBy={false}` draws one list.
+
+An item that appears after the first draw opens its row and slides in; one that goes closes its row.
+Nothing moves on the first draw.
+
+As with Relative Time, a server does not know the reader's clock or zone: it writes dates, and
+"Today" takes their place once the page has hydrated. Give `now` and `timeZone` to hold them still.
+
+Without `items`, place the groups, lists, and items yourself.
+
+## Examples [#examples]
+
+<Examples />
+
+## Anatomy [#anatomy]
+
+<InspectButton />
+
+```tsx
+<ActivityFeed.Root>
+  <ActivityFeed.Group>
+    <ActivityFeed.GroupLabel />
+    <ActivityFeed.List>
+      <ActivityFeed.Item>
+        <ActivityFeed.Avatar />
+        <ActivityFeed.Content>
+          <ActivityFeed.Link />
+          <ActivityFeed.Excerpt />
+        </ActivityFeed.Content>
+        <ActivityFeed.Time />
+        <ActivityFeed.ItemActions />
+      </ActivityFeed.Item>
+    </ActivityFeed.List>
+  </ActivityFeed.Group>
+</ActivityFeed.Root>
+```
+
+With `items`, the Root draws the Group, GroupLabel, and List for each day.
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| <Part name="Root" /> | `div.ow-activity-feed` | Groups the items; `data-density` |
+| Group | `section.ow-activity-feed__group` | One day |
+| <Part name="GroupLabel" /> | `h3.ow-activity-feed__group-label` | The day's name |
+| List | `ul.ow-activity-feed__list` | The day's items |
+| <Part name="Item" /> | `li.ow-activity-feed__item` | One thing that happened |
+| <Part name="Avatar" /> | `span.ow-avatar.ow-activity-feed__avatar` | An Avatar from `name` and `src`; children replace its content |
+| <Part name="Content" /> | `div.ow-activity-feed__content` | The sentence |
+| <Part name="Excerpt" /> | `div.ow-activity-feed__excerpt` | A comment or a change, under the sentence |
+| Link | `a.ow-activity-feed__link` | Makes the whole item pressable |
+| <Part name="Time" /> | `time.ow-relative-time.ow-activity-feed__time` | A Relative Time |
+| ItemActions | `div.ow-activity-feed__actions` | Buttons, under the time |
+
+## API reference [#api]
+
+### Root props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | `Item[]` | | Newest first; drawn in the order given |
+| `renderItem` | `(item) => ReactNode` | | An `ActivityFeed.Item` |
+| `getDate` | `(item) => Date \| number \| string` | `item.at ?? item.date` | When it happened |
+| `getKey` | `(item) => string \| number` | `item.id` | What tells items apart |
+| `groupBy` | `"day" \| false` | `"day"` | Day headings, or one list |
+| `formatDay` | `(date: Date, now: Date \| null) => string` | | Writes a day's heading |
+| `renderDay` | `({ label, date, children }) => ReactNode` | Group, GroupLabel, List | Draws a day |
+| `empty` | `ReactNode` | | In place of the list with no items |
+| `now` | `Date \| number \| string` | the clock | What days and times are read against |
+| `locale` | `string` | `"en-US"` | Days and times |
+| `timeZone` | `string` | the browser's | The zone days are counted in |
+| `density` | `"comfortable" \| "compact"` | `"comfortable"` | `compact` for side panels |
+| `labels` | `{ unread?: string }` | `"Unread"` | Read before an unread item |
+
+### Part props
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `Item` `unread` | `boolean` | A dot, a heavier sentence, and `labels.unread` for a screen reader |
+| `Item` `selected` | `boolean` | A tint; its Link gets `aria-current` |
+| `Avatar` `name`, `src`, `size` | | Initials, picture, and Avatar's size |
+| `Time` | | Relative Time's props; `formatStyle` is `short`, `narrow` when compact |
+
+Every part takes `className`, `style`, `ref`, and `render`.
+
+### Data attributes
+
+| Data attribute | Present when |
+| --- | --- |
+| `data-density` | Always, on the root |
+| `data-unread`, `data-selected` | On an item, with `unread` or `selected` |
+| `data-entering`, `data-leaving` | On an item while it arrives or goes |
+| `data-slot` | Always: `activity-feed`, and `activity-feed-` with `group`, `group-label`, `list`, `item`, `clip`, `row`, `dot`, `unread`, `avatar`, `content`, `excerpt`, `link`, `time`, or `actions` |
+
+### CSS classes
+
+| CSS class | Part |
+| --- | --- |
+| `ow-activity-feed` | Root |
+| `ow-activity-feed__group`, `ow-activity-feed__group-label`, `ow-activity-feed__list` | Group, GroupLabel, and List |
+| `ow-activity-feed__item`, `ow-activity-feed__clip`, `ow-activity-feed__row` | Item, what closes as it leaves, and the row that holds its parts |
+| `ow-activity-feed__dot`, `ow-activity-feed__unread` | The unread dot, and its hidden word |
+| `ow-activity-feed__avatar`, `ow-activity-feed__content`, `ow-activity-feed__excerpt` | Avatar, Content, and Excerpt |
+| `ow-activity-feed__link`, `ow-activity-feed__time`, `ow-activity-feed__actions` | Link, Time, and ItemActions |
+
+## Accessibility [#accessibility]
+
+- It is plain lists under headings, not `role="feed"`: screen reader list and heading keys move
+  through it.
+- Write each item's Content as a sentence that names the actor; the Avatar is hidden from screen
+  readers. An unread item starts with `labels.unread`.
+- `ActivityFeed.Link` takes its name from the text in it and covers the item. Buttons in ItemActions
+  stay above it and are in the Tab order; a fine pointer sees them on hover and focus, a touch
+  screen always.
+- Links, buttons, form fields, and `time` or `title` text inside Content sit above the Link, so they
+  take their own presses; a press anywhere else in the item is the Link's.
+- When the item holding focus leaves, focus moves to the next item, else the one before, else the
+  feed. If your own button goes away, move focus to the item's Link first.
+- Give the Root `aria-label` or `aria-labelledby` and it is a `region` of that name.
+- Items that arrive are not announced. Say what matters in your own live region.
+- With `prefers-reduced-motion` items only fade.
+
+## Theming [#theming]
+
+Activity Feed reads these theme tokens, and those of Avatar and Relative Time.
+
+<Tokens />
+
+| Theme token | Purpose |
+| --- | --- |
+| `--ow-fg` | The text and the excerpt's tint |
+| `--ow-muted` | Day headings and times |
+| `--ow-accent` | The unread dot and the selected tint |
+| `--ow-hover` | An item under the pointer |
+| `--ow-focus` | The Link's ring |
+| `--ow-radius` | An item's corners; the excerpt's, less 8px |
+| `--ow-edge` | The edges under `prefers-contrast: more` |
+| `--ow-ease-out`, `--ow-motion-scale` | Arriving and leaving |
+
+<ForMode mode="isolated">
+
+In isolated mode the values sit on each component's root, so set yours on the root itself.
+
+</ForMode>
+
+## Motion [#motion]
+
+A new item opens its row and slides down into it over 320ms; a removed one closes its row in 220ms,
+inert while it goes. Nothing moves on the first draw, and nothing runs at rest but Relative Time's
+one timer. With `prefers-reduced-motion` both are a short fade.

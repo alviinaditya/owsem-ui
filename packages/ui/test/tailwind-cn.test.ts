@@ -4,6 +4,7 @@ import {
   accordionSlots,
   accordionTriggerVariants,
 } from "../src/tailwind/accordion/accordion-variants";
+import { activityFeedSlots } from "../src/tailwind/activity-feed/activity-feed-variants";
 import { alertSlots, alertVariants } from "../src/tailwind/alert/alert-variants";
 import { alertDialogSlots } from "../src/tailwind/alert-dialog/alert-dialog-variants";
 import { autocompleteSlots } from "../src/tailwind/autocomplete/autocomplete-variants";
@@ -186,6 +187,7 @@ const all = classNames(
     menuSlots,
     mentionInputSlots,
     relativeTimeSlots,
+    activityFeedSlots,
     meterSlots,
     navigationMenuSlots,
     numberFieldSlots,
@@ -367,6 +369,7 @@ const BUILT_IN: Record<string, string> = {
   "scroll-px": "scroll-px-1",
   "scroll-py": "scroll-py-1",
   caret: "caret-red-500",
+  "gap-x": "gap-x-4",
   shadow: "shadow-none",
   size: "size-4",
   stroke: "stroke-red-500",

@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { ExamplePageProps } from "@/components/component-page/component-page";
 import type { ComponentName } from "@/lib/catalog";
 import AccordionPage from "./accordion";
+import ActivityFeedPage from "./activity-feed";
 import AlertPage from "./alert";
 import AlertDialogPage from "./alert-dialog";
 import AutocompletePage from "./autocomplete";
@@ -150,6 +151,7 @@ export const examples: Partial<Record<ComponentName, ComponentType<ExamplePagePr
   textarea: TextareaPage,
   "mention-input": MentionInputPage,
   "relative-time": RelativeTimePage,
+  "activity-feed": ActivityFeedPage,
   "password-input": PasswordInputPage,
   calendar: CalendarPage,
   "date-picker": DatePickerPage,

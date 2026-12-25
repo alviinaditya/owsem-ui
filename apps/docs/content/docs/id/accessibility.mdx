@@ -140,6 +140,7 @@ Berikan teks bahasa Anda di tempat Anda menerjemahkan bagian halaman lainnya.
 | Sidebar | `Sidebar` (`nav` milik Root), `Toggle sidebar` (Trigger tanpa children) | `aria-label` pada Root atau Trigger |
 | Spinner | `Loading` (teks status yang tersembunyi secara visual) | `label` pada `Spinner` |
 | Table | `Details` (ExpandableTrigger tanpa children) | `aria-label` pada trigger |
+| Activity Feed | `Unread` (dibaca sebelum item yang belum dibaca) | `labels={{ unread }}` pada `ActivityFeed.Root` |
 | Mention Input | `Type @ to mention` (petunjuk dan Trigger), `Suggestions`, `No matches`, `Searching…`, `<n> suggestions` | `labels={{ hint, suggestions, empty, loading, results, trigger }}`; teks Submit adalah children-nya |
 | Tag Input | `Tags` (grid), `Remove <tag>`, `<tags> added`, `<tag> removed`, `<tag> is already added`, `Up to <n> tags`, `<tag> can't be added` | `labels={{ list, remove, added, removed, duplicate, limit, invalid }}`, masing-masing string atau fungsi dari tag |
 | Toast | `Close` (Close) | `aria-label` pada `Toast.Close` |

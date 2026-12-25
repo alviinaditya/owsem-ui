@@ -108,6 +108,7 @@ export const catalog = [
   { name: "search-input", title: "Search Input", family: "owsem", category: "form", status: "prototype" },
   { name: "mention-input", title: "Mention Input", family: "owsem", category: "form", status: "prototype" },
   { name: "relative-time", title: "Relative Time", family: "owsem", category: "display", status: "prototype" },
+  { name: "activity-feed", title: "Activity Feed", family: "owsem", category: "display", status: "prototype" },
 ] as const satisfies readonly CatalogEntry[];
 
 export type ComponentName = (typeof catalog)[number]["name"];

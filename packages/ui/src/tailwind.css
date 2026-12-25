@@ -130,6 +130,34 @@
   }
 }
 
+/* An Activity Feed's item arrives by opening its row and leaves by closing it. */
+@keyframes ow-activity-feed-enter {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(calc(-12px * var(--ow-motion-scale)));
+  }
+}
+
+@keyframes ow-activity-feed-leave {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes ow-activity-feed-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ow-activity-feed-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /*
  * Switch: the thumb's progress along its travel, and how far a press holds it in. Registered, so
  * they can transition; without @property the thumb goes to its place at once.
